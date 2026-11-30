@@ -230,7 +230,7 @@ export function RegisterForm() {
         </p>
       }
     >
-      <div className="space-y-3 sm:space-y-4">
+      <div className="space-y-3">
         {pendingInviteCode && (
           <div
             data-testid="register-invite-banner"
@@ -245,7 +245,7 @@ export function RegisterForm() {
         <form
           onSubmit={(event) => void handleSubmit(event)}
           noValidate
-          className="space-y-2.5 sm:space-y-4"
+          className="space-y-2.5 sm:space-y-3"
         >
           {errors.form && (
             <div
@@ -331,7 +331,7 @@ export function RegisterForm() {
             fullWidth
             isLoading={isSubmitting}
             loadingText="CRIANDO CONTA..."
-            className="min-h-10 py-2 shadow-[0_0_20px_rgba(46,184,134,0.2)] hover:shadow-[0_0_28px_rgba(46,184,134,0.4)] sm:min-h-11 sm:py-2.5"
+            className="min-h-10 py-2 shadow-[0_0_20px_rgba(46,184,134,0.2)] hover:shadow-[0_0_28px_rgba(46,184,134,0.4)]"
           >
             CRIAR CONTA
           </Button>

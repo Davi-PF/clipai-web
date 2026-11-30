@@ -257,7 +257,7 @@ export function LoginForm() {
             fullWidth
             isLoading={isSubmitting}
             loadingText="ENTRANDO..."
-            className="min-h-10 py-2 shadow-[0_0_20px_rgba(46,184,134,0.2)] hover:shadow-[0_0_28px_rgba(46,184,134,0.4)] sm:min-h-11 sm:py-2.5"
+            className="min-h-10 py-2 shadow-[0_0_20px_rgba(46,184,134,0.2)] hover:shadow-[0_0_28px_rgba(46,184,134,0.4)]"
           >
             ENTRAR
           </Button>

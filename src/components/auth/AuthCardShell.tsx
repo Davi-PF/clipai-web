@@ -59,7 +59,7 @@ export function AuthCardShell({
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto my-auto w-full max-w-md px-4 pb-5 pt-4 sm:px-6 sm:py-10">
+      <div className="relative z-10 mx-auto my-auto w-full max-w-md px-4 py-4 sm:px-6 sm:py-5">
         <div className={`relative ${showEmblem ? 'pt-7 sm:pt-9' : ''}`}>
           {showEmblem && (
             <div
@@ -87,8 +87,8 @@ export function AuthCardShell({
 
           <section
             aria-labelledby={hasCardTitle ? 'auth-card-title' : undefined}
-            className={`relative overflow-hidden rounded-2xl border border-[#4F6478]/60 bg-[#193347]/75 px-5 pb-5 shadow-[0_24px_60px_rgba(6,28,44,0.65),0_0_32px_rgba(46,184,134,0.08)] backdrop-blur-md sm:px-8 sm:pb-7 ${
-              showEmblem ? 'pt-9 sm:pt-12' : 'pt-6 sm:pt-8'
+            className={`relative overflow-hidden rounded-2xl border border-[#4F6478]/60 bg-[#193347]/75 px-5 pb-5 shadow-[0_24px_60px_rgba(6,28,44,0.65),0_0_32px_rgba(46,184,134,0.08)] backdrop-blur-md sm:px-8 sm:pb-6 ${
+              showEmblem ? 'pt-9 sm:pt-11' : 'pt-6 sm:pt-7'
             }`}
           >
             {/* Moldura interna HUD discreta com cantos chanfrados */}
@@ -134,7 +134,7 @@ export function AuthCardShell({
 
             <div className="relative z-10">
               {!hideHeader && (
-                <header className="mb-3.5 flex flex-col items-center space-y-1 text-center sm:mb-6 sm:space-y-2.5">
+                <header className="mb-3.5 flex flex-col items-center space-y-1 text-center sm:mb-4 sm:space-y-1.5">
                   <Link
                     href="/"
                     className="inline-flex items-center rounded-control px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]"
@@ -164,7 +164,7 @@ export function AuthCardShell({
           {dockedFooter && (
             <footer
               data-testid="auth-docked-tab"
-              className="mx-auto -mt-px w-[86%] rounded-b-xl border border-t-0 border-[#4F6478]/50 bg-[#193347]/65 px-4 py-2.5 text-center font-mono text-mono-meta text-[#91A1B2] backdrop-blur-md sm:py-3"
+              className="mx-auto -mt-px w-[86%] rounded-b-xl border border-t-0 border-[#4F6478]/50 bg-[#193347]/65 px-4 py-2.5 text-center font-mono text-mono-meta text-[#91A1B2] backdrop-blur-md"
             >
               {dockedFooter}
             </footer>
