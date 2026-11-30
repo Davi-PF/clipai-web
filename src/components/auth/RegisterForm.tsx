@@ -3,10 +3,10 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Lock, Mail, User as UserIcon, UserPlus } from 'lucide-react';
-import { AuthCardLayout } from '@/components/auth/AuthCardLayout';
+import { AuthCardShell } from '@/components/auth/AuthCardShell';
+import { AuthInput } from '@/components/auth/AuthInput';
 import { DiscordOAuthButton } from '@/components/auth/DiscordOAuthButton';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiClientError, getAccessToken } from '@/lib/api-client';
@@ -166,15 +166,15 @@ export function RegisterForm() {
 
   if (registeredEmail) {
     return (
-      <AuthCardLayout
+      <AuthCardShell
         title="CONFIRME SEU E-MAIL"
         subtitle="Falta apenas um passo para liberar o envio de clipes na plataforma."
-        footer={
-          <p className="text-center">
+        dockedFooter={
+          <p>
             Já confirmou seu e-mail?{' '}
             <Link
               href="/login"
-              className="font-semibold text-success transition-colors hover:underline"
+              className="font-semibold text-[#2EB886] transition-colors hover:underline"
             >
               Ir para o login
             </Link>
@@ -182,14 +182,14 @@ export function RegisterForm() {
         }
       >
         <div className="space-y-5">
-          <div className="flex items-start gap-3 rounded-card border border-success bg-success-surface p-4">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-            <div className="space-y-1 font-mono text-mono-body text-text-primary">
+          <div className="flex items-start gap-3 rounded-xl border border-[#2EB886] bg-[#1D6F56] p-4">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2EB886]" aria-hidden="true" />
+            <div className="space-y-1 font-mono text-mono-body text-[#B7C7D6]">
               <p className="font-semibold">Cadastro realizado com sucesso!</p>
               <p className="text-mono-meta">
                 Enviamos um link de confirmação para{' '}
-                <strong className="text-text-primary">{registeredEmail}</strong>. Verifique sua
-                caixa de entrada e a pasta de spam.
+                <strong className="text-[#B7C7D6]">{registeredEmail}</strong>. Verifique sua caixa
+                de entrada e a pasta de spam.
               </p>
             </div>
           </div>
@@ -197,6 +197,7 @@ export function RegisterForm() {
           <Button
             type="button"
             variant="secondary"
+            rounded="full"
             fullWidth
             isLoading={isResending}
             loadingText="REENVIANDO..."
@@ -205,16 +206,16 @@ export function RegisterForm() {
             Reenviar e-mail de verificação
           </Button>
         </div>
-      </AuthCardLayout>
+      </AuthCardShell>
     );
   }
 
   return (
-    <AuthCardLayout
+    <AuthCardShell
       title="CRIAR CONTA NO CLIPAÍ"
       subtitle="Monte seu perfil de jogador e comece a guardar suas melhores jogadas."
-      footer={
-        <p className="text-center">
+      dockedFooter={
+        <p>
           Já possui uma conta?{' '}
           <Link
             href={
@@ -222,7 +223,7 @@ export function RegisterForm() {
                 ? `/login?invite=${encodeURIComponent(pendingInviteCode)}`
                 : '/login'
             }
-            className="font-semibold text-success transition-colors hover:underline"
+            className="font-semibold text-[#2EB886] transition-colors hover:underline"
           >
             Fazer login
           </Link>
@@ -233,9 +234,9 @@ export function RegisterForm() {
         {pendingInviteCode && (
           <div
             data-testid="register-invite-banner"
-            className="flex items-start gap-2.5 rounded-card border border-success bg-success-surface/50 p-3 font-mono text-mono-meta text-text-primary"
+            className="flex items-start gap-2.5 rounded-xl border border-[#2EB886] bg-[#1D6F56]/50 p-3 font-mono text-mono-meta text-[#B7C7D6]"
           >
-            <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-[#2EB886]" aria-hidden="true" />
             <span>
               Convite detectado! Ao criar sua conta, a amizade será confirmada automaticamente.
             </span>
@@ -245,14 +246,14 @@ export function RegisterForm() {
           {errors.form && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-card border border-danger bg-danger-surface p-3 font-mono text-mono-meta text-danger-text"
+              className="flex items-start gap-2.5 rounded-xl border border-[#D93848] bg-[#8C2332] p-3 font-mono text-mono-meta text-[#F06A76]"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.form}</span>
             </div>
           )}
 
-          <Input
+          <AuthInput
             label="Nome de usuário (username)"
             type="text"
             name="username"
@@ -266,7 +267,7 @@ export function RegisterForm() {
             disabled={isSubmitting}
           />
 
-          <Input
+          <AuthInput
             label="Nome de exibição"
             type="text"
             name="display_name"
@@ -279,7 +280,7 @@ export function RegisterForm() {
             disabled={isSubmitting}
           />
 
-          <Input
+          <AuthInput
             label="E-mail"
             type="email"
             name="email"
@@ -292,7 +293,7 @@ export function RegisterForm() {
             disabled={isSubmitting}
           />
 
-          <Input
+          <AuthInput
             label="Senha"
             type="password"
             name="password"
@@ -306,7 +307,7 @@ export function RegisterForm() {
             disabled={isSubmitting}
           />
 
-          <Input
+          <AuthInput
             label="Confirmar senha"
             type="password"
             name="confirmPassword"
@@ -322,9 +323,11 @@ export function RegisterForm() {
           <Button
             type="submit"
             variant="primary"
+            rounded="full"
             fullWidth
             isLoading={isSubmitting}
             loadingText="CRIANDO CONTA..."
+            className="shadow-[0_0_20px_rgba(46,184,134,0.2)] hover:shadow-[0_0_28px_rgba(46,184,134,0.4)]"
           >
             CRIAR CONTA
           </Button>
@@ -333,10 +336,11 @@ export function RegisterForm() {
         <DiscordOAuthButton
           mode="login"
           label="ENTRAR COM DISCORD"
+          pill
           disabled={isSubmitting}
           onError={(msg) => setErrors({ form: msg })}
         />
       </div>
-    </AuthCardLayout>
+    </AuthCardShell>
   );
 }

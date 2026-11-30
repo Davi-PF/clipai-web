@@ -3,12 +3,12 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Lock, Mail, UserPlus } from 'lucide-react';
-import { AuthCardLayout } from '@/components/auth/AuthCardLayout';
+import { AlertTriangle, Check, Lock, Mail, UserPlus } from 'lucide-react';
+import { AuthCardShell } from '@/components/auth/AuthCardShell';
+import { AuthInput } from '@/components/auth/AuthInput';
 import { DiscordOAuthButton } from '@/components/auth/DiscordOAuthButton';
 import { TwoFactorChallengeStep } from '@/components/auth/TwoFactorChallengeStep';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiClientError } from '@/lib/api-client';
@@ -40,6 +40,7 @@ export function LoginForm() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<LoginFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -88,7 +89,11 @@ export function LoginForm() {
     setErrors({});
 
     try {
-      const response = await login({ email: email.trim(), password });
+      const response = await login({
+        email: email.trim(),
+        password,
+        remember_me: rememberMe,
+      });
 
       if (response.requires_2fa) {
         const token = resolveChallengeToken(response);
@@ -119,7 +124,7 @@ export function LoginForm() {
 
   if (challengeToken) {
     return (
-      <AuthCardLayout hideHeader>
+      <AuthCardShell hideHeader showEmblem={false}>
         <TwoFactorChallengeStep
           challengeToken={challengeToken}
           userEmail={challengeEmail}
@@ -131,16 +136,16 @@ export function LoginForm() {
             setPassword('');
           }}
         />
-      </AuthCardLayout>
+      </AuthCardShell>
     );
   }
 
   return (
-    <AuthCardLayout
+    <AuthCardShell
       title="ENTRAR NO CLIPAÍ"
       subtitle="Acesse sua conta para enviar, organizar e compartilhar seus clipes."
-      footer={
-        <p className="text-center">
+      dockedFooter={
+        <p>
           Ainda não tem uma conta?{' '}
           <Link
             href={
@@ -148,7 +153,7 @@ export function LoginForm() {
                 ? `/register?invite=${encodeURIComponent(pendingInviteCode)}`
                 : '/register'
             }
-            className="font-semibold text-success transition-colors hover:underline"
+            className="font-semibold text-[#2EB886] transition-colors hover:underline"
           >
             Criar conta
           </Link>
@@ -159,9 +164,9 @@ export function LoginForm() {
         {pendingInviteCode && (
           <div
             data-testid="login-invite-banner"
-            className="flex items-start gap-2.5 rounded-card border border-success bg-success-surface/50 p-3 font-mono text-mono-meta text-text-primary"
+            className="flex items-start gap-2.5 rounded-xl border border-[#2EB886] bg-[#1D6F56]/50 p-3 font-mono text-mono-meta text-[#B7C7D6]"
           >
-            <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-[#2EB886]" aria-hidden="true" />
             <span>
               Convite detectado! Ao entrar na sua conta, a amizade será aceita automaticamente.
             </span>
@@ -171,14 +176,14 @@ export function LoginForm() {
           {errors.form && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-card border border-danger bg-danger-surface p-3 font-mono text-mono-meta text-danger-text"
+              className="flex items-start gap-2.5 rounded-xl border border-[#D93848] bg-[#8C2332] p-3 font-mono text-mono-meta text-[#F06A76]"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.form}</span>
             </div>
           )}
 
-          <Input
+          <AuthInput
             label="E-mail"
             type="email"
             name="email"
@@ -191,8 +196,8 @@ export function LoginForm() {
             disabled={isSubmitting}
           />
 
-          <div className="space-y-1.5">
-            <Input
+          <div className="space-y-2.5">
+            <AuthInput
               label="Senha"
               type="password"
               name="password"
@@ -204,10 +209,37 @@ export function LoginForm() {
               leftIcon={<Lock className="h-4 w-4" />}
               disabled={isSubmitting}
             />
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <label
+                htmlFor="login-remember-me"
+                className={`inline-flex select-none items-center gap-2 font-mono text-mono-meta text-[#91A1B2] ${
+                  isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                }`}
+              >
+                <input
+                  id="login-remember-me"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(event) => setRememberMe(event.target.checked)}
+                  disabled={isSubmitting}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex h-4 w-4 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#2EB886] ${
+                    rememberMe
+                      ? 'border-[#2EB886] bg-[#2EB886] text-[#061C2C]'
+                      : 'border-[#4F6478] bg-[#061C2C]/85 text-transparent hover:border-[#2EB886]'
+                  }`}
+                >
+                  <Check className="h-3 w-3 stroke-[3]" />
+                </span>
+                <span>Lembrar de mim</span>
+              </label>
+
               <Link
                 href="/forgot-password"
-                className="font-mono text-mono-meta text-text-secondary transition-colors hover:text-success"
+                className="font-mono text-mono-meta text-[#91A1B2] transition-colors hover:text-[#2EB886]"
               >
                 Esqueci minha senha
               </Link>
@@ -217,9 +249,11 @@ export function LoginForm() {
           <Button
             type="submit"
             variant="primary"
+            rounded="full"
             fullWidth
             isLoading={isSubmitting}
             loadingText="ENTRANDO..."
+            className="shadow-[0_0_20px_rgba(46,184,134,0.2)] hover:shadow-[0_0_28px_rgba(46,184,134,0.4)]"
           >
             ENTRAR
           </Button>
@@ -228,10 +262,11 @@ export function LoginForm() {
         <DiscordOAuthButton
           mode="login"
           label="ENTRAR COM DISCORD"
+          pill
           disabled={isSubmitting}
           onError={(msg) => setErrors({ form: msg })}
         />
       </div>
-    </AuthCardLayout>
+    </AuthCardShell>
   );
 }
