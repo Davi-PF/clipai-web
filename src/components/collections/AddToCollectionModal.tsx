@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { BookmarkPlus, Check, FolderPlus, Loader2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookmarkPlus, Check, FolderPlus, Loader2, Search, X } from 'lucide-react';
 import { CreateCollectionModal } from '@/components/collections/CreateCollectionModal';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/contexts/toast-context';
 import { ApiClientError } from '@/lib/api-client';
+import { MAX_COLLECTIONS_PER_USER } from '@/lib/validators';
 import { collectionsService } from '@/services/collections-service';
 import type { Collection } from '@/types/collection';
 
@@ -20,8 +21,11 @@ export interface AddToCollectionModalProps {
 interface AddToCollectionListBodyProps {
   isLoading: boolean;
   collections: Collection[];
+  totalCollectionsCount: number;
+  searchQuery: string;
   memberCollectionIds: Set<string>;
   pendingId: string | null;
+  onClearSearch: () => void;
   onOpenCreate: () => void;
   onToggleCollection: (collection: Collection) => void;
 }
@@ -29,8 +33,11 @@ interface AddToCollectionListBodyProps {
 function AddToCollectionListBody({
   isLoading,
   collections,
+  totalCollectionsCount,
+  searchQuery,
   memberCollectionIds,
   pendingId,
+  onClearSearch,
   onOpenCreate,
   onToggleCollection,
 }: Readonly<AddToCollectionListBodyProps>) {
@@ -43,7 +50,7 @@ function AddToCollectionListBody({
     );
   }
 
-  if (collections.length === 0) {
+  if (totalCollectionsCount === 0) {
     return (
       <div className="space-y-3 rounded-card border-[1.5px] border-dashed border-border-muted bg-bg-deep p-5 text-center">
         <p className="font-mono text-mono-meta text-text-secondary">
@@ -57,6 +64,22 @@ function AddToCollectionListBody({
           onClick={onOpenCreate}
         >
           CRIAR PRIMEIRA COLEÇÃO
+        </Button>
+      </div>
+    );
+  }
+
+  if (collections.length === 0) {
+    return (
+      <div
+        data-testid="add-to-collection-empty-search"
+        className="space-y-3 rounded-card border-[1.5px] border-dashed border-border-muted bg-bg-deep p-5 text-center"
+      >
+        <p className="break-words font-mono text-mono-meta text-text-secondary">
+          Nenhuma coleção encontrada para &quot;{searchQuery.trim()}&quot;.
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={onClearSearch}>
+          Limpar busca
         </Button>
       </div>
     );
@@ -134,6 +157,7 @@ export function AddToCollectionModal({
   const { success, error: showErrorToast } = useToast();
 
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [memberCollectionIds, setMemberCollectionIds] = useState<Set<string>>(() => new Set());
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -167,9 +191,20 @@ export function AddToCollectionModal({
 
   useEffect(() => {
     if (isOpen) {
+      setSearchQuery('');
       void loadCollections();
     }
   }, [isOpen, loadCollections]);
+
+  const filteredCollections = useMemo(() => {
+    const normalized = searchQuery.trim().toLowerCase();
+    if (!normalized) {
+      return collections;
+    }
+    return collections.filter((collection) => collection.title.toLowerCase().includes(normalized));
+  }, [collections, searchQuery]);
+
+  const hasReachedCollectionLimit = collections.length >= MAX_COLLECTIONS_PER_USER;
 
   if (!isOpen) {
     return null;
@@ -254,12 +289,52 @@ export function AddToCollectionModal({
             </button>
           </header>
 
-          <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
+            {!isLoading && collections.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex h-10 w-full items-center gap-2 rounded-control border border-border-muted bg-bg-elevated px-3 transition-colors focus-within:border-success">
+                  <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Buscar coleção por nome..."
+                    aria-label="Buscar coleção por nome"
+                    className="h-full min-w-0 w-full bg-transparent font-mono text-mono-meta text-text-primary placeholder:text-text-muted focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Limpar busca de coleções"
+                      className="shrink-0 rounded-control p-0.5 text-text-muted transition-colors hover:text-text-primary"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between font-mono text-mono-badge text-text-muted">
+                  <span>
+                    {searchQuery.trim()
+                      ? `${filteredCollections.length} de ${collections.length} coleções`
+                      : `${collections.length}/${MAX_COLLECTIONS_PER_USER} coleções`}
+                  </span>
+                  {hasReachedCollectionLimit && (
+                    <span className="text-warning">Limite máximo atingido</span>
+                  )}
+                </div>
+              </div>
+            )}
+
             <AddToCollectionListBody
               isLoading={isLoading}
-              collections={collections}
+              collections={filteredCollections}
+              totalCollectionsCount={collections.length}
+              searchQuery={searchQuery}
               memberCollectionIds={memberCollectionIds}
               pendingId={pendingId}
+              onClearSearch={() => setSearchQuery('')}
               onOpenCreate={() => setIsCreateOpen(true)}
               onToggleCollection={(collection) => void handleToggleCollection(collection)}
             />
@@ -270,6 +345,12 @@ export function AddToCollectionModal({
               type="button"
               variant="ghost"
               size="sm"
+              disabled={hasReachedCollectionLimit || isLoading}
+              title={
+                hasReachedCollectionLimit
+                  ? `Limite máximo de ${MAX_COLLECTIONS_PER_USER} coleções atingido.`
+                  : undefined
+              }
               leftIcon={<FolderPlus className="h-4 w-4" />}
               onClick={() => setIsCreateOpen(true)}
             >
@@ -284,6 +365,7 @@ export function AddToCollectionModal({
 
       <CreateCollectionModal
         isOpen={isCreateOpen}
+        currentCollectionsCount={collections.length}
         onClose={() => setIsCreateOpen(false)}
         onSaved={(newCollection) => {
           setCollections((prev) => [newCollection, ...prev]);

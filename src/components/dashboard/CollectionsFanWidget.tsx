@@ -11,6 +11,7 @@ import {
   Plus,
   Users,
 } from 'lucide-react';
+import { MAX_COLLECTIONS_PER_USER } from '@/lib/validators';
 import type { Collection, CollectionPrivacy } from '@/types/collection';
 
 export interface CollectionsFanWidgetProps {
@@ -260,6 +261,7 @@ export function CollectionsFanWidget({
   };
 
   const stackContainerHeight = getStackContainerHeight(orderedCollections.length);
+  const hasReachedLimit = collections.length >= MAX_COLLECTIONS_PER_USER;
 
   return (
     <section
@@ -272,6 +274,16 @@ export function CollectionsFanWidget({
           <h2 className="font-display text-display-md uppercase tracking-[0.06em] text-text-primary">
             COLEÇÕES
           </h2>
+          {collections.length > 0 && (
+            <span
+              data-testid="collections-limit-counter"
+              className={`font-mono text-mono-badge ${
+                hasReachedLimit ? 'text-warning' : 'text-text-muted'
+              }`}
+            >
+              {collections.length}/{MAX_COLLECTIONS_PER_USER}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -301,9 +313,14 @@ export function CollectionsFanWidget({
           <button
             type="button"
             onClick={onOpenCreate}
+            disabled={hasReachedLimit}
             aria-label="Criar nova coleção"
-            title="Criar nova coleção"
-            className="flex h-8 w-8 items-center justify-center rounded-control border border-border-muted bg-bg-elevated text-text-primary transition-colors hover:border-success hover:bg-success hover:text-bg-deep"
+            title={
+              hasReachedLimit
+                ? `Limite máximo de ${MAX_COLLECTIONS_PER_USER} coleções atingido.`
+                : 'Criar nova coleção'
+            }
+            className="flex h-8 w-8 items-center justify-center rounded-control border border-border-muted bg-bg-elevated text-text-primary transition-colors hover:border-success hover:bg-success hover:text-bg-deep disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border-muted disabled:hover:bg-bg-elevated disabled:hover:text-text-primary"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
