@@ -89,7 +89,7 @@ function resolveTriggerSizeClass(compact: boolean, fullWidth: boolean): string {
     return 'h-10 w-10 rounded-full';
   }
   if (fullWidth) {
-    return 'h-10 w-full rounded-control';
+    return 'w-full rounded-lg py-1.5';
   }
   return 'h-9 w-9 rounded-control';
 }
@@ -97,8 +97,8 @@ function resolveTriggerSizeClass(compact: boolean, fullWidth: boolean): string {
 function resolveTriggerToneClass(variant: NotificationsBellVariant, isOpen: boolean): string {
   if (variant === 'ghost') {
     return isOpen
-      ? 'border-transparent bg-bg-deep/80 text-success'
-      : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated/50 hover:text-text-primary';
+      ? 'border-transparent bg-[#061C2C]/80 text-success'
+      : 'border-transparent bg-transparent text-text-secondary hover:bg-[#334B60]/70 hover:text-text-primary';
   }
   return isOpen
     ? 'border-success bg-bg-deep text-success'
@@ -494,15 +494,20 @@ export function NotificationsBell({
         onClick={handleToggle}
         className={`relative inline-flex items-center justify-center border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${triggerToneClass} ${triggerSizeClass}`}
       >
-        <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {controller.unreadCount > 0 && (
-          <span
-            data-testid="notifications-unread-badge"
-            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-bg-surface bg-danger px-1 font-mono text-[10px] font-bold leading-none text-text-primary"
-          >
-            {badgeLabel}
-          </span>
-        )}
+        <span
+          data-testid="notifications-bell-icon-wrapper"
+          className="relative inline-flex items-center justify-center"
+        >
+          <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {controller.unreadCount > 0 && (
+            <span
+              data-testid="notifications-unread-badge"
+              className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-bg-surface bg-danger px-1 font-mono text-[10px] font-bold leading-none text-text-primary"
+            >
+              {badgeLabel}
+            </span>
+          )}
+        </span>
       </button>
 
       {popoverPanel &&

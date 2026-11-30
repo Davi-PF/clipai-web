@@ -53,33 +53,35 @@ interface SidebarUtilityBarProps {
   activeSection: DashboardSection;
   isCollapsed: boolean;
   hasNotificationsContext: boolean;
+  isLoggingOut: boolean;
   onSelectSection: (section: DashboardSection) => void;
+  onLogout: () => void;
 }
 
 function SidebarUtilityBar({
   activeSection,
   isCollapsed,
   hasNotificationsContext,
+  isLoggingOut,
   onSelectSection,
+  onLogout,
 }: Readonly<SidebarUtilityBarProps>) {
   const isFriendsActive = activeSection === 'friends';
   const isSettingsActive = activeSection === 'settings';
-  const shapeClass = isCollapsed ? 'h-10 w-10 rounded-full' : 'h-10 w-full rounded-control';
+  const shapeClass = isCollapsed ? 'h-10 w-10 rounded-full' : 'w-full rounded-lg py-1.5';
 
   const getUtilityButtonClass = (isActive: boolean): string =>
     `inline-flex items-center justify-center border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${shapeClass} ${
       isActive
-        ? 'bg-bg-deep/80 text-success'
-        : 'bg-transparent text-text-secondary hover:bg-bg-elevated/50 hover:text-text-primary'
+        ? 'bg-[#061C2C]/80 text-success'
+        : 'bg-transparent text-text-secondary hover:bg-[#334B60]/70 hover:text-text-primary'
     }`;
 
   return (
     <div
       data-testid="sidebar-utility-bar"
       aria-label="Ações da conta"
-      className={
-        isCollapsed ? 'flex flex-col items-center gap-2 pb-3' : 'grid grid-cols-3 gap-2 pb-3 pr-4'
-      }
+      className={isCollapsed ? 'flex flex-col items-center gap-2 pb-3' : 'grid grid-cols-4 gap-1'}
     >
       <NotificationsBell
         placement="right-end"
@@ -105,13 +107,166 @@ function SidebarUtilityBar({
         type="button"
         data-testid="sidebar-utility-settings"
         onClick={() => onSelectSection('settings')}
-        aria-label="Ajustes"
+        aria-label="Configurações"
         aria-current={isSettingsActive ? 'page' : undefined}
-        title="Ajustes"
+        title="Configurações"
         className={getUtilityButtonClass(isSettingsActive)}
       >
         <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
       </button>
+
+      {!isCollapsed && (
+        <SidebarLogoutButton isCollapsed={false} isLoggingOut={isLoggingOut} onLogout={onLogout} />
+      )}
+    </div>
+  );
+}
+
+interface SidebarProfileButtonProps {
+  user: User;
+  displayName: string;
+  isCollapsed: boolean;
+  onSelectSection: (section: DashboardSection) => void;
+}
+
+function SidebarProfileButton({
+  user,
+  displayName,
+  isCollapsed,
+  onSelectSection,
+}: Readonly<SidebarProfileButtonProps>) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectSection('settings')}
+      aria-label="Abrir configurações do usuário"
+      title="Configurações do perfil"
+      className={`group flex items-center gap-2.5 transition-colors hover:bg-[#334B60]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
+        isCollapsed ? 'justify-center rounded-card p-1' : 'w-full rounded-lg p-1 text-left'
+      }`}
+    >
+      <UserAvatar
+        username={user.username}
+        displayName={user.display_name}
+        avatarUrl={user.avatar_url}
+        size="md"
+        showOnlineStatus
+      />
+
+      {!isCollapsed && (
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-mono text-mono-body font-semibold text-text-primary group-hover:text-success">
+            {displayName}
+          </p>
+          <p className="truncate font-mono text-mono-badge text-text-muted">@{user.username}</p>
+        </div>
+      )}
+    </button>
+  );
+}
+
+interface SidebarLogoutButtonProps {
+  isCollapsed: boolean;
+  isLoggingOut: boolean;
+  onLogout: () => void;
+}
+
+function SidebarLogoutButton({
+  isCollapsed,
+  isLoggingOut,
+  onLogout,
+}: Readonly<SidebarLogoutButtonProps>) {
+  return (
+    <button
+      type="button"
+      data-testid="sidebar-utility-logout"
+      onClick={onLogout}
+      disabled={isLoggingOut}
+      aria-label="Sair"
+      title="Sair"
+      className={`inline-flex items-center justify-center border border-transparent bg-transparent text-[#91A1B2] transition-colors hover:bg-[#8C2332]/30 hover:text-[#F06A76] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-50 ${
+        isCollapsed ? 'h-10 w-10 rounded-full p-0' : 'w-full rounded-lg py-1.5'
+      }`}
+    >
+      <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
+interface SidebarFooterProps {
+  activeSection: DashboardSection;
+  isCollapsed: boolean;
+  hasNotificationsContext: boolean;
+  user: User;
+  displayName: string;
+  isLoggingOut: boolean;
+  onSelectSection: (section: DashboardSection) => void;
+  onLogout: () => void;
+}
+
+function SidebarFooter({
+  activeSection,
+  isCollapsed,
+  hasNotificationsContext,
+  user,
+  displayName,
+  isLoggingOut,
+  onSelectSection,
+  onLogout,
+}: Readonly<SidebarFooterProps>) {
+  if (isCollapsed) {
+    return (
+      <div className="w-full">
+        <SidebarUtilityBar
+          activeSection={activeSection}
+          isCollapsed
+          hasNotificationsContext={hasNotificationsContext}
+          isLoggingOut={isLoggingOut}
+          onSelectSection={onSelectSection}
+          onLogout={onLogout}
+        />
+
+        <div className="flex w-full flex-col items-center gap-3 border-t border-border-muted pt-4">
+          <SidebarProfileButton
+            user={user}
+            displayName={displayName}
+            isCollapsed
+            onSelectSection={onSelectSection}
+          />
+          <SidebarLogoutButton isCollapsed isLoggingOut={isLoggingOut} onLogout={onLogout} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full pr-4">
+      <div
+        data-testid="sidebar-profile-card"
+        className="rounded-xl border border-[#4F6478]/40 bg-[#061C2C]/55 p-2.5"
+      >
+        <SidebarProfileButton
+          user={user}
+          displayName={displayName}
+          isCollapsed={false}
+          onSelectSection={onSelectSection}
+        />
+
+        <div
+          data-testid="sidebar-profile-card-divider"
+          className="my-2 border-t border-[#4F6478]/30"
+          aria-hidden="true"
+        />
+
+        <SidebarUtilityBar
+          activeSection={activeSection}
+          isCollapsed={false}
+          hasNotificationsContext={hasNotificationsContext}
+          isLoggingOut={isLoggingOut}
+          onSelectSection={onSelectSection}
+          onLogout={onLogout}
+        />
+      </div>
     </div>
   );
 }
@@ -318,64 +473,17 @@ export function LiquidSidebar({
           </nav>
         </div>
 
-        {/* Barra de Utilidades (Notificações -> Amigos -> Ajustes) + Rodapé do Usuário */}
-        <div className="w-full">
-          <SidebarUtilityBar
-            activeSection={activeSection}
-            isCollapsed={isCollapsed}
-            hasNotificationsContext={hasNotificationsContext}
-            onSelectSection={onSelectSection}
-          />
-
-          <div
-            className={`w-full border-t border-border-muted pt-4 ${
-              isCollapsed ? 'flex flex-col items-center gap-3' : 'pr-4'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => onSelectSection('settings')}
-              aria-label="Abrir configurações do usuário"
-              title="Configurações do perfil"
-              className={`group flex items-center gap-2.5 rounded-card transition-colors hover:bg-bg-elevated/70 ${
-                isCollapsed ? 'justify-center p-1' : 'mb-3 w-full p-1.5 text-left'
-              }`}
-            >
-              <UserAvatar
-                username={user.username}
-                displayName={user.display_name}
-                avatarUrl={user.avatar_url}
-                size="md"
-                showOnlineStatus
-              />
-
-              {!isCollapsed && (
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-mono-body font-semibold text-text-primary group-hover:text-success">
-                    {displayName}
-                  </p>
-                  <p className="truncate font-mono text-mono-badge text-text-muted">
-                    @{user.username}
-                  </p>
-                </div>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onLogout}
-              disabled={isLoggingOut}
-              aria-label="SAIR"
-              title="Sair da conta"
-              className={`inline-flex items-center justify-center gap-2 border border-border-muted bg-bg-elevated font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:bg-danger-surface hover:text-text-primary disabled:opacity-50 ${
-                isCollapsed ? 'h-10 w-10 rounded-full p-0' : 'h-10 w-full rounded-control px-3'
-              }`}
-            >
-              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!isCollapsed && <span>{isLoggingOut ? 'Saindo...' : 'SAIR'}</span>}
-            </button>
-          </div>
-        </div>
+        {/* Cartão de Perfil Unificado (expandido) / Rodapé Compacto (colapsado) */}
+        <SidebarFooter
+          activeSection={activeSection}
+          isCollapsed={isCollapsed}
+          hasNotificationsContext={hasNotificationsContext}
+          user={user}
+          displayName={displayName}
+          isLoggingOut={isLoggingOut}
+          onSelectSection={onSelectSection}
+          onLogout={onLogout}
+        />
       </aside>
     </>
   );

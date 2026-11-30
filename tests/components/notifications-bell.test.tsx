@@ -194,17 +194,18 @@ describe('NotificationsBell popover & quick actions', () => {
 
     const bellButton = screen.getByTestId('notifications-bell-button');
     expect(bellButton).toHaveClass(
-      'h-10',
       'w-full',
-      'rounded-control',
+      'rounded-lg',
+      'py-1.5',
       'border-transparent',
       'bg-transparent',
+      'hover:bg-[#334B60]/70',
     );
     expect(bellButton).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(bellButton);
     expect(bellButton).toHaveAttribute('aria-expanded', 'true');
-    expect(bellButton).toHaveClass('border-transparent', 'bg-bg-deep/80', 'text-success');
+    expect(bellButton).toHaveClass('border-transparent', 'bg-[#061C2C]/80', 'text-success');
 
     const popover = screen.getByTestId('notifications-popover');
     // Portaled directly to document.body above HeroPlayerBento SVG (z-20) and sidebar toggle (z-30), below toasts/modals (z-50)
@@ -318,5 +319,42 @@ describe('NotificationsBell popover & quick actions', () => {
       width: 360,
       maxHeight: 820,
     });
+  });
+
+  it('anchors the unread badge to the tight bell icon wrapper in both fullWidth and compact modes', async () => {
+    vi.spyOn(notificationsService, 'listNotifications').mockResolvedValue(SAMPLE_NOTIFICATIONS);
+
+    const { rerender } = render(
+      <ToastProvider>
+        <NotificationsBell placement="right-end" variant="ghost" fullWidth />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+
+    const badge = await screen.findByTestId('notifications-unread-badge');
+    const bellButton = screen.getByTestId('notifications-bell-button');
+    const iconWrapper = screen.getByTestId('notifications-bell-icon-wrapper');
+
+    expect(iconWrapper).toHaveClass('relative', 'inline-flex', 'items-center', 'justify-center');
+    expect(badge.parentElement).toBe(iconWrapper);
+    expect(badge.parentElement).not.toBe(bellButton);
+    expect(iconWrapper.querySelector('svg')).toBeInTheDocument();
+    expect(badge).toHaveClass('-top-1.5', '-right-1.5', 'bg-danger');
+
+    rerender(
+      <ToastProvider>
+        <NotificationsBell placement="right-end" variant="ghost" compact />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+
+    const compactButton = screen.getByTestId('notifications-bell-button');
+    const compactWrapper = screen.getByTestId('notifications-bell-icon-wrapper');
+    const compactBadge = screen.getByTestId('notifications-unread-badge');
+
+    expect(compactButton).toHaveClass('h-10', 'w-10', 'rounded-full');
+    expect(compactBadge.parentElement).toBe(compactWrapper);
+    expect(compactBadge.parentElement).not.toBe(compactButton);
+    expect(compactBadge).toHaveClass('-top-1.5', '-right-1.5', 'bg-danger');
   });
 });
