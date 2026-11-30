@@ -81,8 +81,13 @@ describe('collections-service & social clips-service', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
-    const listed = await collectionsService.listCollections({ mine: true, page_size: 12 });
+    const listed = await collectionsService.listCollections({
+      mine: true,
+      q: 'Clutches',
+      page_size: 12,
+    });
     expect(listed.items[0]?.id).toBe('col-1');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('q=Clutches');
 
     const userCols = await collectionsService.listUserCollections('fallen_br', { page: 1 });
     expect(userCols.items).toHaveLength(1);

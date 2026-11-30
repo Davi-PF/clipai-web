@@ -27,6 +27,7 @@ export const collectionsService = {
     const query = buildQueryString({
       mine: params.mine ? 'true' : undefined,
       author: params.author,
+      q: params.q?.trim() || undefined,
       page: params.page,
       page_size: params.page_size,
     });

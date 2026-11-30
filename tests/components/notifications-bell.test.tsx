@@ -179,7 +179,7 @@ describe('NotificationsBell popover & quick actions', () => {
     expect(screen.getByText('NENHUMA NOTIFICAÇÃO')).toBeInTheDocument();
   });
 
-  it('mounts popover in a solid bg-bg-surface document.body portal and closes on outside click or Escape', async () => {
+  it('mounts popover in a solid bg-bg-surface document.body portal above dashboard SVG layers and closes on outside click or Escape', async () => {
     const user = userEvent.setup();
     vi.spyOn(notificationsService, 'listNotifications').mockResolvedValue(SAMPLE_NOTIFICATIONS);
 
@@ -207,26 +207,71 @@ describe('NotificationsBell popover & quick actions', () => {
     expect(bellButton).toHaveClass('border-transparent', 'bg-bg-deep/80', 'text-success');
 
     const popover = screen.getByTestId('notifications-popover');
+    // Portaled directly to document.body above HeroPlayerBento SVG (z-20) and sidebar toggle (z-30), below toasts/modals (z-50)
     expect(popover.parentElement).toBe(document.body);
-    expect(popover).toHaveClass('fixed', 'z-[70]', 'isolate', 'bg-bg-surface');
+    expect(popover).toHaveClass('fixed', 'z-40', 'isolate', 'bg-bg-surface');
     expect(popover.className).not.toMatch(/backdrop-blur|bg-bg-surface\//);
 
-    // Clicking inside popover keeps it open; clicking outside closes it
+    const heading = screen.getByRole('heading', { name: 'NOTIFICAÇÕES' });
+    expect(heading).toHaveClass('font-display', 'text-display-md', 'leading-none', 'uppercase');
+    expect(heading).not.toHaveClass('text-display-md/none');
+
+    const triggerRectSpy = vi.spyOn(bellButton.parentElement!, 'getBoundingClientRect');
+    const notificationList = screen.getByRole('list', { name: 'Lista de notificações' });
+    fireEvent.scroll(notificationList);
+    expect(triggerRectSpy).not.toHaveBeenCalled();
+    triggerRectSpy.mockRestore();
+
+    // Notification rows use clean compact cards with subtle borders and clear hover state
+    const unreadRow = screen.getByTestId('notification-item-notif-1');
+    expect(unreadRow).toHaveClass(
+      'bg-bg-deep',
+      'border-border-muted/55',
+      'hover:bg-bg-elevated/50',
+      'hover:border-border-muted',
+    );
+    expect(unreadRow.querySelector('[aria-label="Não lida"]')).toHaveClass(
+      'h-2',
+      'w-2',
+      'rounded-full',
+      'bg-success',
+    );
+
+    // Clicking inside the portaled popover keeps it open
     fireEvent.mouseDown(popover);
     expect(screen.getByTestId('notifications-popover')).toBeInTheDocument();
 
+    // Clicking outside closes it
     fireEvent.mouseDown(screen.getByTestId('outside-area'));
     expect(screen.queryByTestId('notifications-popover')).not.toBeInTheDocument();
     expect(bellButton).toHaveAttribute('aria-expanded', 'false');
 
-    // Reopen and close via Escape
+    // Reopen and close via Escape key
     await user.click(bellButton);
     expect(screen.getByTestId('notifications-popover')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('notifications-popover')).not.toBeInTheDocument();
   });
 
-  it('computes safe bottom-up vertical clamp when bell sits at the bottom of the sidebar', () => {
+  it('computes safe bottom-up, right-start and mobile viewport coordinates for the popover', () => {
+    const desktopPos = computePopoverPosition({
+      triggerRect: { top: 24, bottom: 60, left: 192, right: 228 },
+      placement: 'right-start',
+      viewportWidth: 1440,
+      viewportHeight: 900,
+    });
+    expect(desktopPos).toEqual({ top: 24, left: 248, width: 360, maxHeight: 876 });
+
+    // Inside LiquidSidebar (240px wide): offsets cleanly +12px past the sidebar right border
+    const sidebarAnchoredPos = computePopoverPosition({
+      triggerRect: { top: 24, bottom: 60, left: 162, right: 198 },
+      placement: 'right-start',
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      sidebarRight: 240,
+    });
+    expect(sidebarAnchoredPos).toEqual({ top: 24, left: 252, width: 360, maxHeight: 876 });
+
     // Bottom utility bar in expanded 240px sidebar: opens upward aligned to button bottom, +12px outside sidebar border
     const bottomSidebarPos = computePopoverPosition({
       triggerRect: { top: 700, bottom: 740, left: 16, right: 80 },

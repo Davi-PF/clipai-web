@@ -301,6 +301,27 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     );
   });
 
+  it('applies softened sidebar elevation shadow and seamless active liquid tab styles with green indicator', () => {
+    renderSidebar({ activeSection: 'home', isCollapsed: false });
+
+    const desktopSidebar = screen.getByLabelText('Sidebar Líquida de navegação');
+    expect(desktopSidebar).toHaveClass('shadow-[10px_0_40px_-4px_rgba(2,10,18,0.10)]');
+
+    const desktopNav = within(desktopSidebar).getByRole('navigation', {
+      name: 'Navegação do dashboard',
+    });
+    const activeItem = within(desktopNav).getByRole('button', { name: 'Início' });
+    expect(activeItem).toHaveAttribute('aria-current', 'page');
+    expect(activeItem).toHaveClass(
+      'liquid-nav-active',
+      'z-30',
+      'rounded-l-[14px]',
+      'bg-bg-deep',
+      'text-text-primary',
+    );
+    expect(activeItem.querySelector('.bg-success')).toBeInTheDocument();
+  });
+
   it('restores the central FAB to its default visual style and blurs focus whenever the radial menu closes', async () => {
     const user = userEvent.setup();
     renderSidebar({ activeSection: 'home', onOpenUpload: vi.fn() });

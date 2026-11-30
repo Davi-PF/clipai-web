@@ -15,6 +15,7 @@ import {
   normalizeCollectionVisibility,
 } from '@/lib/collection-privacy';
 import { collectionsService } from '@/services/collections-service';
+import { MAX_COLLECTIONS_PER_USER } from '@/lib/validators';
 import type { Collection, CollectionVisibility } from '@/types/collection';
 
 const ACCENT_COLOR_OPTIONS = [
@@ -27,6 +28,7 @@ const ACCENT_COLOR_OPTIONS = [
 export interface CreateCollectionModalProps {
   isOpen: boolean;
   initialCollection?: Collection | null;
+  currentCollectionsCount?: number;
   onClose: () => void;
   onSaved: (collection: Collection) => void;
 }
@@ -34,6 +36,7 @@ export interface CreateCollectionModalProps {
 export function CreateCollectionModal({
   isOpen,
   initialCollection = null,
+  currentCollectionsCount,
   onClose,
   onSaved,
 }: Readonly<CreateCollectionModalProps>) {
@@ -49,6 +52,10 @@ export function CreateCollectionModal({
   const [isSaving, setIsSaving] = useState(false);
 
   const isEditMode = Boolean(initialCollection);
+  const hasReachedLimit =
+    !isEditMode &&
+    currentCollectionsCount !== undefined &&
+    currentCollectionsCount >= MAX_COLLECTIONS_PER_USER;
   const globalVisibility = normalizeCollectionVisibility(user?.collections_visibility);
   const profileUsername = user?.username || 'seu-usuario';
   const showCeilingWarning =
@@ -71,6 +78,10 @@ export function CreateCollectionModal({
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (hasReachedLimit) {
+      showErrorToast(`Você atingiu o limite máximo de ${MAX_COLLECTIONS_PER_USER} coleções.`);
+      return;
+    }
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 2 || trimmedTitle.length > 80) {
       setTitleError('Informe um nome entre 2 e 80 caracteres.');
@@ -145,6 +156,23 @@ export function CreateCollectionModal({
 
         <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5">
           <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-4">
+            {hasReachedLimit && (
+              <div
+                role="alert"
+                data-testid="collection-limit-warning"
+                className="flex items-start gap-2.5 rounded-card border border-warning bg-bg-deep p-3.5 font-mono text-mono-meta text-text-secondary"
+              >
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <span>
+                  Você atingiu o limite máximo de {MAX_COLLECTIONS_PER_USER} coleções. Exclua uma
+                  coleção existente para criar outra.
+                </span>
+              </div>
+            )}
+
             <Input
               label="Nome da coleção"
               name="collection_title"
@@ -299,6 +327,7 @@ export function CreateCollectionModal({
               <Button
                 type="submit"
                 variant="primary"
+                disabled={hasReachedLimit}
                 isLoading={isSaving}
                 loadingText={isEditMode ? 'SALVANDO...' : 'CRIANDO...'}
               >

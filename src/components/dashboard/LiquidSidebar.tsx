@@ -212,7 +212,7 @@ export function LiquidSidebar({
       <aside
         aria-label="Sidebar Líquida de navegação"
         data-collapsed={isCollapsed ? 'true' : 'false'}
-        className={`relative z-20 hidden shrink-0 flex-col justify-between border-r border-border-muted bg-bg-surface py-6 shadow-[10px_0_28px_-2px_rgba(2,10,18,0.8),3px_0_10px_rgba(2,10,18,0.55)] transition-[width] duration-300 ease-out md:flex ${
+        className={`relative z-20 hidden shrink-0 flex-col justify-between border-r border-border-muted bg-bg-surface py-6 shadow-[10px_0_40px_-4px_rgba(2,10,18,0.10)] transition-[width] duration-300 ease-out md:flex ${
           isCollapsed ? 'w-[76px] items-center px-2' : 'w-[240px] pl-4 pr-0'
         }`}
       >
