@@ -77,6 +77,7 @@ O frontend deve validar todos os dados **antes** de acionar a API, exibindo mens
 | **Descrição** | Opcional, máximo de `1.000` caracteres. | `"A descrição não pode ultrapassar 1.000 caracteres."` |
 | **Tags** | Máximo de **10 tags** por clipe; cada tag normalizada em slug (`^[a-z0-9-]{2,30}$`). | `"Você pode adicionar no máximo 10 tags (2 a 30 caracteres cada)."` |
 | **Privacidade** | Enum estrito: `'public' \| 'unlisted' \| 'friends'`. | `"Selecione uma opção de privacidade válida."` |
+| **Coleções — Limite por usuário** | Máximo de **20 coleções** por usuário autenticado. | `"Você atingiu o limite máximo de 20 coleções."` |
 | **Username** | Obrigatório, `^[a-zA-Z0-9_]{3,30}$`. | `"Use de 3 a 30 caracteres (apenas letras, números e sublinhado)."` |
 | **Senha** | `8` a `128` caracteres, ao menos 1 maiúscula, 1 minúscula, 1 número e 1 caractere especial. | `"A senha deve ter no mínimo 8 caracteres, incluindo maiúscula, minúscula, número e símbolo."` |
 

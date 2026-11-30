@@ -21,6 +21,7 @@ import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 import { useClipSocial, type SocialMutationPatch } from '@/hooks/useClipSocial';
 import { ApiClientError } from '@/lib/api-client';
+import { MAX_COLLECTIONS_PER_USER } from '@/lib/validators';
 import { authService } from '@/services/auth-service';
 import { clipsService } from '@/services/clips-service';
 import { collectionsService } from '@/services/collections-service';
@@ -194,7 +195,10 @@ export function BentoDashboardWorkspace() {
   const loadCollections = useCallback(async () => {
     setIsLoadingCollections(true);
     try {
-      const response = await collectionsService.listCollections({ mine: true, page_size: 12 });
+      const response = await collectionsService.listCollections({
+        mine: true,
+        page_size: MAX_COLLECTIONS_PER_USER,
+      });
       setCollections(response.items);
     } catch {
       setCollections([]);
@@ -627,6 +631,7 @@ export function BentoDashboardWorkspace() {
       <CreateCollectionModal
         isOpen={isCreateCollectionOpen}
         initialCollection={editingCollection}
+        currentCollectionsCount={collections.length}
         onClose={() => {
           setIsCreateCollectionOpen(false);
           setEditingCollection(null);
