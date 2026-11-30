@@ -147,7 +147,7 @@ export function LiquidSidebar({
       <aside
         aria-label="Sidebar Líquida de navegação"
         data-collapsed={isCollapsed ? 'true' : 'false'}
-        className={`relative z-20 hidden shrink-0 flex-col justify-between border-r border-border-muted bg-bg-surface py-6 shadow-[10px_0_28px_-2px_rgba(2,10,18,0.8),3px_0_10px_rgba(2,10,18,0.55)] transition-[width] duration-300 ease-out md:flex ${
+        className={`relative z-20 hidden shrink-0 flex-col justify-between border-r border-border-muted bg-bg-surface py-6 shadow-[10px_0_40px_-4px_rgba(2,10,18,0.10)] transition-[width] duration-300 ease-out md:flex ${
           isCollapsed ? 'w-[76px] items-center px-2' : 'w-[240px] pl-4 pr-0'
         }`}
       >
@@ -244,7 +244,7 @@ export function LiquidSidebar({
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => onSelectSection(id)}
-                  className={`relative flex h-11 items-center gap-3 pl-4 pr-4 text-left font-mono text-mono-body leading-5 transition-colors ${
+                  className={`relative flex h-11 items-center gap-3 px-4 text-left font-mono text-mono-body/5 transition-colors ${
                     isActive
                       ? 'liquid-nav-active z-30 rounded-l-[14px] bg-bg-deep font-semibold text-text-primary'
                       : 'mr-4 w-[calc(100%-1rem)] rounded-card border border-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
@@ -308,8 +308,8 @@ export function LiquidSidebar({
             disabled={isLoggingOut}
             aria-label="SAIR"
             title="Sair da conta"
-            className={`inline-flex items-center justify-center gap-2 rounded-control border border-border-muted bg-bg-elevated font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:bg-danger-surface hover:text-text-primary disabled:opacity-50 ${
-              isCollapsed ? 'h-10 w-10 rounded-full p-0' : 'h-10 w-full px-3'
+            className={`inline-flex items-center justify-center gap-2 border border-border-muted bg-bg-elevated font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:bg-danger-surface hover:text-text-primary disabled:opacity-50 ${
+              isCollapsed ? 'h-10 w-10 rounded-full p-0' : 'h-10 w-full rounded-control px-3'
             }`}
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
