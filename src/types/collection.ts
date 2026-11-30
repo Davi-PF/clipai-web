@@ -23,6 +23,7 @@ export type {
 export interface ListCollectionsParams {
   mine?: boolean;
   author?: string;
+  q?: string;
   page?: number;
   page_size?: number;
 }

@@ -8,6 +8,7 @@ export const MIN_DURATION_SECONDS = 1.0;
 export const MAX_DURATION_SECONDS = 120.0;
 export const MAX_TAGS_COUNT = 10;
 export const MAX_BIO_LENGTH = 240;
+export const MAX_COLLECTIONS_PER_USER = 20;
 
 export const ALLOWED_VIDEO_MIME_TYPES: readonly VideoMimeType[] = [
   'video/mp4',
