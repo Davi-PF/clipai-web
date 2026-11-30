@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export interface AuthCardLayoutProps {
-  title: string;
-  subtitle: string;
+  title?: string;
+  subtitle?: string;
+  hideHeader?: boolean;
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -12,6 +13,7 @@ export interface AuthCardLayoutProps {
 export function AuthCardLayout({
   title,
   subtitle,
+  hideHeader = false,
   children,
   footer,
 }: Readonly<AuthCardLayoutProps>) {
@@ -28,18 +30,22 @@ export function AuthCardLayout({
         </div>
 
         <section
-          aria-labelledby="auth-card-title"
+          aria-labelledby={title ? 'auth-card-title' : undefined}
           className="rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-6 sm:p-8"
         >
-          <header className="mb-6 space-y-1.5">
-            <h1
-              id="auth-card-title"
-              className="font-display text-display-lg uppercase tracking-[0.06em] text-text-primary"
-            >
-              {title}
-            </h1>
-            <p className="font-mono text-mono-meta text-text-secondary">{subtitle}</p>
-          </header>
+          {!hideHeader && title && (
+            <header className="mb-6 space-y-1.5">
+              <h1
+                id="auth-card-title"
+                className="font-display text-display-lg uppercase tracking-[0.06em] text-text-primary"
+              >
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="font-mono text-mono-meta text-text-secondary">{subtitle}</p>
+              )}
+            </header>
+          )}
 
           {children}
 

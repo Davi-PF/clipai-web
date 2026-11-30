@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DiscordCallbackPage from '@/app/auth/discord/callback/page';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { RegisterForm } from '@/components/auth/RegisterForm';
+import { TwoFactorChallengeStep } from '@/components/auth/TwoFactorChallengeStep';
 import { ToastViewport } from '@/components/ui/Toast';
 import { AuthProvider } from '@/contexts/auth-context';
 import { ToastProvider } from '@/contexts/toast-context';
@@ -110,19 +111,27 @@ describe('Discord OAuth2 & 2FA Challenge Flows', () => {
     await user.click(screen.getByRole('button', { name: 'ENTRAR' }));
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'VERIFICAÇÃO EM 2 ETAPAS (2FA)' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'VERIFICAÇÃO EM 2 ETAPAS' })).toBeInTheDocument();
     });
+    expect(screen.queryByText('VERIFICAÇÃO EM 2 ETAPAS (2FA)')).not.toBeInTheDocument();
+    expect(screen.getByTestId('two-factor-account-pill')).toHaveTextContent(
+      'gabriel@clipai.com.br',
+    );
+    expect(screen.getByRole('button', { name: 'CONFIRMAR VERIFICAÇÃO' })).toBeDisabled();
 
-    // Validate 6-digit requirement first
-    await user.type(screen.getByLabelText('Código de 6 dígitos'), '123');
-    await user.click(screen.getByRole('button', { name: 'CONFIRMAR VERIFICAÇÃO' }));
-    expect(
-      screen.getByText('Informe o código numérico de 6 dígitos do seu autenticador.'),
-    ).toBeInTheDocument();
+    // Typing partial digits keeps submit disabled and advances focus across OTP slots
+    const slot1 = screen.getByLabelText('Dígito 1 de 6');
+    expect(slot1).toHaveFocus();
+    await user.type(slot1, '123');
+    expect(screen.getByRole('button', { name: 'CONFIRMAR VERIFICAÇÃO' })).toBeDisabled();
 
-    // Switch to backup code mode
+    // Switch to backup code mode (no auto-submit) and toggle back to authenticator mode
+    await user.click(screen.getByRole('button', { name: 'Usar código de backup' }));
+    expect(screen.getByLabelText('Código de backup')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Usar código do autenticador' }));
+    expect(screen.getByTestId('otp-input-group')).toBeInTheDocument();
+
+    // Switch back to backup code mode and verify manually
     await user.click(screen.getByRole('button', { name: 'Usar código de backup' }));
     await user.type(screen.getByLabelText('Código de backup'), '7k4m-9p2x');
     await user.click(screen.getByRole('button', { name: 'CONFIRMAR VERIFICAÇÃO' }));
@@ -326,13 +335,14 @@ describe('Discord OAuth2 & 2FA Challenge Flows', () => {
     const { unmount } = renderWithProviders(<DiscordCallbackPage />);
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'VERIFICAÇÃO EM 2 ETAPAS (2FA)' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'VERIFICAÇÃO EM 2 ETAPAS' })).toBeInTheDocument();
     });
+    expect(screen.getByTestId('two-factor-account-pill')).toHaveTextContent(
+      'gabriel@clipai.com.br',
+    );
 
-    await user.type(screen.getByLabelText('Código de 6 dígitos'), '482910');
-    await user.click(screen.getByRole('button', { name: 'CONFIRMAR VERIFICAÇÃO' }));
+    // Completing the 6th digit triggers auto-submit automatically without clicking the button
+    await user.keyboard('482910');
 
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith('/dashboard');
@@ -350,5 +360,87 @@ describe('Discord OAuth2 & 2FA Challenge Flows', () => {
         'Autorização com o Discord cancelada pelo usuário.',
       );
     });
+  });
+
+  it('auto-submits on paste, guards against duplicate submit loops on invalid OTP, and recovers after Backspace edit', async () => {
+    const user = userEvent.setup();
+    const onSuccess = vi.fn();
+
+    fetchMock
+      // Initial AuthProvider silent refresh fails (guest)
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }))
+      // First pasted OTP fails with 401
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'INVALID_TWO_FACTOR_CODE',
+              message: 'Código 2FA inválido ou expirado.',
+              request_id: 'req_2fa_err',
+            },
+          }),
+          { status: 401 },
+        ),
+      )
+      // Corrected OTP succeeds
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            access_token: 'verified_after_fix_jwt',
+            token_type: 'bearer',
+            expires_in: 900,
+            requires_2fa: false,
+            temp_2fa_token: null,
+            user: {
+              id: 'u1',
+              username: 'fallen_br',
+              email: 'gabriel@clipai.com.br',
+              display_name: 'FalleN',
+              avatar_url: null,
+              is_email_verified: true,
+              is_2fa_enabled: true,
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    renderWithProviders(
+      <TwoFactorChallengeStep
+        challengeToken="challenge_tok_paste"
+        userEmail="gabriel@clipai.com.br"
+        onSuccess={onSuccess}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    // Paste formatted 6-digit code -> auto-submits once
+    await user.paste('344 123');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('two-factor-error')).toHaveTextContent(
+        'Código 2FA inválido ou expirado.',
+      );
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('otp-slot-0')).toHaveClass('border-[#F06A76]');
+    expect(screen.getByTestId('otp-slot-5')).toHaveFocus();
+
+    // Clicking CONFIRMAR VERIFICAÇÃO manually does not break, and no automatic retry loop happens
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    // Pressing Backspace clears last slot and typing a new digit triggers fresh auto-submit
+    await user.keyboard('{Backspace}');
+    expect(screen.getByTestId('otp-slot-5')).toHaveValue('');
+    await user.keyboard('9');
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
