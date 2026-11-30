@@ -128,7 +128,7 @@ function NotificationRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="font-mono text-mono-meta/snug text-text-primary">
+            <p className="font-mono text-mono-meta leading-snug text-text-primary">
               <Link
                 href={profileHref}
                 onClick={() => onNavigateProfile(item)}
@@ -301,14 +301,19 @@ export function NotificationsBell({
     }
     const triggerRect = containerRef.current.getBoundingClientRect();
     const sidebarRight = containerRef.current.closest('aside')?.getBoundingClientRect().right;
-    setPopoverCoords(
-      computePopoverPosition({
-        triggerRect,
-        placement,
-        viewportWidth: window.innerWidth,
-        viewportHeight: window.innerHeight,
-        sidebarRight,
-      }),
+    const nextCoords = computePopoverPosition({
+      triggerRect,
+      placement,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      sidebarRight,
+    });
+    setPopoverCoords((prev) =>
+      prev.top === nextCoords.top &&
+      prev.left === nextCoords.left &&
+      prev.width === nextCoords.width
+        ? prev
+        : nextCoords,
     );
   }, [placement]);
 
@@ -334,16 +339,23 @@ export function NotificationsBell({
       }
     };
 
+    const handleScroll = (event: Event) => {
+      if (event.target instanceof Node && popoverRef.current?.contains(event.target)) {
+        return;
+      }
+      updatePopoverPosition();
+    };
+
     document.addEventListener('mousedown', handleOutsideClick);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', updatePopoverPosition, { passive: true });
-    window.addEventListener('scroll', updatePopoverPosition, { passive: true, capture: true });
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
 
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', updatePopoverPosition);
-      window.removeEventListener('scroll', updatePopoverPosition, true);
+      window.removeEventListener('scroll', handleScroll, true);
     };
   }, [isOpen, updatePopoverPosition]);
 
@@ -369,15 +381,15 @@ export function NotificationsBell({
         left: `${popoverCoords.left}px`,
         width: `${popoverCoords.width}px`,
       }}
-      className="fixed z-[70] isolate overflow-hidden rounded-bento border-[1.5px] border-border-muted bg-bg-surface text-text-primary shadow-[0_20px_48px_rgba(2,10,18,0.65),0_4px_16px_rgba(2,10,18,0.4)]"
+      className="fixed z-40 isolate overflow-hidden rounded-bento border-[1.5px] border-border-muted bg-bg-surface text-text-primary shadow-[0_20px_48px_rgba(2,10,18,0.65),0_4px_16px_rgba(2,10,18,0.4)]"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border-muted/50 px-4 py-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-display-md/none uppercase text-text-primary">
+          <h2 className="font-display text-display-md leading-none uppercase text-text-primary">
             NOTIFICAÇÕES
           </h2>
           {controller.unreadCount > 0 && (
-            <span className="inline-flex h-5 items-center rounded-control bg-danger px-1.5 font-mono text-mono-badge/none font-bold text-text-primary">
+            <span className="inline-flex h-5 items-center rounded-control bg-danger px-1.5 font-mono text-mono-badge leading-none font-bold text-text-primary">
               {badgeLabel}
             </span>
           )}
@@ -387,7 +399,7 @@ export function NotificationsBell({
           type="button"
           disabled={controller.unreadCount === 0 || controller.isMarkingAll}
           onClick={() => void controller.markAllAsRead()}
-          className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 font-mono text-mono-meta/none text-success transition-colors hover:bg-bg-elevated/60 hover:text-text-primary disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
+          className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 font-mono text-mono-meta leading-none text-success transition-colors hover:bg-bg-elevated/60 hover:text-text-primary disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
         >
           <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Marcar todas como lidas</span>
