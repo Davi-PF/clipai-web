@@ -55,7 +55,12 @@ export const authService = {
   },
 
   async login(payload: LoginRequest): Promise<AuthLoginResponse> {
-    const response = await apiClient.post<AuthLoginResponse>('/api/v1/auth/login', payload, {
+    const requestBody: LoginRequest = {
+      email: payload.email,
+      password: payload.password,
+      ...(payload.remember_me !== undefined ? { remember_me: payload.remember_me } : {}),
+    };
+    const response = await apiClient.post<AuthLoginResponse>('/api/v1/auth/login', requestBody, {
       skipAuth: true,
       skipRefresh: true,
       credentials: 'include',
