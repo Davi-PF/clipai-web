@@ -179,24 +179,32 @@ describe('NotificationsBell popover & quick actions', () => {
     expect(screen.getByText('NENHUMA NOTIFICAÇÃO')).toBeInTheDocument();
   });
 
-  it('mounts popover in a solid opaque document.body portal above dashboard SVG layers and closes on outside click or Escape', async () => {
+  it('mounts popover in a solid bg-bg-surface document.body portal above dashboard SVG layers and closes on outside click or Escape', async () => {
     const user = userEvent.setup();
     vi.spyOn(notificationsService, 'listNotifications').mockResolvedValue(SAMPLE_NOTIFICATIONS);
 
     render(
       <ToastProvider>
         <div data-testid="outside-area">
-          <NotificationsBell placement="right-start" />
+          <NotificationsBell placement="right-end" variant="ghost" fullWidth />
         </div>
         <ToastViewport />
       </ToastProvider>,
     );
 
     const bellButton = screen.getByTestId('notifications-bell-button');
+    expect(bellButton).toHaveClass(
+      'h-10',
+      'w-full',
+      'rounded-control',
+      'border-transparent',
+      'bg-transparent',
+    );
     expect(bellButton).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(bellButton);
     expect(bellButton).toHaveAttribute('aria-expanded', 'true');
+    expect(bellButton).toHaveClass('border-transparent', 'bg-bg-deep/80', 'text-success');
 
     const popover = screen.getByTestId('notifications-popover');
     // Portaled directly to document.body above HeroPlayerBento SVG (z-20) and sidebar toggle (z-30), below toasts/modals (z-50)
@@ -245,14 +253,14 @@ describe('NotificationsBell popover & quick actions', () => {
     expect(screen.queryByTestId('notifications-popover')).not.toBeInTheDocument();
   });
 
-  it('computes clamped viewport coordinates for both desktop right-start and mobile bottom-right placements', () => {
+  it('computes safe bottom-up, right-start and mobile viewport coordinates for the popover', () => {
     const desktopPos = computePopoverPosition({
       triggerRect: { top: 24, bottom: 60, left: 192, right: 228 },
       placement: 'right-start',
       viewportWidth: 1440,
       viewportHeight: 900,
     });
-    expect(desktopPos).toEqual({ top: 24, left: 248, width: 360 });
+    expect(desktopPos).toEqual({ top: 24, left: 248, width: 360, maxHeight: 876 });
 
     // Inside LiquidSidebar (240px wide): offsets cleanly +12px past the sidebar right border
     const sidebarAnchoredPos = computePopoverPosition({
@@ -262,14 +270,53 @@ describe('NotificationsBell popover & quick actions', () => {
       viewportHeight: 900,
       sidebarRight: 240,
     });
-    expect(sidebarAnchoredPos).toEqual({ top: 24, left: 252, width: 360 });
+    expect(sidebarAnchoredPos).toEqual({ top: 24, left: 252, width: 360, maxHeight: 876 });
 
+    // Bottom utility bar in expanded 240px sidebar: opens upward aligned to button bottom, +12px outside sidebar border
+    const bottomSidebarPos = computePopoverPosition({
+      triggerRect: { top: 700, bottom: 740, left: 16, right: 80 },
+      placement: 'right-end',
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      sidebarRight: 240,
+      popoverHeight: 320,
+    });
+    expect(bottomSidebarPos).toEqual({
+      top: 420,
+      left: 252,
+      width: 360,
+      maxHeight: 876,
+    });
+
+    // Collapsed 76px sidebar near bottom of short viewport: clamps top >= 12px safely
+    const shortViewportPos = computePopoverPosition({
+      triggerRect: { top: 310, bottom: 350, left: 18, right: 58 },
+      placement: 'right-end',
+      viewportWidth: 1280,
+      viewportHeight: 400,
+      sidebarRight: 76,
+      popoverHeight: 420,
+    });
+    expect(shortViewportPos).toEqual({
+      top: 12,
+      left: 88,
+      width: 360,
+      maxHeight: 376,
+    });
+
+    // Mobile header bottom-right placement stays inside viewport horizontal margins
     const mobilePos = computePopoverPosition({
       triggerRect: { top: 10, bottom: 46, left: 280, right: 316 },
       placement: 'bottom-right',
       viewportWidth: 390,
       viewportHeight: 844,
+      popoverHeight: 360,
     });
-    expect(mobilePos).toEqual({ top: 54, left: 12, width: 360 });
+    expect(mobilePos).toEqual({
+      top: 54,
+      left: 12,
+      width: 360,
+      maxHeight: 820,
+    });
   });
 });

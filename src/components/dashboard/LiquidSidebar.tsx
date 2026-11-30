@@ -46,10 +46,75 @@ const NAV_ITEMS: readonly NavItemConfig[] = [
   { id: 'most_viewed', label: 'Mais Vistos', Icon: Eye },
   { id: 'favorites', label: 'Favoritos', Icon: Bookmark },
   { id: 'collections', label: 'Coleções', Icon: FolderKanban },
-  { id: 'friends', label: 'Amigos', Icon: Users },
   { id: 'studio', label: 'Estúdio', Icon: BarChart3 },
-  { id: 'settings', label: 'Ajustes', Icon: Settings },
 ] as const;
+
+interface SidebarUtilityBarProps {
+  activeSection: DashboardSection;
+  isCollapsed: boolean;
+  hasNotificationsContext: boolean;
+  onSelectSection: (section: DashboardSection) => void;
+}
+
+function SidebarUtilityBar({
+  activeSection,
+  isCollapsed,
+  hasNotificationsContext,
+  onSelectSection,
+}: Readonly<SidebarUtilityBarProps>) {
+  const isFriendsActive = activeSection === 'friends';
+  const isSettingsActive = activeSection === 'settings';
+  const shapeClass = isCollapsed ? 'h-10 w-10 rounded-full' : 'h-10 w-full rounded-control';
+
+  const getUtilityButtonClass = (isActive: boolean): string =>
+    `inline-flex items-center justify-center border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${shapeClass} ${
+      isActive
+        ? 'bg-bg-deep/80 text-success'
+        : 'bg-transparent text-text-secondary hover:bg-bg-elevated/50 hover:text-text-primary'
+    }`;
+
+  return (
+    <div
+      data-testid="sidebar-utility-bar"
+      aria-label="Ações da conta"
+      className={
+        isCollapsed ? 'flex flex-col items-center gap-2 pb-3' : 'grid grid-cols-3 gap-2 pb-3 pr-4'
+      }
+    >
+      <NotificationsBell
+        placement="right-end"
+        variant="ghost"
+        compact={isCollapsed}
+        fullWidth={!isCollapsed}
+        disableStandaloneAutoFetch={!hasNotificationsContext}
+      />
+
+      <button
+        type="button"
+        data-testid="sidebar-utility-friends"
+        onClick={() => onSelectSection('friends')}
+        aria-label="Amigos"
+        aria-current={isFriendsActive ? 'page' : undefined}
+        title="Amigos"
+        className={getUtilityButtonClass(isFriendsActive)}
+      >
+        <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        data-testid="sidebar-utility-settings"
+        onClick={() => onSelectSection('settings')}
+        aria-label="Ajustes"
+        aria-current={isSettingsActive ? 'page' : undefined}
+        title="Ajustes"
+        className={getUtilityButtonClass(isSettingsActive)}
+      >
+        <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
 
 export interface LiquidSidebarProps {
   activeSection: DashboardSection;
@@ -152,12 +217,10 @@ export function LiquidSidebar({
         }`}
       >
         <div className={`w-full space-y-8 ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
-          {/* Logo CLIPAÍ e Sino de Notificações */}
+          {/* Logo CLIPAÍ */}
           <div
-            className={`flex ${
-              isCollapsed
-                ? 'flex-col items-center gap-3'
-                : 'items-center justify-between gap-1.5 pr-3'
+            className={`flex items-center ${
+              isCollapsed ? 'justify-center' : 'justify-between gap-2 pr-4'
             }`}
           >
             {isCollapsed ? (
@@ -179,32 +242,20 @@ export function LiquidSidebar({
                 />
               </button>
             ) : (
-              <BrandLogo
-                variant="horizontal"
-                size={showInlineCollapseToggle ? 'sm' : 'md'}
-                showBeta
-              />
+              <BrandLogo variant="horizontal" size="md" showBeta />
             )}
 
-            <div className="flex shrink-0 items-center gap-1">
-              <NotificationsBell
-                placement="right-start"
-                compact={isCollapsed}
-                disableStandaloneAutoFetch={!hasNotificationsContext}
-              />
-
-              {!isCollapsed && showInlineCollapseToggle && (
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-label="Recolher sidebar"
-                  title="Recolher sidebar"
-                  className="rounded-control p-1 text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            {!isCollapsed && showInlineCollapseToggle && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Recolher sidebar"
+                title="Recolher sidebar"
+                className="rounded-control p-1 text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {/* Lista de Itens Líquidos */}
@@ -267,54 +318,63 @@ export function LiquidSidebar({
           </nav>
         </div>
 
-        {/* Rodapé do Usuário */}
-        <div
-          className={`w-full border-t border-border-muted pt-4 ${
-            isCollapsed ? 'flex flex-col items-center gap-3' : 'pr-4'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => onSelectSection('settings')}
-            aria-label="Abrir configurações do usuário"
-            title="Configurações do perfil"
-            className={`group flex items-center gap-2.5 rounded-card transition-colors hover:bg-bg-elevated/70 ${
-              isCollapsed ? 'justify-center p-1' : 'mb-3 w-full p-1.5 text-left'
+        {/* Barra de Utilidades (Notificações -> Amigos -> Ajustes) + Rodapé do Usuário */}
+        <div className="w-full">
+          <SidebarUtilityBar
+            activeSection={activeSection}
+            isCollapsed={isCollapsed}
+            hasNotificationsContext={hasNotificationsContext}
+            onSelectSection={onSelectSection}
+          />
+
+          <div
+            className={`w-full border-t border-border-muted pt-4 ${
+              isCollapsed ? 'flex flex-col items-center gap-3' : 'pr-4'
             }`}
           >
-            <UserAvatar
-              username={user.username}
-              displayName={user.display_name}
-              avatarUrl={user.avatar_url}
-              size="md"
-              showOnlineStatus
-            />
+            <button
+              type="button"
+              onClick={() => onSelectSection('settings')}
+              aria-label="Abrir configurações do usuário"
+              title="Configurações do perfil"
+              className={`group flex items-center gap-2.5 rounded-card transition-colors hover:bg-bg-elevated/70 ${
+                isCollapsed ? 'justify-center p-1' : 'mb-3 w-full p-1.5 text-left'
+              }`}
+            >
+              <UserAvatar
+                username={user.username}
+                displayName={user.display_name}
+                avatarUrl={user.avatar_url}
+                size="md"
+                showOnlineStatus
+              />
 
-            {!isCollapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-mono-body font-semibold text-text-primary group-hover:text-success">
-                  {displayName}
-                </p>
-                <p className="truncate font-mono text-mono-badge text-text-muted">
-                  @{user.username}
-                </p>
-              </div>
-            )}
-          </button>
+              {!isCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-mono text-mono-body font-semibold text-text-primary group-hover:text-success">
+                    {displayName}
+                  </p>
+                  <p className="truncate font-mono text-mono-badge text-text-muted">
+                    @{user.username}
+                  </p>
+                </div>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={onLogout}
-            disabled={isLoggingOut}
-            aria-label="SAIR"
-            title="Sair da conta"
-            className={`inline-flex items-center justify-center gap-2 border border-border-muted bg-bg-elevated font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:bg-danger-surface hover:text-text-primary disabled:opacity-50 ${
-              isCollapsed ? 'h-10 w-10 rounded-full p-0' : 'h-10 w-full rounded-control px-3'
-            }`}
-          >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!isCollapsed && <span>{isLoggingOut ? 'Saindo...' : 'SAIR'}</span>}
-          </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              disabled={isLoggingOut}
+              aria-label="SAIR"
+              title="Sair da conta"
+              className={`inline-flex items-center justify-center gap-2 border border-border-muted bg-bg-elevated font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:bg-danger-surface hover:text-text-primary disabled:opacity-50 ${
+                isCollapsed ? 'h-10 w-10 rounded-full p-0' : 'h-10 w-full rounded-control px-3'
+              }`}
+            >
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {!isCollapsed && <span>{isLoggingOut ? 'Saindo...' : 'SAIR'}</span>}
+            </button>
+          </div>
         </div>
       </aside>
     </>

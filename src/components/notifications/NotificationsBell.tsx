@@ -13,13 +13,19 @@ import {
 } from '@/hooks/useNotificationsController';
 import type { NotificationItem } from '@/types/notification';
 
+export type NotificationsBellPlacement = 'right-start' | 'right-end' | 'bottom-right';
+export type NotificationsBellVariant = 'bordered' | 'ghost';
+
 export interface NotificationsBellProps {
-  placement?: 'right-start' | 'bottom-right';
+  placement?: NotificationsBellPlacement;
+  variant?: NotificationsBellVariant;
   compact?: boolean;
+  fullWidth?: boolean;
   disableStandaloneAutoFetch?: boolean;
 }
 
 const POPOVER_MAX_WIDTH = 360;
+const POPOVER_DEFAULT_HEIGHT = 420;
 const VIEWPORT_MARGIN = 12;
 const DESKTOP_GAP = 20;
 const SIDEBAR_EDGE_GAP = 12;
@@ -29,35 +35,74 @@ export interface PopoverCoordinates {
   top: number;
   left: number;
   width: number;
+  maxHeight: number;
 }
 
 export function computePopoverPosition(params: {
   triggerRect: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>;
-  placement: 'right-start' | 'bottom-right';
+  placement: NotificationsBellPlacement;
   viewportWidth: number;
   viewportHeight: number;
   sidebarRight?: number;
+  popoverHeight?: number;
 }): PopoverCoordinates {
-  const { triggerRect, placement, viewportWidth, viewportHeight, sidebarRight } = params;
+  const {
+    triggerRect,
+    placement,
+    viewportWidth,
+    viewportHeight,
+    sidebarRight,
+    popoverHeight = POPOVER_DEFAULT_HEIGHT,
+  } = params;
+
   const maxAvailableWidth = Math.max(240, viewportWidth - VIEWPORT_MARGIN * 2);
   const width = Math.min(POPOVER_MAX_WIDTH, maxAvailableWidth);
   const maxLeft = Math.max(VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN);
+  const maxHeight = Math.max(200, viewportHeight - VIEWPORT_MARGIN * 2);
+  const effectiveHeight = Math.min(Math.max(120, popoverHeight), maxHeight);
+  const maxTop = Math.max(VIEWPORT_MARGIN, viewportHeight - effectiveHeight - VIEWPORT_MARGIN);
 
-  if (placement === 'right-start') {
+  if (placement === 'right-start' || placement === 'right-end') {
     const rawLeft =
       sidebarRight === undefined
         ? triggerRect.right + DESKTOP_GAP
         : Math.max(triggerRect.right, sidebarRight) + SIDEBAR_EDGE_GAP;
     const left = Math.min(Math.max(VIEWPORT_MARGIN, rawLeft), maxLeft);
-    const maxTop = Math.max(VIEWPORT_MARGIN, viewportHeight - 160);
-    const top = Math.min(Math.max(VIEWPORT_MARGIN, triggerRect.top), maxTop);
-    return { top, left, width };
+
+    const hasRoomBelow = triggerRect.top + effectiveHeight + VIEWPORT_MARGIN <= viewportHeight;
+    const shouldAlignBottom = placement === 'right-end' || !hasRoomBelow;
+    const rawTop = shouldAlignBottom ? triggerRect.bottom - effectiveHeight : triggerRect.top;
+    const top = Math.min(Math.max(VIEWPORT_MARGIN, rawTop), maxTop);
+
+    return { top, left, width, maxHeight };
   }
 
   const rawLeft = triggerRect.right - width;
   const left = Math.min(Math.max(VIEWPORT_MARGIN, rawLeft), maxLeft);
-  const top = Math.max(VIEWPORT_MARGIN, triggerRect.bottom + MOBILE_GAP);
-  return { top, left, width };
+  const rawTop = triggerRect.bottom + MOBILE_GAP;
+  const top = Math.min(Math.max(VIEWPORT_MARGIN, rawTop), maxTop);
+  return { top, left, width, maxHeight };
+}
+
+function resolveTriggerSizeClass(compact: boolean, fullWidth: boolean): string {
+  if (compact) {
+    return 'h-10 w-10 rounded-full';
+  }
+  if (fullWidth) {
+    return 'h-10 w-full rounded-control';
+  }
+  return 'h-9 w-9 rounded-control';
+}
+
+function resolveTriggerToneClass(variant: NotificationsBellVariant, isOpen: boolean): string {
+  if (variant === 'ghost') {
+    return isOpen
+      ? 'border-transparent bg-bg-deep/80 text-success'
+      : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated/50 hover:text-text-primary';
+  }
+  return isOpen
+    ? 'border-success bg-bg-deep text-success'
+    : 'border-border-muted bg-bg-elevated text-text-secondary hover:border-success hover:text-text-primary';
 }
 
 function formatRelativeTimePtBr(isoDate: string): string {
@@ -277,7 +322,9 @@ function NotificationsPopoverBody({
 
 export function NotificationsBell({
   placement = 'bottom-right',
+  variant = 'bordered',
   compact = false,
+  fullWidth = false,
   disableStandaloneAutoFetch = false,
 }: Readonly<NotificationsBellProps>) {
   const sharedController = useOptionalNotifications();
@@ -291,6 +338,7 @@ export function NotificationsBell({
     top: VIEWPORT_MARGIN,
     left: VIEWPORT_MARGIN,
     width: POPOVER_MAX_WIDTH,
+    maxHeight: POPOVER_DEFAULT_HEIGHT,
   });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -301,17 +349,21 @@ export function NotificationsBell({
     }
     const triggerRect = containerRef.current.getBoundingClientRect();
     const sidebarRight = containerRef.current.closest('aside')?.getBoundingClientRect().right;
+    const measuredHeight = popoverRef.current?.getBoundingClientRect().height;
     const nextCoords = computePopoverPosition({
       triggerRect,
       placement,
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
       sidebarRight,
+      popoverHeight: measuredHeight && measuredHeight > 0 ? measuredHeight : undefined,
     });
+
     setPopoverCoords((prev) =>
       prev.top === nextCoords.top &&
       prev.left === nextCoords.left &&
-      prev.width === nextCoords.width
+      prev.width === nextCoords.width &&
+      prev.maxHeight === nextCoords.maxHeight
         ? prev
         : nextCoords,
     );
@@ -357,7 +409,7 @@ export function NotificationsBell({
       window.removeEventListener('resize', updatePopoverPosition);
       window.removeEventListener('scroll', handleScroll, true);
     };
-  }, [isOpen, updatePopoverPosition]);
+  }, [isOpen, updatePopoverPosition, controller.notifications.length, controller.isLoading]);
 
   const handleToggle = () => {
     const nextOpen = !isOpen;
@@ -369,6 +421,8 @@ export function NotificationsBell({
   };
 
   const badgeLabel = controller.unreadCount > 99 ? '99+' : String(controller.unreadCount);
+  const triggerSizeClass = resolveTriggerSizeClass(compact, fullWidth);
+  const triggerToneClass = resolveTriggerToneClass(variant, isOpen);
 
   const popoverPanel = isOpen ? (
     <div
@@ -380,6 +434,7 @@ export function NotificationsBell({
         top: `${popoverCoords.top}px`,
         left: `${popoverCoords.left}px`,
         width: `${popoverCoords.width}px`,
+        maxHeight: `${popoverCoords.maxHeight}px`,
       }}
       className="fixed z-40 isolate overflow-hidden rounded-bento border-[1.5px] border-border-muted bg-bg-surface text-text-primary shadow-[0_20px_48px_rgba(2,10,18,0.65),0_4px_16px_rgba(2,10,18,0.4)]"
     >
@@ -424,7 +479,7 @@ export function NotificationsBell({
   ) : null;
 
   return (
-    <div ref={containerRef} className="relative inline-flex">
+    <div ref={containerRef} className={`relative inline-flex ${fullWidth ? 'w-full' : ''}`.trim()}>
       <button
         type="button"
         data-testid="notifications-bell-button"
@@ -437,9 +492,7 @@ export function NotificationsBell({
         aria-haspopup="dialog"
         title="Notificações"
         onClick={handleToggle}
-        className={`relative inline-flex items-center justify-center border border-border-muted bg-bg-elevated text-text-secondary transition-colors hover:border-success hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
-          compact ? 'h-10 w-10 rounded-full' : 'h-9 w-9 rounded-control'
-        }`}
+        className={`relative inline-flex items-center justify-center border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${triggerToneClass} ${triggerSizeClass}`}
       >
         <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
         {controller.unreadCount > 0 && (

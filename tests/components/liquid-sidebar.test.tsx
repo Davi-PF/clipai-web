@@ -200,6 +200,107 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(onToggleCollapse).toHaveBeenCalledTimes(1);
   });
 
+  it('renders only the 7 primary items in main nav and places Notificações -> Amigos -> Ajustes icon utility bar above user footer', async () => {
+    const user = userEvent.setup();
+    const { onSelectSection, rerender } = renderSidebar({
+      activeSection: 'friends',
+      isCollapsed: false,
+    });
+
+    const desktopSidebar = screen.getByLabelText('Sidebar Líquida de navegação');
+    const desktopNav = within(desktopSidebar).getByRole('navigation', {
+      name: 'Navegação do dashboard',
+    });
+
+    // Main nav contains strictly the 7 primary sections (Amigos & Ajustes moved out)
+    const navButtons = within(desktopNav).getAllByRole('button');
+    expect(navButtons.map((btn) => btn.textContent)).toEqual([
+      'Início',
+      'Novos Clipes',
+      'Destaques',
+      'Mais Vistos',
+      'Favoritos',
+      'Coleções',
+      'Estúdio',
+    ]);
+    expect(within(desktopNav).queryByRole('button', { name: 'Amigos' })).not.toBeInTheDocument();
+    expect(within(desktopNav).queryByRole('button', { name: 'Ajustes' })).not.toBeInTheDocument();
+
+    // Utility bar renders icons only in exact order: Notificações -> Amigos -> Ajustes
+    const utilityBar = within(desktopSidebar).getByTestId('sidebar-utility-bar');
+    expect(utilityBar).toHaveClass('grid', 'grid-cols-3');
+
+    const utilityButtons = within(utilityBar).getAllByRole('button');
+    expect(utilityButtons).toHaveLength(3);
+    expect(utilityButtons[0]).toHaveAttribute('data-testid', 'notifications-bell-button');
+    expect(utilityButtons[0]).toHaveAttribute('title', 'Notificações');
+    expect(utilityButtons[0]?.textContent?.trim()).toBe('');
+    expect(utilityButtons[1]).toHaveAttribute('data-testid', 'sidebar-utility-friends');
+    expect(utilityButtons[1]).toHaveAttribute('aria-label', 'Amigos');
+    expect(utilityButtons[1]).toHaveAttribute('title', 'Amigos');
+    expect(utilityButtons[1]?.textContent?.trim()).toBe('');
+    expect(utilityButtons[2]).toHaveAttribute('data-testid', 'sidebar-utility-settings');
+    expect(utilityButtons[2]).toHaveAttribute('aria-label', 'Ajustes');
+    expect(utilityButtons[2]).toHaveAttribute('title', 'Ajustes');
+    expect(utilityButtons[2]?.textContent?.trim()).toBe('');
+
+    // Resting state (Notificações & Ajustes): borderless transparent icons with subtle hover
+    expect(utilityButtons[0]).toHaveClass(
+      'border-transparent',
+      'bg-transparent',
+      'hover:bg-bg-elevated/50',
+      'hover:text-text-primary',
+    );
+    expect(utilityButtons[0]).not.toHaveClass('bg-bg-elevated', 'border-border-muted');
+
+    expect(utilityButtons[2]).toHaveClass(
+      'border-transparent',
+      'bg-transparent',
+      'hover:bg-bg-elevated/50',
+      'hover:text-text-primary',
+    );
+    expect(utilityButtons[2]).not.toHaveClass('bg-bg-elevated', 'border-border-muted');
+
+    // Active state on /friends highlights Amigos icon cleanly with green icon & subtle dark bg (no heavy border)
+    expect(utilityButtons[1]).toHaveAttribute('aria-current', 'page');
+    expect(utilityButtons[1]).toHaveClass('border-transparent', 'bg-bg-deep/80', 'text-success');
+    expect(utilityButtons[2]).not.toHaveAttribute('aria-current');
+
+    // Clicking Amigos and Ajustes invokes onSelectSection
+    await user.click(utilityButtons[1]!);
+    expect(onSelectSection).toHaveBeenCalledWith('friends');
+    await user.click(utilityButtons[2]!);
+    expect(onSelectSection).toHaveBeenCalledWith('settings');
+
+    // Collapsed mode stacks the 3 utility icon buttons vertically and highlights active Ajustes
+    rerender(
+      <LiquidSidebar
+        activeSection="settings"
+        onSelectSection={onSelectSection}
+        isCollapsed
+        onToggleCollapse={vi.fn()}
+        user={SAMPLE_USER}
+        isLoggingOut={false}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const collapsedUtilityBar = within(desktopSidebar).getByTestId('sidebar-utility-bar');
+    expect(collapsedUtilityBar).toHaveClass('flex', 'flex-col', 'items-center');
+    const collapsedSettingsBtn = within(collapsedUtilityBar).getByTestId(
+      'sidebar-utility-settings',
+    );
+    expect(collapsedSettingsBtn).toHaveAttribute('aria-current', 'page');
+    expect(collapsedSettingsBtn).toHaveClass(
+      'h-10',
+      'w-10',
+      'rounded-full',
+      'border-transparent',
+      'bg-bg-deep/80',
+      'text-success',
+    );
+  });
+
   it('applies softened sidebar elevation shadow and seamless active liquid tab styles with green indicator', () => {
     renderSidebar({ activeSection: 'home', isCollapsed: false });
 
