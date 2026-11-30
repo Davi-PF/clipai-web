@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -12,10 +13,96 @@ import {
 } from '@/hooks/useNotificationsController';
 import type { NotificationItem } from '@/types/notification';
 
+export type NotificationsBellPlacement = 'right-start' | 'right-end' | 'bottom-right';
+export type NotificationsBellVariant = 'bordered' | 'ghost';
+
 export interface NotificationsBellProps {
-  placement?: 'right-start' | 'bottom-right';
+  placement?: NotificationsBellPlacement;
+  variant?: NotificationsBellVariant;
   compact?: boolean;
+  fullWidth?: boolean;
   disableStandaloneAutoFetch?: boolean;
+}
+
+const POPOVER_MAX_WIDTH = 360;
+const POPOVER_DEFAULT_HEIGHT = 420;
+const VIEWPORT_MARGIN = 12;
+const DESKTOP_GAP = 20;
+const SIDEBAR_EDGE_GAP = 12;
+const MOBILE_GAP = 8;
+
+export interface PopoverCoordinates {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
+export function computePopoverPosition(params: {
+  triggerRect: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>;
+  placement: NotificationsBellPlacement;
+  viewportWidth: number;
+  viewportHeight: number;
+  sidebarRight?: number;
+  popoverHeight?: number;
+}): PopoverCoordinates {
+  const {
+    triggerRect,
+    placement,
+    viewportWidth,
+    viewportHeight,
+    sidebarRight,
+    popoverHeight = POPOVER_DEFAULT_HEIGHT,
+  } = params;
+
+  const maxAvailableWidth = Math.max(240, viewportWidth - VIEWPORT_MARGIN * 2);
+  const width = Math.min(POPOVER_MAX_WIDTH, maxAvailableWidth);
+  const maxLeft = Math.max(VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN);
+  const maxHeight = Math.max(200, viewportHeight - VIEWPORT_MARGIN * 2);
+  const effectiveHeight = Math.min(Math.max(120, popoverHeight), maxHeight);
+  const maxTop = Math.max(VIEWPORT_MARGIN, viewportHeight - effectiveHeight - VIEWPORT_MARGIN);
+
+  if (placement === 'right-start' || placement === 'right-end') {
+    const rawLeft =
+      sidebarRight === undefined
+        ? triggerRect.right + DESKTOP_GAP
+        : Math.max(triggerRect.right, sidebarRight) + SIDEBAR_EDGE_GAP;
+    const left = Math.min(Math.max(VIEWPORT_MARGIN, rawLeft), maxLeft);
+
+    const hasRoomBelow = triggerRect.top + effectiveHeight + VIEWPORT_MARGIN <= viewportHeight;
+    const shouldAlignBottom = placement === 'right-end' || !hasRoomBelow;
+    const rawTop = shouldAlignBottom ? triggerRect.bottom - effectiveHeight : triggerRect.top;
+    const top = Math.min(Math.max(VIEWPORT_MARGIN, rawTop), maxTop);
+
+    return { top, left, width, maxHeight };
+  }
+
+  const rawLeft = triggerRect.right - width;
+  const left = Math.min(Math.max(VIEWPORT_MARGIN, rawLeft), maxLeft);
+  const rawTop = triggerRect.bottom + MOBILE_GAP;
+  const top = Math.min(Math.max(VIEWPORT_MARGIN, rawTop), maxTop);
+  return { top, left, width, maxHeight };
+}
+
+function resolveTriggerSizeClass(compact: boolean, fullWidth: boolean): string {
+  if (compact) {
+    return 'h-10 w-10 rounded-full';
+  }
+  if (fullWidth) {
+    return 'h-10 w-full rounded-control';
+  }
+  return 'h-9 w-9 rounded-control';
+}
+
+function resolveTriggerToneClass(variant: NotificationsBellVariant, isOpen: boolean): string {
+  if (variant === 'ghost') {
+    return isOpen
+      ? 'border-transparent bg-bg-deep/80 text-success'
+      : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated/50 hover:text-text-primary';
+  }
+  return isOpen
+    ? 'border-success bg-bg-deep text-success'
+    : 'border-border-muted bg-bg-elevated text-text-secondary hover:border-success hover:text-text-primary';
 }
 
 function formatRelativeTimePtBr(isoDate: string): string {
@@ -66,13 +153,11 @@ function NotificationRow({
   return (
     <li
       data-testid={`notification-item-${item.id}`}
-      className={`rounded-card border p-3 transition-colors ${
-        item.is_read
-          ? 'border-border-muted/60 bg-bg-deep/60'
-          : 'border-border-muted bg-bg-elevated/55'
+      className={`rounded-card border p-3 transition-colors hover:border-border-muted hover:bg-bg-elevated/50 ${
+        item.is_read ? 'border-border-muted/35 bg-bg-deep/70' : 'border-border-muted/55 bg-bg-deep'
       }`}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-3">
         <Link
           href={profileHref}
           onClick={() => onNavigateProfile(item)}
@@ -86,9 +171,9 @@ function NotificationRow({
           />
         </Link>
 
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="font-mono text-mono-meta leading-snug text-text-primary">
+            <p className="font-mono text-mono-meta/snug text-text-primary">
               <Link
                 href={profileHref}
                 onClick={() => onNavigateProfile(item)}
@@ -103,17 +188,17 @@ function NotificationRow({
             {!item.is_read && (
               <span
                 aria-label="Não lida"
-                className="mt-1 h-2 w-2 shrink-0 rounded-full bg-success"
+                className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-success"
               />
             )}
           </div>
 
           {relativeTime && (
-            <p className="font-mono text-mono-badge text-text-muted">{relativeTime}</p>
+            <p className="mt-1 font-mono text-mono-badge text-text-muted">{relativeTime}</p>
           )}
 
           {showFriendRequestActions && (
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="primary"
@@ -142,18 +227,20 @@ function NotificationRow({
           )}
 
           {resolution === 'accepted' && (
-            <p className="font-mono text-mono-badge font-semibold text-success">Pedido aceito ✓</p>
+            <p className="mt-2 font-mono text-mono-badge font-semibold text-success">
+              Pedido aceito ✓
+            </p>
           )}
 
           {resolution === 'declined' && (
-            <p className="font-mono text-mono-badge text-text-muted">Pedido recusado</p>
+            <p className="mt-2 font-mono text-mono-badge text-text-muted">Pedido recusado</p>
           )}
 
           {item.type === 'friend_accepted' && (
             <Link
               href={profileHref}
               onClick={() => onNavigateProfile(item)}
-              className="inline-flex items-center font-mono text-mono-badge text-success hover:underline"
+              className="mt-2 inline-flex items-center font-mono text-mono-badge text-success hover:underline"
             >
               Ver perfil de @{item.actor.username}
             </Link>
@@ -164,9 +251,80 @@ function NotificationRow({
   );
 }
 
+interface NotificationsPopoverBodyProps {
+  isLoading: boolean;
+  notifications: NotificationItem[];
+  resolvedActions: Record<string, NotificationResolution>;
+  pendingNotificationId: string | null;
+  onAccept: (item: NotificationItem) => void;
+  onDecline: (item: NotificationItem) => void;
+  onNavigateProfile: (item: NotificationItem) => void;
+}
+
+function NotificationsPopoverBody({
+  isLoading,
+  notifications,
+  resolvedActions,
+  pendingNotificationId,
+  onAccept,
+  onDecline,
+  onNavigateProfile,
+}: Readonly<NotificationsPopoverBodyProps>) {
+  if (isLoading && notifications.length === 0) {
+    return (
+      <div aria-busy="true" className="space-y-2.5 py-2">
+        {[1, 2].map((idx) => (
+          <div
+            key={idx}
+            className="h-16 animate-pulse rounded-card border border-border-muted bg-bg-elevated"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (notifications.length === 0) {
+    return (
+      <div
+        data-testid="notifications-empty-state"
+        className="flex flex-col items-center gap-2 rounded-card border-[1.5px] border-dashed border-border-muted bg-bg-deep px-4 py-7 text-center"
+      >
+        <Bell className="h-7 w-7 text-text-muted" aria-hidden="true" />
+        <p className="font-display text-display-md uppercase text-text-primary">
+          NENHUMA NOTIFICAÇÃO
+        </p>
+        <p className="font-mono text-mono-badge text-text-secondary">
+          Você está em dia! Pedidos de amizade e confirmações aparecerão aqui.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <ul
+      aria-label="Lista de notificações"
+      className="custom-scrollbar max-h-[360px] space-y-2 overflow-y-auto pr-0.5"
+    >
+      {notifications.map((item) => (
+        <NotificationRow
+          key={item.id}
+          item={item}
+          resolution={resolvedActions[item.id]}
+          isPending={pendingNotificationId === item.id}
+          onAccept={onAccept}
+          onDecline={onDecline}
+          onNavigateProfile={onNavigateProfile}
+        />
+      ))}
+    </ul>
+  );
+}
+
 export function NotificationsBell({
   placement = 'bottom-right',
+  variant = 'bordered',
   compact = false,
+  fullWidth = false,
   disableStandaloneAutoFetch = false,
 }: Readonly<NotificationsBellProps>) {
   const sharedController = useOptionalNotifications();
@@ -176,15 +334,47 @@ export function NotificationsBell({
   const controller = sharedController ?? localController;
 
   const [isOpen, setIsOpen] = useState(false);
+  const [popoverCoords, setPopoverCoords] = useState<PopoverCoordinates>({
+    top: VIEWPORT_MARGIN,
+    left: VIEWPORT_MARGIN,
+    width: POPOVER_MAX_WIDTH,
+    maxHeight: POPOVER_DEFAULT_HEIGHT,
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  const updatePopoverPosition = useCallback(() => {
+    if (!containerRef.current || typeof window === 'undefined') {
+      return;
+    }
+    const triggerRect = containerRef.current.getBoundingClientRect();
+    const sidebarRight = containerRef.current.closest('aside')?.getBoundingClientRect().right;
+    const measuredHeight = popoverRef.current?.getBoundingClientRect().height;
+
+    setPopoverCoords(
+      computePopoverPosition({
+        triggerRect,
+        placement,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        sidebarRight,
+        popoverHeight: measuredHeight && measuredHeight > 0 ? measuredHeight : undefined,
+      }),
+    );
+  }, [placement]);
 
   useEffect(() => {
     if (!isOpen) {
       return;
     }
 
+    updatePopoverPosition();
+
     const handleOutsideClick = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const clickedInsideTrigger = Boolean(containerRef.current?.contains(target));
+      const clickedInsidePopover = Boolean(popoverRef.current?.contains(target));
+      if (!clickedInsideTrigger && !clickedInsidePopover) {
         setIsOpen(false);
       }
     };
@@ -197,29 +387,86 @@ export function NotificationsBell({
 
     document.addEventListener('mousedown', handleOutsideClick);
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', updatePopoverPosition, { passive: true });
+    window.addEventListener('scroll', updatePopoverPosition, { passive: true, capture: true });
 
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', updatePopoverPosition);
+      window.removeEventListener('scroll', updatePopoverPosition, true);
     };
-  }, [isOpen]);
+  }, [isOpen, updatePopoverPosition, controller.notifications.length, controller.isLoading]);
 
   const handleToggle = () => {
     const nextOpen = !isOpen;
-    setIsOpen(nextOpen);
     if (nextOpen) {
+      updatePopoverPosition();
       void controller.refreshNotifications({ silent: controller.notifications.length > 0 });
     }
+    setIsOpen(nextOpen);
   };
 
   const badgeLabel = controller.unreadCount > 99 ? '99+' : String(controller.unreadCount);
-  const popoverPositionClass =
-    placement === 'right-start'
-      ? 'left-full top-0 ml-3 w-[360px] max-w-[calc(100vw-6rem)]'
-      : 'right-0 top-full mt-2 w-[min(360px,calc(100vw-1.5rem))]';
+  const triggerSizeClass = resolveTriggerSizeClass(compact, fullWidth);
+  const triggerToneClass = resolveTriggerToneClass(variant, isOpen);
+
+  const popoverPanel = isOpen ? (
+    <div
+      ref={popoverRef}
+      role="dialog"
+      aria-label="Caixa de notificações"
+      data-testid="notifications-popover"
+      style={{
+        top: `${popoverCoords.top}px`,
+        left: `${popoverCoords.left}px`,
+        width: `${popoverCoords.width}px`,
+        maxHeight: `${popoverCoords.maxHeight}px`,
+      }}
+      className="fixed z-[70] isolate overflow-hidden rounded-bento border-[1.5px] border-border-muted bg-bg-surface text-text-primary shadow-[0_20px_48px_rgba(2,10,18,0.65),0_4px_16px_rgba(2,10,18,0.4)]"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-border-muted/50 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h2 className="font-display text-display-md/none uppercase text-text-primary">
+            NOTIFICAÇÕES
+          </h2>
+          {controller.unreadCount > 0 && (
+            <span className="inline-flex h-5 items-center rounded-control bg-danger px-1.5 font-mono text-mono-badge/none font-bold text-text-primary">
+              {badgeLabel}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={controller.unreadCount === 0 || controller.isMarkingAll}
+          onClick={() => void controller.markAllAsRead()}
+          className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 font-mono text-mono-meta/none text-success transition-colors hover:bg-bg-elevated/60 hover:text-text-primary disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
+        >
+          <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Marcar todas como lidas</span>
+        </button>
+      </div>
+
+      <div className="p-3">
+        <NotificationsPopoverBody
+          isLoading={controller.isLoading}
+          notifications={controller.notifications}
+          resolvedActions={controller.resolvedActions}
+          pendingNotificationId={controller.pendingNotificationId}
+          onAccept={(target) => void controller.acceptFriendRequest(target)}
+          onDecline={(target) => void controller.declineFriendRequest(target)}
+          onNavigateProfile={(target) => {
+            void controller.markAsRead(target);
+            setIsOpen(false);
+          }}
+        />
+      </div>
+    </div>
+  ) : null;
 
   return (
-    <div ref={containerRef} className="relative inline-flex">
+    <div ref={containerRef} className={`relative inline-flex ${fullWidth ? 'w-full' : ''}`.trim()}>
       <button
         type="button"
         data-testid="notifications-bell-button"
@@ -232,9 +479,7 @@ export function NotificationsBell({
         aria-haspopup="dialog"
         title="Notificações"
         onClick={handleToggle}
-        className={`relative inline-flex items-center justify-center border border-border-muted bg-bg-elevated text-text-secondary transition-colors hover:border-success hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
-          compact ? 'h-10 w-10 rounded-full' : 'h-9 w-9 rounded-control'
-        }`}
+        className={`relative inline-flex items-center justify-center border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${triggerToneClass} ${triggerSizeClass}`}
       >
         <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
         {controller.unreadCount > 0 && (
@@ -247,81 +492,10 @@ export function NotificationsBell({
         )}
       </button>
 
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-label="Caixa de notificações"
-          data-testid="notifications-popover"
-          className={`absolute z-50 rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-4 text-text-primary shadow-2xl ${popoverPositionClass}`}
-        >
-          <div className="mb-3 flex items-center justify-between gap-2 border-b border-border-muted pb-2.5">
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-display-md uppercase tracking-[0.06em] text-text-primary">
-                NOTIFICAÇÕES
-              </h2>
-              {controller.unreadCount > 0 && (
-                <span className="rounded-control bg-danger px-1.5 py-0.5 font-mono text-mono-badge font-bold text-text-primary">
-                  {badgeLabel}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={controller.unreadCount === 0 || controller.isMarkingAll}
-              onClick={() => void controller.markAllAsRead()}
-              className="inline-flex items-center gap-1 rounded-control px-2 py-1 font-mono text-mono-badge text-success transition-colors hover:bg-bg-elevated disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
-            >
-              <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Marcar todas como lidas</span>
-            </button>
-          </div>
-
-          {controller.isLoading && controller.notifications.length === 0 ? (
-            <div aria-busy="true" className="space-y-2.5 py-2">
-              {[1, 2].map((idx) => (
-                <div
-                  key={idx}
-                  className="h-16 animate-pulse rounded-card border border-border-muted bg-bg-elevated"
-                />
-              ))}
-            </div>
-          ) : controller.notifications.length === 0 ? (
-            <div
-              data-testid="notifications-empty-state"
-              className="flex flex-col items-center gap-2 rounded-card border-[1.5px] border-dashed border-border-muted bg-bg-deep px-4 py-7 text-center"
-            >
-              <Bell className="h-7 w-7 text-text-muted" aria-hidden="true" />
-              <p className="font-display text-display-md uppercase tracking-[0.06em] text-text-primary">
-                NENHUMA NOTIFICAÇÃO
-              </p>
-              <p className="font-mono text-mono-badge text-text-secondary">
-                Você está em dia! Pedidos de amizade e confirmações aparecerão aqui.
-              </p>
-            </div>
-          ) : (
-            <ul
-              aria-label="Lista de notificações"
-              className="custom-scrollbar max-h-[360px] space-y-2.5 overflow-y-auto pr-0.5"
-            >
-              {controller.notifications.map((item) => (
-                <NotificationRow
-                  key={item.id}
-                  item={item}
-                  resolution={controller.resolvedActions[item.id]}
-                  isPending={controller.pendingNotificationId === item.id}
-                  onAccept={(target) => void controller.acceptFriendRequest(target)}
-                  onDecline={(target) => void controller.declineFriendRequest(target)}
-                  onNavigateProfile={(target) => {
-                    void controller.markAsRead(target);
-                    setIsOpen(false);
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {popoverPanel &&
+        (typeof document === 'undefined'
+          ? popoverPanel
+          : createPortal(popoverPanel, document.body))}
     </div>
   );
 }
