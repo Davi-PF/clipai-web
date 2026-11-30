@@ -1,8 +1,24 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiquidSidebar, type DashboardSection } from '@/components/dashboard/LiquidSidebar';
+import { AuthProvider } from '@/contexts/auth-context';
+import { NotificationsProvider } from '@/contexts/notifications-context';
+import { ToastProvider } from '@/contexts/toast-context';
+import { authService } from '@/services/auth-service';
+import { notificationsService } from '@/services/notifications-service';
 import type { User } from '@/types/api';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+  }),
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const SAMPLE_USER: User = {
   id: 'u1',
@@ -200,9 +216,9 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(onToggleCollapse).toHaveBeenCalledTimes(1);
   });
 
-  it('renders only the 7 primary items in main nav and places Notificações -> Amigos -> Ajustes icon utility bar above user footer', async () => {
+  it('renders only the 7 primary items in main nav and unifies profile + utility dock in a Discord-style card when expanded', async () => {
     const user = userEvent.setup();
-    const { onSelectSection, rerender } = renderSidebar({
+    const { onSelectSection, onLogout, rerender } = renderSidebar({
       activeSection: 'friends',
       isCollapsed: false,
     });
@@ -212,7 +228,7 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
       name: 'Navegação do dashboard',
     });
 
-    // Main nav contains strictly the 7 primary sections (Amigos & Ajustes moved out)
+    // Main nav contains strictly the 7 primary sections (Amigos & Configurações moved out)
     const navButtons = within(desktopNav).getAllByRole('button');
     expect(navButtons.map((btn) => btn.textContent)).toEqual([
       'Início',
@@ -224,11 +240,34 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
       'Estúdio',
     ]);
     expect(within(desktopNav).queryByRole('button', { name: 'Amigos' })).not.toBeInTheDocument();
-    expect(within(desktopNav).queryByRole('button', { name: 'Ajustes' })).not.toBeInTheDocument();
+    expect(
+      within(desktopNav).queryByRole('button', { name: 'Configurações' }),
+    ).not.toBeInTheDocument();
 
-    // Utility bar renders icons only in exact order: Notificações -> Amigos -> Ajustes
-    const utilityBar = within(desktopSidebar).getByTestId('sidebar-utility-bar');
-    expect(utilityBar).toHaveClass('grid', 'grid-cols-3');
+    // Expanded footer groups profile + divider + 3-column utility dock inside unified card
+    const profileCard = within(desktopSidebar).getByTestId('sidebar-profile-card');
+    expect(profileCard).toHaveClass(
+      'bg-[#061C2C]/55',
+      'border',
+      'border-[#4F6478]/40',
+      'rounded-xl',
+      'p-2.5',
+    );
+    expect(profileCard).not.toHaveClass('overflow-hidden');
+
+    const profileBtn = within(profileCard).getByRole('button', {
+      name: 'Abrir configurações do usuário',
+    });
+    expect(within(profileBtn).getByText('Gabriel Toledo')).toBeInTheDocument();
+    expect(within(profileBtn).getByText('@fallen_br')).toBeInTheDocument();
+    expect(within(profileBtn).getByLabelText('Status online')).toHaveClass('bg-success');
+
+    const cardDivider = within(profileCard).getByTestId('sidebar-profile-card-divider');
+    expect(cardDivider).toHaveClass('border-t', 'border-[#4F6478]/30', 'my-2');
+
+    // Utility bar renders icons only in exact order: Notificações -> Amigos -> Configurações
+    const utilityBar = within(profileCard).getByTestId('sidebar-utility-bar');
+    expect(utilityBar).toHaveClass('grid', 'grid-cols-3', 'gap-1');
 
     const utilityButtons = within(utilityBar).getAllByRole('button');
     expect(utilityButtons).toHaveLength(3);
@@ -240,39 +279,55 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(utilityButtons[1]).toHaveAttribute('title', 'Amigos');
     expect(utilityButtons[1]?.textContent?.trim()).toBe('');
     expect(utilityButtons[2]).toHaveAttribute('data-testid', 'sidebar-utility-settings');
-    expect(utilityButtons[2]).toHaveAttribute('aria-label', 'Ajustes');
-    expect(utilityButtons[2]).toHaveAttribute('title', 'Ajustes');
+    expect(utilityButtons[2]).toHaveAttribute('aria-label', 'Configurações');
+    expect(utilityButtons[2]).toHaveAttribute('title', 'Configurações');
     expect(utilityButtons[2]?.textContent?.trim()).toBe('');
 
-    // Resting state (Notificações & Ajustes): borderless transparent icons with subtle hover
+    // Resting state (Notificações & Configurações): borderless transparent icons with rounded-lg hover
     expect(utilityButtons[0]).toHaveClass(
+      'w-full',
+      'rounded-lg',
+      'py-1.5',
       'border-transparent',
       'bg-transparent',
-      'hover:bg-bg-elevated/50',
+      'hover:bg-[#334B60]/70',
       'hover:text-text-primary',
     );
     expect(utilityButtons[0]).not.toHaveClass('bg-bg-elevated', 'border-border-muted');
 
     expect(utilityButtons[2]).toHaveClass(
+      'w-full',
+      'rounded-lg',
+      'py-1.5',
       'border-transparent',
       'bg-transparent',
-      'hover:bg-bg-elevated/50',
+      'hover:bg-[#334B60]/70',
       'hover:text-text-primary',
     );
     expect(utilityButtons[2]).not.toHaveClass('bg-bg-elevated', 'border-border-muted');
 
-    // Active state on /friends highlights Amigos icon cleanly with green icon & subtle dark bg (no heavy border)
+    // Active state on /friends highlights Amigos icon cleanly with green icon & subtle dark bg
     expect(utilityButtons[1]).toHaveAttribute('aria-current', 'page');
-    expect(utilityButtons[1]).toHaveClass('border-transparent', 'bg-bg-deep/80', 'text-success');
+    expect(utilityButtons[1]).toHaveClass('border-transparent', 'bg-[#061C2C]/80', 'text-success');
     expect(utilityButtons[2]).not.toHaveAttribute('aria-current');
 
-    // Clicking Amigos and Ajustes invokes onSelectSection
+    // SAIR button remains aligned immediately below the unified card (outside the card)
+    const logoutBtn = within(desktopSidebar).getByRole('button', { name: 'SAIR' });
+    expect(profileCard.contains(logoutBtn)).toBe(false);
+    expect(logoutBtn.parentElement).toBe(profileCard.parentElement);
+    expect(logoutBtn).toHaveClass('w-full');
+
+    // Clicking profile, Amigos, Configurações and SAIR invokes callbacks
+    await user.click(profileBtn);
+    expect(onSelectSection).toHaveBeenCalledWith('settings');
     await user.click(utilityButtons[1]!);
     expect(onSelectSection).toHaveBeenCalledWith('friends');
     await user.click(utilityButtons[2]!);
     expect(onSelectSection).toHaveBeenCalledWith('settings');
+    await user.click(logoutBtn);
+    expect(onLogout).toHaveBeenCalledTimes(1);
 
-    // Collapsed mode stacks the 3 utility icon buttons vertically and highlights active Ajustes
+    // Collapsed mode preserves vertical compact layout without the unified card
     rerender(
       <LiquidSidebar
         activeSection="settings"
@@ -281,10 +336,11 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
         onToggleCollapse={vi.fn()}
         user={SAMPLE_USER}
         isLoggingOut={false}
-        onLogout={vi.fn()}
+        onLogout={onLogout}
       />,
     );
 
+    expect(within(desktopSidebar).queryByTestId('sidebar-profile-card')).not.toBeInTheDocument();
     const collapsedUtilityBar = within(desktopSidebar).getByTestId('sidebar-utility-bar');
     expect(collapsedUtilityBar).toHaveClass('flex', 'flex-col', 'items-center');
     const collapsedSettingsBtn = within(collapsedUtilityBar).getByTestId(
@@ -296,9 +352,87 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
       'w-10',
       'rounded-full',
       'border-transparent',
-      'bg-bg-deep/80',
+      'bg-[#061C2C]/80',
       'text-success',
     );
+    expect(
+      within(desktopSidebar).getByRole('button', { name: 'Abrir configurações do usuário' }),
+    ).toHaveClass('justify-center');
+    expect(within(desktopSidebar).getByRole('button', { name: 'SAIR' })).toHaveClass(
+      'h-10',
+      'w-10',
+      'rounded-full',
+    );
+  });
+
+  it('anchors the unread notifications badge tightly to the bell SVG and opens popover in document.body portal across expanded and collapsed states', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authService, 'refreshSessionToken').mockResolvedValue('jwt-token');
+    vi.spyOn(authService, 'getCurrentUser').mockResolvedValue(SAMPLE_USER);
+    vi.spyOn(notificationsService, 'listNotifications').mockResolvedValue({
+      items: [],
+      page: 1,
+      page_size: 20,
+      total: 0,
+      total_pages: 1,
+      unread_count: 3,
+    });
+
+    const renderWithNotifications = (isCollapsed: boolean) => (
+      <ToastProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            <LiquidSidebar
+              activeSection="home"
+              onSelectSection={vi.fn()}
+              isCollapsed={isCollapsed}
+              onToggleCollapse={vi.fn()}
+              user={SAMPLE_USER}
+              isLoggingOut={false}
+              onLogout={vi.fn()}
+            />
+          </NotificationsProvider>
+        </AuthProvider>
+      </ToastProvider>
+    );
+
+    const { rerender } = render(renderWithNotifications(false));
+
+    const desktopSidebar = screen.getByLabelText('Sidebar Líquida de navegação');
+    const expandedBadge = await within(desktopSidebar).findByTestId('notifications-unread-badge');
+    const expandedWrapper = within(desktopSidebar).getByTestId('notifications-bell-icon-wrapper');
+    const expandedBellBtn = within(desktopSidebar).getByTestId('notifications-bell-button');
+
+    expect(expandedBadge).toHaveTextContent('3');
+    expect(expandedWrapper).toHaveClass('relative', 'inline-flex');
+    expect(expandedBadge.parentElement).toBe(expandedWrapper);
+    expect(expandedBadge.parentElement).not.toBe(expandedBellBtn);
+    expect(expandedWrapper.querySelector('svg')).toBeInTheDocument();
+
+    // Open popover in expanded state -> rendered in document.body portal outside sidebar card
+    await user.click(expandedBellBtn);
+    const expandedPopover = await screen.findByTestId('notifications-popover');
+    expect(expandedPopover.parentElement).toBe(document.body);
+    expect(within(desktopSidebar).queryByTestId('notifications-popover')).not.toBeInTheDocument();
+
+    // Close via Escape
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('notifications-popover')).not.toBeInTheDocument();
+
+    // Collapsed state keeps badge tightly anchored to bell SVG and opens popover
+    rerender(renderWithNotifications(true));
+
+    const collapsedBadge = within(desktopSidebar).getByTestId('notifications-unread-badge');
+    const collapsedWrapper = within(desktopSidebar).getByTestId('notifications-bell-icon-wrapper');
+    const collapsedBellBtn = within(desktopSidebar).getByTestId('notifications-bell-button');
+
+    expect(collapsedBadge).toHaveTextContent('3');
+    expect(collapsedBadge.parentElement).toBe(collapsedWrapper);
+    expect(collapsedBadge.parentElement).not.toBe(collapsedBellBtn);
+
+    await user.click(collapsedBellBtn);
+    const collapsedPopover = await screen.findByTestId('notifications-popover');
+    expect(collapsedPopover.parentElement).toBe(document.body);
   });
 
   it('applies softened sidebar elevation shadow and seamless active liquid tab styles with green indicator', () => {
