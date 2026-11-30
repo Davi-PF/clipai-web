@@ -12,6 +12,7 @@ export interface DiscordOAuthButtonProps {
   mode?: DiscordAuthMode;
   label?: string;
   showDivider?: boolean;
+  pill?: boolean;
   disabled?: boolean;
   onError?: (message: string) => void;
 }
@@ -20,6 +21,7 @@ export function DiscordOAuthButton({
   mode = 'login',
   label = 'ENTRAR COM DISCORD',
   showDivider = true,
+  pill = false,
   disabled = false,
   onError,
 }: Readonly<DiscordOAuthButtonProps>) {
@@ -49,11 +51,11 @@ export function DiscordOAuthButton({
     <div className="space-y-4">
       {showDivider && (
         <div className="relative flex items-center py-1" role="separator">
-          <div className="flex-grow border-t border-border-muted" />
-          <span className="mx-3 shrink-0 font-mono text-mono-badge uppercase text-text-muted">
+          <div className="flex-grow border-t border-[#4F6478]/60" />
+          <span className="mx-3 shrink-0 font-mono text-mono-badge uppercase text-[#6C7F91]">
             ou continue com
           </span>
-          <div className="flex-grow border-t border-border-muted" />
+          <div className="flex-grow border-t border-[#4F6478]/60" />
         </div>
       )}
 
@@ -61,13 +63,18 @@ export function DiscordOAuthButton({
         type="button"
         variant="secondary"
         typography="display"
+        rounded={pill ? 'full' : 'control'}
         fullWidth
         disabled={disabled || isRedirecting}
         isLoading={isRedirecting}
         loadingText="CONECTANDO AO DISCORD..."
-        leftIcon={<DiscordIcon className="h-4 w-4 text-success" />}
+        leftIcon={<DiscordIcon className="h-4 w-4 text-[#2EB886]" />}
         onClick={() => void handleDiscordClick()}
-        className="border-border-muted bg-bg-elevated text-text-primary hover:border-success hover:bg-bg-deep"
+        className={
+          pill
+            ? 'border-[#4F6478] bg-[#061C2C]/85 text-[#B7C7D6] hover:border-[#2EB886] hover:bg-[#334B60]/80'
+            : 'border-border-muted bg-bg-elevated text-text-primary hover:border-success hover:bg-bg-deep'
+        }
       >
         {label}
       </Button>
