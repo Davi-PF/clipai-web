@@ -351,7 +351,7 @@ describe('Auth Pages & Route Guards', () => {
     await user.click(screen.getByRole('button', { name: 'Fechar modal de upload' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'SAIR' }));
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
 
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith('/login');

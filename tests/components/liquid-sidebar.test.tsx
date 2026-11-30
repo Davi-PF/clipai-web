@@ -265,12 +265,12 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     const cardDivider = within(profileCard).getByTestId('sidebar-profile-card-divider');
     expect(cardDivider).toHaveClass('border-t', 'border-[#4F6478]/30', 'my-2');
 
-    // Utility bar renders icons only in exact order: Notificações -> Amigos -> Configurações
+    // Utility bar renders icons only in exact order: Notificações -> Amigos -> Configurações -> Sair
     const utilityBar = within(profileCard).getByTestId('sidebar-utility-bar');
-    expect(utilityBar).toHaveClass('grid', 'grid-cols-3', 'gap-1');
+    expect(utilityBar).toHaveClass('grid', 'grid-cols-4', 'gap-1');
 
     const utilityButtons = within(utilityBar).getAllByRole('button');
-    expect(utilityButtons).toHaveLength(3);
+    expect(utilityButtons).toHaveLength(4);
     expect(utilityButtons[0]).toHaveAttribute('data-testid', 'notifications-bell-button');
     expect(utilityButtons[0]).toHaveAttribute('title', 'Notificações');
     expect(utilityButtons[0]?.textContent?.trim()).toBe('');
@@ -282,6 +282,10 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(utilityButtons[2]).toHaveAttribute('aria-label', 'Configurações');
     expect(utilityButtons[2]).toHaveAttribute('title', 'Configurações');
     expect(utilityButtons[2]?.textContent?.trim()).toBe('');
+    expect(utilityButtons[3]).toHaveAttribute('data-testid', 'sidebar-utility-logout');
+    expect(utilityButtons[3]).toHaveAttribute('aria-label', 'Sair');
+    expect(utilityButtons[3]).toHaveAttribute('title', 'Sair');
+    expect(utilityButtons[3]?.textContent?.trim()).toBe('');
 
     // Resting state (Notificações & Configurações): borderless transparent icons with rounded-lg hover
     expect(utilityButtons[0]).toHaveClass(
@@ -306,18 +310,29 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     );
     expect(utilityButtons[2]).not.toHaveClass('bg-bg-elevated', 'border-border-muted');
 
+    // Logout icon inside card dock has subtle resting tone and semantic red hover
+    expect(utilityButtons[3]).toHaveClass(
+      'w-full',
+      'rounded-lg',
+      'py-1.5',
+      'border-transparent',
+      'bg-transparent',
+      'text-[#91A1B2]',
+      'hover:text-[#F06A76]',
+      'hover:bg-[#8C2332]/30',
+    );
+
     // Active state on /friends highlights Amigos icon cleanly with green icon & subtle dark bg
     expect(utilityButtons[1]).toHaveAttribute('aria-current', 'page');
     expect(utilityButtons[1]).toHaveClass('border-transparent', 'bg-[#061C2C]/80', 'text-success');
     expect(utilityButtons[2]).not.toHaveAttribute('aria-current');
 
-    // SAIR button remains aligned immediately below the unified card (outside the card)
-    const logoutBtn = within(desktopSidebar).getByRole('button', { name: 'SAIR' });
-    expect(profileCard.contains(logoutBtn)).toBe(false);
-    expect(logoutBtn.parentElement).toBe(profileCard.parentElement);
-    expect(logoutBtn).toHaveClass('w-full');
+    // Wide SAIR button below the card no longer exists; logout lives inside the unified card dock
+    expect(within(desktopSidebar).queryByRole('button', { name: 'SAIR' })).not.toBeInTheDocument();
+    const logoutBtn = within(profileCard).getByRole('button', { name: 'Sair' });
+    expect(logoutBtn).toBe(utilityButtons[3]);
 
-    // Clicking profile, Amigos, Configurações and SAIR invokes callbacks
+    // Clicking profile, Amigos, Configurações and Sair invokes callbacks
     await user.click(profileBtn);
     expect(onSelectSection).toHaveBeenCalledWith('settings');
     await user.click(utilityButtons[1]!);
@@ -358,11 +373,18 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(
       within(desktopSidebar).getByRole('button', { name: 'Abrir configurações do usuário' }),
     ).toHaveClass('justify-center');
-    expect(within(desktopSidebar).getByRole('button', { name: 'SAIR' })).toHaveClass(
+    const collapsedLogoutBtn = within(desktopSidebar).getByRole('button', { name: 'Sair' });
+    expect(collapsedLogoutBtn).toHaveAttribute('title', 'Sair');
+    expect(collapsedLogoutBtn).toHaveClass(
       'h-10',
       'w-10',
       'rounded-full',
+      'text-[#91A1B2]',
+      'hover:text-[#F06A76]',
+      'hover:bg-[#8C2332]/30',
     );
+    await user.click(collapsedLogoutBtn);
+    expect(onLogout).toHaveBeenCalledTimes(2);
   });
 
   it('anchors the unread notifications badge tightly to the bell SVG and opens popover in document.body portal across expanded and collapsed states', async () => {
