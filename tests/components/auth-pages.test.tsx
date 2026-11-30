@@ -357,4 +357,114 @@ describe('Auth Pages & Route Guards', () => {
       expect(replaceMock).toHaveBeenCalledWith('/login');
     });
   });
+
+  it('toggles "Lembrar de mim" on LoginForm, sends remember_me in payload and renders docked tab', async () => {
+    const user = userEvent.setup();
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const loginSuccessBody = {
+      access_token: 'jwt_ok',
+      token_type: 'bearer',
+      expires_in: 900,
+      requires_2fa: false,
+      temp_2fa_token: null,
+      user: {
+        id: 'u1',
+        username: 'fallen_br',
+        email: 'gabriel@clipai.com.br',
+        display_name: 'Gabriel Toledo',
+        avatar_url: null,
+        is_email_verified: true,
+        is_2fa_enabled: false,
+      },
+    };
+
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(loginSuccessBody), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(loginSuccessBody), { status: 200 }));
+
+    const { unmount } = renderWithProviders(<LoginForm />);
+
+    expect(screen.getByTestId('auth-top-emblem')).toBeInTheDocument();
+    const rememberCheckbox = screen.getByLabelText('Lembrar de mim');
+    expect(rememberCheckbox).not.toBeChecked();
+
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
+    const dockedTab = screen.getByTestId('auth-docked-tab');
+    expect(dockedTab).toHaveTextContent('Ainda não tem uma conta? Criar conta');
+    expect(screen.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/register');
+
+    await user.type(screen.getByLabelText('E-mail'), 'gabriel@clipai.com.br');
+    await user.type(screen.getByLabelText('Senha'), 'StrongPassword!2026');
+    await user.click(screen.getByRole('button', { name: 'ENTRAR' }));
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith('/dashboard');
+    });
+    const firstLoginCall = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/api/v1/auth/login'),
+    );
+    expect(JSON.parse(String((firstLoginCall?.[1] as RequestInit).body))).toEqual({
+      email: 'gabriel@clipai.com.br',
+      password: 'StrongPassword!2026',
+      remember_me: false,
+    });
+
+    unmount();
+    fetchMock.mockClear();
+    replaceMock.mockReset();
+
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(loginSuccessBody), { status: 200 }));
+
+    renderWithProviders(<LoginForm />);
+
+    const rememberSecond = screen.getByLabelText('Lembrar de mim');
+    await user.click(rememberSecond);
+    expect(rememberSecond).toBeChecked();
+
+    await user.type(screen.getByLabelText('E-mail'), 'gabriel@clipai.com.br');
+    await user.type(screen.getByLabelText('Senha'), 'StrongPassword!2026');
+    await user.click(screen.getByRole('button', { name: 'ENTRAR' }));
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith('/dashboard');
+    });
+    const secondLoginCall = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/api/v1/auth/login'),
+    );
+    expect(JSON.parse(String((secondLoginCall?.[1] as RequestInit).body))).toEqual({
+      email: 'gabriel@clipai.com.br',
+      password: 'StrongPassword!2026',
+      remember_me: true,
+    });
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it('renders hybrid RegisterForm with 5 fields, validation, emblem and docked login tab', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }));
+
+    renderWithProviders(<RegisterForm />);
+
+    expect(screen.getByTestId('auth-top-emblem')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'CRIAR CONTA NO CLIPAÍ' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome de usuário (username)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome de exibição')).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirmar senha')).toBeInTheDocument();
+
+    const dockedTab = screen.getByTestId('auth-docked-tab');
+    expect(dockedTab).toHaveTextContent('Já possui uma conta? Fazer login');
+    expect(screen.getByRole('link', { name: 'Fazer login' })).toHaveAttribute('href', '/login');
+
+    await user.click(screen.getByRole('button', { name: 'CRIAR CONTA' }));
+    expect(screen.getByText('Informe um endereço de e-mail válido.')).toBeInTheDocument();
+  });
 });

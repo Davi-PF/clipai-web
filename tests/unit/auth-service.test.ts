@@ -283,4 +283,56 @@ describe('auth-service', () => {
     await authService.logout();
     expect(getAccessToken()).toBeNull();
   });
+
+  it('forwards remember_me true and false on login without touching web storage', async () => {
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const loginResponsePayload = {
+      access_token: 'jwt_remember',
+      token_type: 'bearer',
+      expires_in: 900,
+      requires_2fa: false,
+      temp_2fa_token: null,
+      user: {
+        id: 'u1',
+        username: 'fallen_br',
+        email: 'gabriel@clipai.com.br',
+        display_name: 'Gabriel Toledo',
+        avatar_url: null,
+        is_email_verified: true,
+        is_2fa_enabled: false,
+      },
+    };
+
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify(loginResponsePayload), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(loginResponsePayload), { status: 200 }));
+
+    await authService.login({
+      email: 'gabriel@clipai.com.br',
+      password: 'StrongPassword!2026',
+      remember_me: true,
+    });
+
+    await authService.login({
+      email: 'gabriel@clipai.com.br',
+      password: 'StrongPassword!2026',
+      remember_me: false,
+    });
+
+    const firstInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const secondInit = fetchMock.mock.calls[1]?.[1] as RequestInit;
+    expect(firstInit.credentials).toBe('include');
+    expect(JSON.parse(String(firstInit.body))).toEqual({
+      email: 'gabriel@clipai.com.br',
+      password: 'StrongPassword!2026',
+      remember_me: true,
+    });
+    expect(secondInit.credentials).toBe('include');
+    expect(JSON.parse(String(secondInit.body))).toEqual({
+      email: 'gabriel@clipai.com.br',
+      password: 'StrongPassword!2026',
+      remember_me: false,
+    });
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
 });
