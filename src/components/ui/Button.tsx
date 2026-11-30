@@ -9,6 +9,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   typography?: ButtonTypography;
+  rounded?: 'control' | 'full';
   isLoading?: boolean;
   loadingText?: string;
   leftIcon?: ReactNode;
@@ -51,6 +52,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant = 'primary',
     size = 'md',
     typography = 'hybrid',
+    rounded = 'control',
     isLoading = false,
     loadingText,
     leftIcon,
@@ -66,6 +68,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const isDisabled = Boolean(disabled || isLoading);
   const typographyClass = resolveTypographyClass(variant, typography);
+  const roundedClass = rounded === 'full' ? 'rounded-full' : 'rounded-control';
   const widthClass = fullWidth ? 'w-full' : '';
 
   return (
@@ -74,7 +77,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={isDisabled}
       aria-busy={isLoading}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control transition-colors duration-150 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${typographyClass} ${widthClass} ${className}`.trim()}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap ${roundedClass} transition-colors duration-150 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${typographyClass} ${widthClass} ${className}`.trim()}
       {...rest}
     >
       {isLoading ? (

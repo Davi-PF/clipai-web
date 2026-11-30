@@ -17,6 +17,8 @@ import type {
   TwoFactorVerifyLoginRequest,
 } from '@/types/api';
 
+export type LoginPayload = LoginRequest;
+
 export type {
   ApiMessageResponse,
   AuthLoginResponse,

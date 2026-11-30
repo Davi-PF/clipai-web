@@ -43,9 +43,9 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${bebasNeue.variable} ${jetbrainsMono.variable}`}
+      className={`custom-scrollbar ${bebasNeue.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-bg-deep font-mono text-mono-body text-text-primary antialiased">
+      <body className="min-h-dvh bg-bg-deep font-mono text-mono-body text-text-primary antialiased">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
