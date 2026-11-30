@@ -48,9 +48,12 @@ export function DiscordOAuthButton({
   };
 
   return (
-    <div className="space-y-4">
+    <div className={pill ? 'space-y-2.5 sm:space-y-4' : 'space-y-4'}>
       {showDivider && (
-        <div className="relative flex items-center py-1" role="separator">
+        <div
+          className={`relative flex items-center ${pill ? 'py-0.5 sm:py-1' : 'py-1'}`}
+          role="separator"
+        >
           <div className="flex-grow border-t border-[#4F6478]/60" />
           <span className="mx-3 shrink-0 font-mono text-mono-badge uppercase text-[#6C7F91]">
             ou continue com
@@ -72,7 +75,7 @@ export function DiscordOAuthButton({
         onClick={() => void handleDiscordClick()}
         className={
           pill
-            ? 'border-[#4F6478] bg-[#061C2C]/85 text-[#B7C7D6] hover:border-[#2EB886] hover:bg-[#334B60]/80'
+            ? 'min-h-10 border-[#4F6478] bg-[#061C2C]/85 py-2 text-[#B7C7D6] hover:border-[#2EB886] hover:bg-[#334B60]/80 sm:min-h-11 sm:py-2.5'
             : 'border-border-muted bg-bg-elevated text-text-primary hover:border-success hover:bg-bg-deep'
         }
       >

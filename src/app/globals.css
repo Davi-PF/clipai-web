@@ -30,6 +30,11 @@
 }
 
 @layer base {
+  html {
+    background-color: var(--bg-deep);
+    color-scheme: dark;
+  }
+
   body {
     background-color: var(--bg-deep);
     color: var(--text-primary);
@@ -84,13 +89,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: rgba(79, 100, 120, 0.35);
+    background-color: rgba(79, 100, 120, 0.45);
     border-radius: 9999px;
     transition: background-color 150ms ease;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(46, 184, 134, 0.6);
+    background-color: rgba(46, 184, 134, 0.65);
   }
 
   ::-webkit-scrollbar-thumb:active {
@@ -104,12 +109,12 @@
   @supports not selector(::-webkit-scrollbar) {
     * {
       scrollbar-width: thin;
-      scrollbar-color: rgba(79, 100, 120, 0.4) transparent;
+      scrollbar-color: rgba(79, 100, 120, 0.45) transparent;
     }
 
     html,
     body {
-      scrollbar-color: rgba(79, 100, 120, 0.4) var(--bg-deep);
+      scrollbar-color: rgba(79, 100, 120, 0.45) var(--bg-deep);
     }
   }
 }

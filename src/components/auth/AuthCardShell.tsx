@@ -25,9 +25,9 @@ export function AuthCardShell({
   const hasCardTitle = Boolean(title && !hideHeader);
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#061C2C] px-4 py-12 text-[#B7C7D6]">
+    <main className="custom-scrollbar relative flex min-h-dvh flex-col overflow-x-hidden bg-[#061C2C] px-4 pb-4 pt-5 text-[#B7C7D6] sm:px-6 sm:py-12">
       {/* Fundo atmosférico limpo: iluminação radial difusa e ondas sutis */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#2EB886]/12 blur-[140px]" />
         <div className="absolute -bottom-36 -right-28 h-[460px] w-[460px] rounded-full bg-[#1D6F56]/20 blur-[140px]" />
         <div className="absolute left-1/2 top-1/3 h-[340px] w-[540px] -translate-x-1/2 rounded-full bg-[#193347]/35 blur-[120px]" />
@@ -59,17 +59,19 @@ export function AuthCardShell({
         </svg>
       </div>
 
-      <div className={`relative z-10 w-full max-w-md ${showEmblem ? 'pt-9' : ''}`}>
+      <div
+        className={`relative z-10 mx-auto my-auto w-full max-w-md ${showEmblem ? 'pt-7 sm:pt-9' : ''}`}
+      >
         {showEmblem && (
           <div
             data-testid="auth-top-emblem"
             aria-hidden="true"
-            className="absolute left-1/2 top-0 z-20 flex h-[72px] w-[72px] -translate-x-1/2 items-center justify-center rounded-full border border-[#4F6478]/70 bg-[#061C2C] shadow-[0_0_24px_rgba(46,184,134,0.18)]"
+            className="absolute left-1/2 top-0 z-20 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border border-[#4F6478]/70 bg-[#061C2C] shadow-[0_0_24px_rgba(46,184,134,0.18)] sm:h-[72px] sm:w-[72px]"
           >
             <svg
               viewBox="0 0 56 56"
               fill="none"
-              className="h-14 w-14 drop-shadow-[0_0_6px_rgba(46,184,134,0.45)]"
+              className="h-11 w-11 drop-shadow-[0_0_6px_rgba(46,184,134,0.45)] sm:h-14 sm:w-14"
             >
               <polygon
                 points="28,3 50,15.5 50,40.5 28,53 6,40.5 6,15.5"
@@ -79,15 +81,15 @@ export function AuthCardShell({
               />
             </svg>
             <span className="absolute inset-0 flex items-center justify-center text-[#B7C7D6]">
-              {emblemIcon ?? <User className="h-6 w-6" strokeWidth={1.75} />}
+              {emblemIcon ?? <User className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={1.75} />}
             </span>
           </div>
         )}
 
         <section
           aria-labelledby={hasCardTitle ? 'auth-card-title' : undefined}
-          className={`relative overflow-hidden rounded-2xl border border-[#4F6478]/60 bg-[#193347]/75 px-6 pb-7 shadow-[0_24px_60px_rgba(6,28,44,0.65),0_0_32px_rgba(46,184,134,0.08)] backdrop-blur-md sm:px-8 sm:pb-8 ${
-            showEmblem ? 'pt-12 sm:pt-14' : 'pt-7 sm:pt-8'
+          className={`relative overflow-hidden rounded-2xl border border-[#4F6478]/60 bg-[#193347]/75 px-5 pb-5 shadow-[0_24px_60px_rgba(6,28,44,0.65),0_0_32px_rgba(46,184,134,0.08)] backdrop-blur-md sm:px-8 sm:pb-7 ${
+            showEmblem ? 'pt-9 sm:pt-12' : 'pt-6 sm:pt-8'
           }`}
         >
           {/* Moldura interna HUD discreta com cantos chanfrados */}
@@ -133,7 +135,7 @@ export function AuthCardShell({
 
           <div className="relative z-10">
             {!hideHeader && (
-              <header className="mb-6 flex flex-col items-center space-y-2.5 text-center">
+              <header className="mb-3.5 flex flex-col items-center space-y-1 text-center sm:mb-6 sm:space-y-2.5">
                 <Link
                   href="/"
                   className="inline-flex items-center rounded-control px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]"
@@ -161,7 +163,7 @@ export function AuthCardShell({
         {dockedFooter && (
           <footer
             data-testid="auth-docked-tab"
-            className="mx-auto -mt-px w-[86%] rounded-b-xl border border-t-0 border-[#4F6478]/50 bg-[#193347]/65 px-4 py-3 text-center font-mono text-mono-meta text-[#91A1B2] backdrop-blur-md"
+            className="mx-auto -mt-px w-[86%] rounded-b-xl border border-t-0 border-[#4F6478]/50 bg-[#193347]/65 px-4 py-2.5 text-center font-mono text-mono-meta text-[#91A1B2] backdrop-blur-md sm:py-3"
           >
             {dockedFooter}
           </footer>

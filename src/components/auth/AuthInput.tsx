@@ -47,7 +47,7 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(function A
     .join(' ');
 
   return (
-    <div className="w-full space-y-1.5">
+    <div className="w-full space-y-1 sm:space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
@@ -58,14 +58,14 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(function A
       )}
 
       <div
-        className={`flex h-11 overflow-hidden rounded-xl border transition-all duration-150 ${frameClasses} ${
+        className={`flex h-10 overflow-hidden rounded-xl border transition-all duration-150 sm:h-11 ${frameClasses} ${
           disabled ? 'cursor-not-allowed opacity-60' : ''
         }`}
       >
         {leftIcon && (
           <span
             aria-hidden="true"
-            className="flex w-11 shrink-0 items-center justify-center border-r border-[#4F6478]/45 bg-[#061C2C]/85 text-[#91A1B2]"
+            className="flex w-10 shrink-0 items-center justify-center border-r border-[#4F6478]/45 bg-[#061C2C]/85 text-[#91A1B2] sm:w-11"
           >
             {leftIcon}
           </span>
@@ -113,7 +113,10 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(function A
       )}
 
       {!hasError && hint && (
-        <p id={hintId} className="font-mono text-mono-meta text-[#6C7F91]">
+        <p
+          id={hintId}
+          className="font-mono text-[11px] leading-tight text-[#6C7F91] sm:text-mono-meta"
+        >
           {hint}
         </p>
       )}
