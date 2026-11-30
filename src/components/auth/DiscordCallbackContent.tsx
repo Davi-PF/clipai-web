@@ -116,13 +116,11 @@ export function DiscordCallbackContent() {
 
   if (viewState === 'challenge_2fa' && challengeToken) {
     return (
-      <AuthCardLayout
-        title="VERIFICAÇÃO EM 2 ETAPAS (2FA)"
-        subtitle="Sua conta Discord foi autenticada. Confirme o código de 6 dígitos para entrar."
-      >
+      <AuthCardLayout hideHeader>
         <TwoFactorChallengeStep
           challengeToken={challengeToken}
           userEmail={challengeEmail}
+          authProvider="discord"
           onSuccess={() => {
             void acceptPendingInviteIfPresent().then((acceptedInvite) => {
               if (acceptedInvite) {

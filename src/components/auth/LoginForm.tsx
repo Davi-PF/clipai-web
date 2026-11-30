@@ -119,13 +119,11 @@ export function LoginForm() {
 
   if (challengeToken) {
     return (
-      <AuthCardLayout
-        title="VERIFICAÇÃO EM 2 ETAPAS (2FA)"
-        subtitle="Confirme sua identidade com o código do autenticador ou código de backup."
-      >
+      <AuthCardLayout hideHeader>
         <TwoFactorChallengeStep
           challengeToken={challengeToken}
           userEmail={challengeEmail}
+          authProvider="email"
           onSuccess={() => void finalizePostLogin()}
           onCancel={() => {
             setChallengeToken(null);
