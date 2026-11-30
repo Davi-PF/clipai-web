@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NotificationsBell } from '@/components/notifications/NotificationsBell';
+import {
+  computePopoverPosition,
+  NotificationsBell,
+} from '@/components/notifications/NotificationsBell';
 import { ToastViewport } from '@/components/ui/Toast';
 import { ToastProvider } from '@/contexts/toast-context';
 import { friendsService } from '@/services/friends-service';
@@ -174,5 +177,101 @@ describe('NotificationsBell popover & quick actions', () => {
       expect(screen.getByTestId('notifications-empty-state')).toBeInTheDocument();
     });
     expect(screen.getByText('NENHUMA NOTIFICAÇÃO')).toBeInTheDocument();
+  });
+
+  it('mounts popover in a solid bg-bg-surface document.body portal and closes on outside click or Escape', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(notificationsService, 'listNotifications').mockResolvedValue(SAMPLE_NOTIFICATIONS);
+
+    render(
+      <ToastProvider>
+        <div data-testid="outside-area">
+          <NotificationsBell placement="right-end" variant="ghost" fullWidth />
+        </div>
+        <ToastViewport />
+      </ToastProvider>,
+    );
+
+    const bellButton = screen.getByTestId('notifications-bell-button');
+    expect(bellButton).toHaveClass(
+      'h-10',
+      'w-full',
+      'rounded-control',
+      'border-transparent',
+      'bg-transparent',
+    );
+    expect(bellButton).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(bellButton);
+    expect(bellButton).toHaveAttribute('aria-expanded', 'true');
+    expect(bellButton).toHaveClass('border-transparent', 'bg-bg-deep/80', 'text-success');
+
+    const popover = screen.getByTestId('notifications-popover');
+    expect(popover.parentElement).toBe(document.body);
+    expect(popover).toHaveClass('fixed', 'z-[70]', 'isolate', 'bg-bg-surface');
+    expect(popover.className).not.toMatch(/backdrop-blur|bg-bg-surface\//);
+
+    // Clicking inside popover keeps it open; clicking outside closes it
+    fireEvent.mouseDown(popover);
+    expect(screen.getByTestId('notifications-popover')).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByTestId('outside-area'));
+    expect(screen.queryByTestId('notifications-popover')).not.toBeInTheDocument();
+    expect(bellButton).toHaveAttribute('aria-expanded', 'false');
+
+    // Reopen and close via Escape
+    await user.click(bellButton);
+    expect(screen.getByTestId('notifications-popover')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('notifications-popover')).not.toBeInTheDocument();
+  });
+
+  it('computes safe bottom-up vertical clamp when bell sits at the bottom of the sidebar', () => {
+    // Bottom utility bar in expanded 240px sidebar: opens upward aligned to button bottom, +12px outside sidebar border
+    const bottomSidebarPos = computePopoverPosition({
+      triggerRect: { top: 700, bottom: 740, left: 16, right: 80 },
+      placement: 'right-end',
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      sidebarRight: 240,
+      popoverHeight: 320,
+    });
+    expect(bottomSidebarPos).toEqual({
+      top: 420,
+      left: 252,
+      width: 360,
+      maxHeight: 876,
+    });
+
+    // Collapsed 76px sidebar near bottom of short viewport: clamps top >= 12px safely
+    const shortViewportPos = computePopoverPosition({
+      triggerRect: { top: 310, bottom: 350, left: 18, right: 58 },
+      placement: 'right-end',
+      viewportWidth: 1280,
+      viewportHeight: 400,
+      sidebarRight: 76,
+      popoverHeight: 420,
+    });
+    expect(shortViewportPos).toEqual({
+      top: 12,
+      left: 88,
+      width: 360,
+      maxHeight: 376,
+    });
+
+    // Mobile header bottom-right placement stays inside viewport horizontal margins
+    const mobilePos = computePopoverPosition({
+      triggerRect: { top: 10, bottom: 46, left: 280, right: 316 },
+      placement: 'bottom-right',
+      viewportWidth: 390,
+      viewportHeight: 844,
+      popoverHeight: 360,
+    });
+    expect(mobilePos).toEqual({
+      top: 54,
+      left: 12,
+      width: 360,
+      maxHeight: 820,
+    });
   });
 });
