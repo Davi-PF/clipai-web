@@ -199,10 +199,20 @@ describe('NotificationsBell popover & quick actions', () => {
     expect(bellButton).toHaveAttribute('aria-expanded', 'true');
 
     const popover = screen.getByTestId('notifications-popover');
-    // Portaled directly to document.body above HeroPlayerBento SVG (z-20) and sidebar toggle (z-30)
+    // Portaled directly to document.body above HeroPlayerBento SVG (z-20) and sidebar toggle (z-30), below toasts/modals (z-50)
     expect(popover.parentElement).toBe(document.body);
-    expect(popover).toHaveClass('fixed', 'z-[70]', 'isolate', 'bg-bg-surface');
+    expect(popover).toHaveClass('fixed', 'z-40', 'isolate', 'bg-bg-surface');
     expect(popover.className).not.toMatch(/backdrop-blur|bg-bg-surface\//);
+
+    const heading = screen.getByRole('heading', { name: 'NOTIFICAÇÕES' });
+    expect(heading).toHaveClass('font-display', 'text-display-md', 'leading-none', 'uppercase');
+    expect(heading).not.toHaveClass('text-display-md/none');
+
+    const triggerRectSpy = vi.spyOn(bellButton.parentElement!, 'getBoundingClientRect');
+    const notificationList = screen.getByRole('list', { name: 'Lista de notificações' });
+    fireEvent.scroll(notificationList);
+    expect(triggerRectSpy).not.toHaveBeenCalled();
+    triggerRectSpy.mockRestore();
 
     // Notification rows use clean compact cards with subtle borders and clear hover state
     const unreadRow = screen.getByTestId('notification-item-notif-1');
