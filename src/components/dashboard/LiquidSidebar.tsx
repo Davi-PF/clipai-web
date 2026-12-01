@@ -300,7 +300,10 @@ export function LiquidSidebar({
   return (
     <>
       {/* Cabeçalho compacto Mobile (< 768px) */}
-      <header className="flex items-center justify-between gap-2 border-b border-border-muted bg-bg-surface px-3 py-2.5 md:hidden">
+      <header
+        data-testid="mobile-top-header"
+        className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border-muted bg-bg-surface px-3 py-2.5 md:hidden"
+      >
         <div className="flex min-w-0 items-center">
           <BrandLogo
             variant="horizontal"
@@ -331,7 +334,7 @@ export function LiquidSidebar({
             type="button"
             onClick={() => onSelectSection('settings')}
             aria-label="Abrir configurações do perfil"
-            className="inline-flex items-center gap-2 rounded-control border border-border-muted bg-bg-elevated px-2 py-1 text-left transition-colors hover:border-success"
+            className="inline-flex h-9 w-9 items-center justify-center gap-2 rounded-control border border-border-muted bg-bg-elevated text-left transition-colors hover:border-success sm:w-auto sm:px-2"
           >
             <UserAvatar
               username={user.username}
@@ -348,9 +351,9 @@ export function LiquidSidebar({
             onClick={onLogout}
             disabled={isLoggingOut}
             aria-label="Sair da conta"
-            className="inline-flex items-center gap-1 rounded-control border border-border-muted bg-bg-elevated px-2.5 py-1.5 font-mono text-mono-badge text-danger-text transition-colors hover:border-danger hover:bg-danger-surface"
+            className="inline-flex h-9 items-center gap-1 rounded-control border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-badge text-danger-text transition-colors hover:border-danger hover:bg-danger-surface"
           >
-            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Sair</span>
           </button>
         </div>
