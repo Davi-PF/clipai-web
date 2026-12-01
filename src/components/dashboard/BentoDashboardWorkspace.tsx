@@ -410,7 +410,7 @@ export function BentoDashboardWorkspace() {
         onLogout={() => void handleLogout()}
       />
 
-      <main className="min-w-0 flex-1 overflow-x-hidden p-4 pb-24 md:px-7 md:py-6">
+      <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-24 md:px-7 md:py-6">
         <div className="mx-auto w-full max-w-[1440px] space-y-4">
           {!user.is_email_verified && (
             <div
