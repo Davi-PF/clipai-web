@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
   Check,
   ChevronDown,
   Clock,
+  Loader2,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -17,6 +18,18 @@ import { useToast } from '@/contexts/toast-context';
 import { ApiClientError } from '@/lib/api-client';
 import { friendsService } from '@/services/friends-service';
 import type { FriendshipStatus } from '@/types/friendship';
+
+const DROPDOWN_PANEL_CLASS =
+  'absolute left-0 top-full z-30 mt-2 min-w-[200px] rounded-card border border-border-muted bg-bg-surface p-1.5 shadow-xl sm:left-auto sm:right-0';
+
+const DROPDOWN_DANGER_ITEM_CLASS =
+  'flex w-full items-center gap-2 rounded-control px-3 py-2 text-left font-mono text-mono-meta text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary disabled:opacity-50';
+
+const PRIMARY_COMPACT_CTA_CLASS =
+  'inline-flex h-7 items-center gap-1.5 rounded-control border border-success bg-success px-3 font-display text-display-cta uppercase text-bg-deep transition-colors hover:border-success-surface hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:opacity-55';
+
+const STATUS_PILL_BASE_CLASS =
+  'inline-flex h-6 items-center gap-1.5 rounded-control border bg-bg-deep px-2.5 font-mono text-mono-badge/none font-semibold uppercase transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 disabled:opacity-55';
 
 export interface FriendshipActionButtonProps {
   targetUserId: string;
@@ -64,7 +77,7 @@ function UnfriendConfirmDialog({
           <div className="min-w-0 flex-1 space-y-1.5">
             <h2
               id="unfriend-dialog-title"
-              className="font-display text-display-md uppercase tracking-[0.06em] text-text-primary"
+              className="font-display text-display-md uppercase text-text-primary"
             >
               DESFAZER AMIZADE?
             </h2>
@@ -92,6 +105,155 @@ function UnfriendConfirmDialog({
         </div>
       </div>
     </dialog>
+  );
+}
+
+interface PendingReceivedActionsProps {
+  isBusy: boolean;
+  onAccept: () => void;
+  onDecline: () => void;
+}
+
+function PendingReceivedActions({
+  isBusy,
+  onAccept,
+  onDecline,
+}: Readonly<PendingReceivedActionsProps>) {
+  return (
+    <div
+      data-testid="friendship-received-actions"
+      className="inline-flex flex-wrap items-center gap-2"
+    >
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={onAccept}
+        className={PRIMARY_COMPACT_CTA_CLASS}
+      >
+        {isBusy ? (
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+        ) : (
+          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        )}
+        <span>{isBusy ? 'ACEITANDO...' : 'ACEITAR'}</span>
+      </button>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={onDecline}
+        className="inline-flex h-7 items-center gap-1.5 rounded-control border border-danger bg-bg-deep px-3 font-display text-display-cta uppercase text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-55"
+      >
+        <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>RECUSAR</span>
+      </button>
+    </div>
+  );
+}
+
+interface PendingSentMenuProps {
+  menuContainerRef: RefObject<HTMLDivElement | null>;
+  isMenuOpen: boolean;
+  isBusy: boolean;
+  onToggleMenu: () => void;
+  onCancelRequest: () => void;
+}
+
+function PendingSentFriendshipMenu({
+  menuContainerRef,
+  isMenuOpen,
+  isBusy,
+  onToggleMenu,
+  onCancelRequest,
+}: Readonly<PendingSentMenuProps>) {
+  return (
+    <div ref={menuContainerRef} className="relative inline-flex items-center">
+      <button
+        type="button"
+        data-testid="friendship-pending-sent-btn"
+        aria-haspopup="menu"
+        aria-expanded={isMenuOpen}
+        disabled={isBusy}
+        onClick={onToggleMenu}
+        className={`${STATUS_PILL_BASE_CLASS} border-warning text-warning focus-visible:ring-warning`}
+      >
+        <Clock className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
+        <span>PEDIDO ENVIADO</span>
+        <ChevronDown
+          className={`h-3 w-3 shrink-0 text-text-secondary transition-transform ${
+            isMenuOpen ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {isMenuOpen && (
+        <div role="menu" aria-label="Opções do pedido enviado" className={DROPDOWN_PANEL_CLASS}>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={isBusy}
+            onClick={onCancelRequest}
+            className={DROPDOWN_DANGER_ITEM_CLASS}
+          >
+            <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Cancelar pedido</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface AcceptedMenuProps {
+  menuContainerRef: RefObject<HTMLDivElement | null>;
+  isMenuOpen: boolean;
+  isBusy: boolean;
+  onToggleMenu: () => void;
+  onOpenUnfriendDialog: () => void;
+}
+
+function AcceptedFriendshipMenu({
+  menuContainerRef,
+  isMenuOpen,
+  isBusy,
+  onToggleMenu,
+  onOpenUnfriendDialog,
+}: Readonly<AcceptedMenuProps>) {
+  return (
+    <div ref={menuContainerRef} className="relative inline-flex items-center">
+      <button
+        type="button"
+        data-testid="friendship-accepted-btn"
+        aria-haspopup="menu"
+        aria-expanded={isMenuOpen}
+        disabled={isBusy}
+        onClick={onToggleMenu}
+        className={`${STATUS_PILL_BASE_CLASS} border-success text-success focus-visible:ring-success`}
+      >
+        <UserCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+        <span>AMIGOS ✓</span>
+        <ChevronDown
+          className={`h-3 w-3 shrink-0 text-text-secondary transition-transform ${
+            isMenuOpen ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {isMenuOpen && (
+        <div role="menu" aria-label="Opções de amizade" className={DROPDOWN_PANEL_CLASS}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={onOpenUnfriendDialog}
+            className={DROPDOWN_DANGER_ITEM_CLASS}
+          >
+            <UserMinus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Desfazer amizade</span>
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -142,17 +304,14 @@ export function FriendshipActionButton({
   if (!isAuthenticated) {
     const loginHref = `/login?redirect=${encodeURIComponent(`/u/${targetUsername}`)}`;
     return (
-      <Link href={loginHref} data-testid="friendship-login-cta">
-        <Button
+      <Link href={loginHref} data-testid="friendship-login-cta" className="inline-flex">
+        <button
           type="button"
-          variant="secondary"
-          typography="display"
-          size="sm"
-          leftIcon={<UserPlus className="h-4 w-4 text-success" />}
-          className="border-border-muted bg-bg-elevated text-text-primary hover:border-success"
+          className="inline-flex h-7 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-display text-display-cta uppercase text-text-primary transition-colors hover:border-success hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success"
         >
-          ENTRAR PARA ADICIONAR
-        </Button>
+          <UserPlus className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+          <span>ENTRAR PARA ADICIONAR</span>
+        </button>
       </Link>
     );
   }
@@ -225,133 +384,57 @@ export function FriendshipActionButton({
 
   if (status === 'none') {
     return (
-      <Button
+      <button
         type="button"
-        variant="primary"
-        size="sm"
         data-testid="friendship-add-btn"
-        isLoading={isBusy}
-        loadingText="ENVIANDO..."
-        leftIcon={<UserPlus className="h-4 w-4" />}
+        disabled={isBusy}
         onClick={() => void handleSendRequest()}
+        className={PRIMARY_COMPACT_CTA_CLASS}
       >
-        + ADICIONAR AMIGO
-      </Button>
+        {isBusy ? (
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+        ) : (
+          <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        )}
+        <span>{isBusy ? 'ENVIANDO...' : '+ ADICIONAR AMIGO'}</span>
+      </button>
     );
   }
 
   if (status === 'pending_received') {
     return (
-      <div
-        data-testid="friendship-received-actions"
-        className="inline-flex flex-wrap items-center gap-2"
-      >
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          isLoading={isBusy}
-          loadingText="ACEITANDO..."
-          leftIcon={<Check className="h-4 w-4" />}
-          onClick={() => void handleAcceptRequest()}
-        >
-          ACEITAR
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          typography="display"
-          disabled={isBusy}
-          leftIcon={<X className="h-4 w-4" />}
-          onClick={() => void handleRemove('Pedido de amizade recusado.')}
-          className="border border-danger/70 text-danger-text hover:border-danger hover:bg-danger-surface hover:text-text-primary"
-        >
-          RECUSAR
-        </Button>
-      </div>
+      <PendingReceivedActions
+        isBusy={isBusy}
+        onAccept={() => void handleAcceptRequest()}
+        onDecline={() => void handleRemove('Pedido de amizade recusado.')}
+      />
     );
   }
 
   if (status === 'pending_sent') {
     return (
-      <div ref={menuContainerRef} className="relative inline-block">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          typography="display"
-          data-testid="friendship-pending-sent-btn"
-          aria-haspopup="menu"
-          aria-expanded={isMenuOpen}
-          disabled={isBusy}
-          leftIcon={<Clock className="h-4 w-4 text-warning" />}
-          rightIcon={<ChevronDown className="h-3.5 w-3.5" />}
-          onClick={() => setIsMenuOpen((prev) => !prev)}
-        >
-          PEDIDO ENVIADO
-        </Button>
-
-        {isMenuOpen && (
-          <div
-            role="menu"
-            aria-label="Opções do pedido enviado"
-            className="absolute right-0 top-full z-30 mt-2 min-w-[190px] rounded-card border border-border-muted bg-bg-surface p-1.5 shadow-xl"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              disabled={isBusy}
-              onClick={() => void handleRemove('Pedido de amizade cancelado.')}
-              className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left font-mono text-mono-meta text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary disabled:opacity-50"
-            >
-              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Cancelar pedido</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <PendingSentFriendshipMenu
+        menuContainerRef={menuContainerRef}
+        isMenuOpen={isMenuOpen}
+        isBusy={isBusy}
+        onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
+        onCancelRequest={() => void handleRemove('Pedido de amizade cancelado.')}
+      />
     );
   }
 
   return (
     <>
-      <div ref={menuContainerRef} className="relative inline-block">
-        <button
-          type="button"
-          data-testid="friendship-accepted-btn"
-          aria-haspopup="menu"
-          aria-expanded={isMenuOpen}
-          disabled={isBusy}
-          onClick={() => setIsMenuOpen((prev) => !prev)}
-          className="inline-flex min-h-9 items-center gap-2 rounded-control border border-success bg-success-surface px-3.5 py-2 font-display text-display-cta uppercase tracking-[0.06em] text-text-primary transition-colors hover:border-success hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:opacity-55"
-        >
-          <UserCheck className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-          <span>AMIGOS ✓</span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-secondary" aria-hidden="true" />
-        </button>
-
-        {isMenuOpen && (
-          <div
-            role="menu"
-            aria-label="Opções de amizade"
-            className="absolute right-0 top-full z-30 mt-2 min-w-[200px] rounded-card border border-border-muted bg-bg-surface p-1.5 shadow-xl"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setIsMenuOpen(false);
-                setIsUnfriendOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left font-mono text-mono-meta text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary"
-            >
-              <UserMinus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Desfazer amizade</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <AcceptedFriendshipMenu
+        menuContainerRef={menuContainerRef}
+        isMenuOpen={isMenuOpen}
+        isBusy={isBusy}
+        onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
+        onOpenUnfriendDialog={() => {
+          setIsMenuOpen(false);
+          setIsUnfriendOpen(true);
+        }}
+      />
 
       <UnfriendConfirmDialog
         isOpen={isUnfriendOpen}
