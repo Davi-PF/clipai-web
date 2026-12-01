@@ -99,12 +99,19 @@ export function LandingPageContent() {
         <section className="border-b border-border-muted px-4 py-14 md:px-8 lg:py-20">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-control border border-border-muted bg-bg-surface px-3 py-1.5 font-mono text-mono-badge font-semibold uppercase text-success">
+              <div
+                data-testid="landing-hero-pill"
+                className="inline-flex items-center gap-2 rounded-control border border-border-muted bg-bg-surface px-3.5 py-1.5 font-mono text-mono-badge font-semibold uppercase text-success"
+              >
                 <span
-                  className="h-2 w-2 animate-pulse rounded-full bg-success"
+                  className="flex h-2 w-2 shrink-0 items-center justify-center"
                   aria-hidden="true"
-                />
-                <span>FEITO PARA A CALL • ARMAZENAMENTO EM NUVEM</span>
+                >
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-success" />
+                </span>
+                <span className="translate-y-[0.5px] leading-none">
+                  FEITO PARA A CALL • ARMAZENAMENTO EM NUVEM
+                </span>
               </div>
 
               <h1 className="font-display text-[3rem] uppercase leading-[0.98] tracking-[0.06em] text-text-primary sm:text-[3.75rem]">
