@@ -200,11 +200,39 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(onSelectSection).toHaveBeenCalledWith('home');
   });
 
-  it('supports mobile header profile/logout actions and desktop collapse toggle', async () => {
+  it('supports mobile header profile/logout actions with uniform h-9 sizing and desktop collapse toggle', async () => {
     const user = userEvent.setup();
     const { onSelectSection, onToggleCollapse, onLogout } = renderSidebar({
       activeSection: 'studio',
     });
+
+    const mobileHeader = screen.getByTestId('mobile-top-header');
+    expect(mobileHeader).toHaveClass(
+      'sticky',
+      'top-0',
+      'z-30',
+      'bg-bg-surface',
+      'border-b',
+      'border-border-muted',
+      'md:hidden',
+    );
+
+    const friendsBtn = screen.getByRole('button', { name: 'Abrir página de amigos' });
+    const mobileActions = friendsBtn.parentElement!;
+    expect(mobileActions).toHaveClass('items-center', 'gap-1.5');
+    expect(friendsBtn).toHaveClass('h-9', 'w-9', 'rounded-control');
+    expect(within(mobileActions).getByTestId('notifications-bell-button')).toHaveClass(
+      'h-9',
+      'w-9',
+      'rounded-control',
+    );
+    expect(
+      within(mobileActions).getByRole('button', { name: 'Abrir configurações do perfil' }),
+    ).toHaveClass('h-9', 'w-9', 'rounded-control', 'sm:w-auto');
+    expect(within(mobileActions).getByRole('button', { name: 'Sair da conta' })).toHaveClass(
+      'h-9',
+      'rounded-control',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Abrir configurações do perfil' }));
     expect(onSelectSection).toHaveBeenCalledWith('settings');

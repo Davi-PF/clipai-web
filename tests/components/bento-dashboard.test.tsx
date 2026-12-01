@@ -577,4 +577,42 @@ describe('BentoDashboardWorkspace — Sprint 3 Signature Components', () => {
       screen.getByText('Nenhum clipe com visualizações registradas neste período.'),
     ).toBeInTheDocument();
   });
+
+  it('keeps mobile top header sticky with solid surface and aligns all 4 action controls (Amigos, Notificações, Avatar, Sair) with consistent h-9 height', async () => {
+    renderDashboard();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mobile-top-header')).toBeInTheDocument();
+    });
+
+    const mobileHeader = screen.getByTestId('mobile-top-header');
+    expect(mobileHeader).toHaveClass(
+      'sticky',
+      'top-0',
+      'z-30',
+      'bg-bg-surface',
+      'border-b',
+      'border-border-muted',
+      'md:hidden',
+    );
+
+    const mainRegion = screen.getByRole('main');
+    expect(mainRegion).toHaveClass('overflow-x-clip');
+    expect(mainRegion).not.toHaveClass('overflow-x-hidden');
+
+    const friendsBtn = screen.getByRole('button', { name: 'Abrir página de amigos' });
+    const headerActions = friendsBtn.parentElement!;
+    const bellBtn = headerActions.querySelector('[data-testid="notifications-bell-button"]');
+    const profileBtn = screen.getByRole('button', { name: 'Abrir configurações do perfil' });
+    const logoutBtn = screen.getByRole('button', { name: 'Sair da conta' });
+
+    expect(headerActions).toHaveClass('flex', 'shrink-0', 'items-center', 'gap-1.5');
+    expect(bellBtn).toBeInTheDocument();
+    for (const control of [friendsBtn, bellBtn!, profileBtn, logoutBtn]) {
+      expect(control).toHaveClass('inline-flex', 'h-9', 'items-center', 'rounded-control');
+    }
+    expect(friendsBtn).toHaveClass('w-9');
+    expect(bellBtn).toHaveClass('w-9');
+    expect(profileBtn).toHaveClass('w-9', 'sm:w-auto');
+  });
 });
