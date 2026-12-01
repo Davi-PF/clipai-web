@@ -48,7 +48,7 @@ describe('Public Landing Page (/)', () => {
       ).toBeInTheDocument();
     });
 
-    // Hero top pill alignment (fixed pulsing dot wrapper + leading-none text)
+    // Hero top pill alignment (fixed pulsing dot wrapper + even 12px line-height without subpixel shift)
     const heroPill = screen.getByTestId('landing-hero-pill');
     expect(heroPill).toHaveClass('inline-flex', 'items-center', 'gap-2', 'px-3.5', 'py-1.5');
     const heroPillDotWrapper = heroPill.querySelector('span[aria-hidden="true"]');
@@ -61,7 +61,8 @@ describe('Public Landing Page (/)', () => {
       'justify-center',
     );
     const heroPillText = screen.getByText('FEITO PARA A CALL • ARMAZENAMENTO EM NUVEM');
-    expect(heroPillText).toHaveClass('leading-none', 'translate-y-[0.5px]');
+    expect(heroPillText).toHaveClass('leading-3');
+    expect(heroPillText).not.toHaveClass('translate-y-[0.5px]');
 
     // Visitor navbar & hero CTAs (matching h-10 vertical alignment)
     const loginLink = screen.getByRole('link', { name: 'ENTRAR' });

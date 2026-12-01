@@ -109,9 +109,7 @@ export function LandingPageContent() {
                 >
                   <span className="h-2 w-2 animate-pulse rounded-full bg-success" />
                 </span>
-                <span className="translate-y-[0.5px] leading-none">
-                  FEITO PARA A CALL • ARMAZENAMENTO EM NUVEM
-                </span>
+                <span className="leading-3">FEITO PARA A CALL • ARMAZENAMENTO EM NUVEM</span>
               </div>
 
               <h1 className="font-display text-[3rem] uppercase leading-[0.98] tracking-[0.06em] text-text-primary sm:text-[3.75rem]">
