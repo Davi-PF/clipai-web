@@ -143,10 +143,16 @@ describe('PublicProfileView dynamic friendship button (/u/[username])', () => {
     });
 
     const pendingBtn = await screen.findByRole('button', { name: 'PEDIDO ENVIADO' });
+    expect(pendingBtn.className).toContain('h-6');
+    expect(pendingBtn.className).toContain('rounded-control');
+    expect(pendingBtn.className).toContain('bg-bg-deep');
+    expect(pendingBtn.className).toContain('border-warning');
+    expect(pendingBtn.className).toContain('text-warning');
     expect(screen.getByText('Pedido de amizade enviado com sucesso.')).toBeInTheDocument();
 
     // Open menu and cancel sent request
     await user.click(pendingBtn);
+    expect(pendingBtn).toHaveAttribute('aria-expanded', 'true');
     await user.click(screen.getByRole('menuitem', { name: 'Cancelar pedido' }));
 
     await waitFor(() => {
@@ -189,9 +195,23 @@ describe('PublicProfileView dynamic friendship button (/u/[username])', () => {
     });
 
     const friendsBtn = await screen.findByTestId('friendship-accepted-btn');
+    expect(screen.getByText('@fallen_br').className).toContain('h-6');
     expect(friendsBtn).toHaveTextContent('AMIGOS ✓');
+    expect(friendsBtn.className).toContain('h-6');
+    expect(friendsBtn.className).toContain('rounded-control');
+    expect(friendsBtn.className).toContain('bg-bg-deep');
+    expect(friendsBtn.className).toContain('border-success');
+    expect(friendsBtn.className).toContain('text-success');
+    expect(friendsBtn.className).not.toContain('bg-success-surface');
+    expect(friendsBtn.className).not.toContain('min-h-9');
 
-    // Open dropdown and click Desfazer amizade
+    // Open dropdown, close with Escape, reopen and click Desfazer amizade
+    await user.click(friendsBtn);
+    expect(friendsBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu', { name: 'Opções de amizade' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(friendsBtn).toHaveAttribute('aria-expanded', 'false');
+
     await user.click(friendsBtn);
     await user.click(screen.getByRole('menuitem', { name: 'Desfazer amizade' }));
 

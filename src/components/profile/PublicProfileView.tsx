@@ -249,10 +249,10 @@ export function PublicProfileView({ username }: Readonly<{ username: string }>) 
 
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h1 className="font-display text-display-hero uppercase tracking-[0.06em] text-text-primary">
+                      <h1 className="font-display text-display-hero uppercase text-text-primary">
                         {getUserDisplayName(profile)}
                       </h1>
-                      <span className="rounded-control border border-border-muted bg-bg-deep px-2.5 py-0.5 font-mono text-mono-meta text-text-secondary">
+                      <span className="inline-flex h-6 items-center rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none text-text-secondary">
                         @{profile.username}
                       </span>
                       {profile.discord_linked && (
