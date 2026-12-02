@@ -231,13 +231,13 @@ export function ClipPlayer({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={() => void togglePlay()}
               aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
-              className="rounded-control p-1.5 text-text-primary transition-colors hover:bg-bg-surface hover:text-success"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-control text-text-primary transition-colors hover:bg-bg-surface hover:text-success sm:min-h-8 sm:min-w-8"
             >
               {isPlaying ? (
                 <Pause className="h-4 w-4" aria-hidden="true" />
@@ -246,12 +246,12 @@ export function ClipPlayer({
               )}
             </button>
 
-            <div className="flex items-center gap-2">
+            <div data-testid="player-volume-controls" className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={isMuted ? 'Ativar som' : 'Silenciar'}
-                className="rounded-control p-1.5 text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary"
+                aria-label={isMuted ? 'Ativar som' : 'Silenciar vídeo'}
+                className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary sm:min-h-8 sm:min-w-8"
               >
                 {isMuted || volume === 0 ? (
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -259,16 +259,18 @@ export function ClipPlayer({
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={isMuted ? 0 : volume}
-                onChange={handleVolumeChange}
-                aria-label="Controle de volume"
-                className="hidden h-1 w-20 cursor-pointer accent-success sm:block"
-              />
+              <span data-testid="player-volume-slider" className="hidden items-center sm:flex">
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={isMuted ? 0 : volume}
+                  onChange={handleVolumeChange}
+                  aria-label="Controle de volume"
+                  className="h-1 w-20 cursor-pointer accent-success"
+                />
+              </span>
             </div>
 
             <span className="whitespace-nowrap font-mono text-mono-badge text-text-secondary sm:text-mono-meta">
@@ -280,7 +282,7 @@ export function ClipPlayer({
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-            className="rounded-control p-1.5 text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary"
+            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary sm:min-h-8 sm:min-w-8"
           >
             {isFullscreen ? (
               <Minimize2 className="h-4 w-4" aria-hidden="true" />

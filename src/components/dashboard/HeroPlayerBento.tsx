@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useLShapePath } from '@/hooks/useLShapePath';
-import { formatDurationBadge } from '@/lib/validators';
 import { getClipShareSlug, isClipFavorited, isClipLiked, type ClipSummary } from '@/types/clip';
 import { getUserDisplayName } from '@/types/user';
 
@@ -135,21 +134,24 @@ function HeroClipActionBar({
   onCopyLink,
 }: Readonly<HeroClipActionBarProps>) {
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-1">
+    <div
+      data-testid="hero-clip-action-bar"
+      className="flex flex-nowrap items-center gap-2 pt-1 sm:flex-wrap"
+    >
       <button
         type="button"
         disabled={isLikePending}
         aria-pressed={liked}
         aria-label={liked ? 'Remover curtida' : 'Curtir clipe'}
         onClick={() => onToggleLike(clip)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-mono text-mono-meta transition-colors ${
+        className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 font-mono text-mono-meta transition-colors sm:min-h-9 sm:px-3.5 ${
           liked
             ? 'border-danger bg-danger-surface text-text-primary'
             : 'border-border-muted bg-bg-elevated text-text-primary hover:border-danger'
         }`}
       >
         <Heart
-          className={`h-4 w-4 ${liked ? 'fill-danger text-danger' : 'text-text-secondary'}`}
+          className={`h-4 w-4 shrink-0 ${liked ? 'fill-danger text-danger' : 'text-text-secondary'}`}
           aria-hidden="true"
         />
         <span>{clip.likes_count}</span>
@@ -161,45 +163,45 @@ function HeroClipActionBar({
         aria-pressed={favorited}
         aria-label={favorited ? 'Remover dos favoritos' : 'Favoritar clipe'}
         onClick={() => onToggleFavorite(clip)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-mono text-mono-meta transition-colors ${
+        className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 font-mono text-mono-meta transition-colors sm:min-h-9 sm:px-3.5 ${
           favorited
             ? 'border-warning bg-bg-deep text-warning'
             : 'border-border-muted bg-bg-elevated text-text-primary hover:border-warning'
         }`}
       >
         <Star
-          className={`h-4 w-4 ${favorited ? 'fill-warning text-warning' : 'text-text-secondary'}`}
+          className={`h-4 w-4 shrink-0 ${favorited ? 'fill-warning text-warning' : 'text-text-secondary'}`}
           aria-hidden="true"
         />
-        <span>{favorited ? 'Favorito' : 'Favoritar'}</span>
+        <span className="hidden sm:inline">{favorited ? 'Favorito' : 'Favoritar'}</span>
       </button>
 
       <button
         type="button"
         aria-label="Salvar em coleção"
         onClick={() => onOpenSaveCollection(clip)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-3.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:text-success"
+        className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:text-success sm:min-h-9 sm:px-3.5"
       >
-        <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
-        <span>Salvar</span>
+        <BookmarkPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline">Salvar</span>
       </button>
 
       <button
         type="button"
         aria-label="Copiar link do clipe"
         onClick={() => onCopyLink(clip)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-3.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:bg-success-surface"
+        className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-3 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:bg-success-surface sm:min-h-9 sm:px-3.5"
       >
-        <Copy className="h-4 w-4" aria-hidden="true" />
+        <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Copiar</span>
       </button>
 
       <Link
         href={`/c/${getClipShareSlug(clip)}`}
         aria-label="Abrir página dedicada do clipe"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-muted bg-bg-deep px-3.5 font-mono text-mono-meta text-text-secondary transition-colors hover:border-success hover:text-text-primary"
+        className="hidden min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-border-muted bg-bg-deep px-3.5 font-mono text-mono-meta text-text-secondary transition-colors hover:border-success hover:text-text-primary sm:inline-flex"
       >
-        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Abrir</span>
       </Link>
     </div>
@@ -259,8 +261,21 @@ function HeroActiveClipContent({
           isReady ? 'max-w-[calc(100%-340px)]' : 'w-full'
         }`}
       >
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="order-1 line-clamp-2 break-words font-display text-display-lg uppercase text-text-primary sm:order-2">
+            <Link
+              href={`/c/${getClipShareSlug(clip)}`}
+              data-testid="hero-clip-title-link"
+              className="transition-colors hover:text-success focus-visible:outline-none focus-visible:underline"
+            >
+              {clip.title}
+            </Link>
+          </h1>
+
+          <div
+            data-testid="hero-clip-meta-row"
+            className="order-2 flex flex-wrap items-center gap-2 sm:order-1"
+          >
             {showFeaturedBadge && (
               <span
                 data-testid="hero-highlight-badge"
@@ -283,20 +298,19 @@ function HeroActiveClipContent({
                 avatarUrl={clip.author.avatar_url}
                 size="xs"
               />
-              <span className="truncate">{getUserDisplayName(clip.author)}</span>
-              <span className="shrink-0 text-text-muted">@{clip.author.username}</span>
+              <span className="hidden truncate sm:inline">{getUserDisplayName(clip.author)}</span>
+              <span className="shrink-0 text-text-secondary sm:text-text-muted">
+                @{clip.author.username}
+              </span>
             </Link>
             {clip.author.discord_linked && (
-              <DiscordBadge discordUsername={clip.author.discord_username} compact />
+              <span data-testid="hero-discord-badge-wrapper" className="hidden sm:inline-flex">
+                <DiscordBadge discordUsername={clip.author.discord_username} compact />
+              </span>
             )}
           </div>
 
-          <h1 className="line-clamp-2 break-words font-display text-display-lg uppercase text-text-primary">
-            {clip.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-mono-badge text-text-secondary">
-            <span>{formatDurationBadge(clip.duration_seconds)}</span>
-            <span>•</span>
+          <div className="order-3 flex flex-wrap items-center gap-2 font-mono text-mono-badge text-text-secondary">
             <span className="inline-flex items-center gap-1">
               <Eye className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
               {clip.views_count} views
