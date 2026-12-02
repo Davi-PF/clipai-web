@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LayoutDashboard } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { DiscordIcon } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -11,8 +12,8 @@ export function LandingNavbar() {
   const { user, isAuthenticated, isLoading } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-muted bg-bg-deep/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-3.5 md:px-8">
+    <header className="sticky top-0 z-40 border-b border-border-muted bg-bg-deep">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8">
         {/* Marca CLIPAÍ + BETA */}
         <Link
           href="/"
@@ -26,30 +27,39 @@ export function LandingNavbar() {
           />
         </Link>
 
-        {/* Links âncora */}
+        {/* Navegação enxuta estilo Medal */}
         <nav aria-label="Navegação da landing page" className="hidden items-center gap-6 md:flex">
           <a
-            href="#recursos"
-            className="inline-flex h-10 items-center font-mono text-mono-meta leading-none text-text-secondary transition-colors hover:text-text-primary"
+            href="#clipes"
+            className="inline-flex h-10 items-center font-mono text-mono-meta/none text-text-secondary transition-colors hover:text-text-primary"
           >
-            Recursos
+            Clipes
           </a>
           <a
             href="#como-funciona"
-            className="inline-flex h-10 items-center font-mono text-mono-meta leading-none text-text-secondary transition-colors hover:text-text-primary"
+            className="inline-flex h-10 items-center font-mono text-mono-meta/none text-text-secondary transition-colors hover:text-text-primary"
           >
-            Como Funciona
+            Como funciona
           </a>
-          <a
-            href="#estudio"
-            className="inline-flex h-10 items-center font-mono text-mono-meta leading-none text-text-secondary transition-colors hover:text-text-primary"
-          >
-            Estúdio
-          </a>
+          {!isLoading && isAuthenticated ? (
+            <Link
+              href="/studio"
+              className="inline-flex h-10 items-center font-mono text-mono-meta/none text-text-secondary transition-colors hover:text-text-primary"
+            >
+              Estúdio
+            </Link>
+          ) : (
+            <a
+              href="#galeria"
+              className="inline-flex h-10 items-center font-mono text-mono-meta/none text-text-secondary transition-colors hover:text-text-primary"
+            >
+              Estúdio
+            </a>
+          )}
         </nav>
 
-        {/* Ações à direita (Visitante vs Autenticado) */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        {/* Ações à direita */}
+        <div className="flex shrink-0 items-center gap-2.5">
           {!isLoading && isAuthenticated && user ? (
             <>
               <Link
@@ -83,13 +93,19 @@ export function LandingNavbar() {
             <>
               <Link
                 href="/login"
-                className="inline-flex h-10 items-center justify-center rounded-control border border-border-muted bg-bg-surface px-3.5 font-mono text-mono-meta font-medium leading-none text-text-primary transition-colors hover:border-success"
+                className="inline-flex h-10 items-center justify-center rounded-control px-3 font-mono text-mono-meta/none font-medium text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success"
               >
-                ENTRAR
+                Entrar
               </Link>
-              <Link href="/register" className="inline-flex items-center">
-                <Button type="button" variant="primary" size="sm" className="h-10">
-                  CRIAR CONTA
+              <Link href="/login" className="inline-flex items-center">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  className="h-10"
+                  leftIcon={<DiscordIcon className="h-4 w-4" />}
+                >
+                  ENTRAR COM DISCORD
                 </Button>
               </Link>
             </>

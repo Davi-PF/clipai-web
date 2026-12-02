@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import { LandingPageContent } from '@/components/landing/LandingPageContent';
 
 export const metadata: Metadata = {
-  title: 'CLIPAÍ — Suas Melhores Jogadas. Salvas em Segundos.',
+  title: 'CLIPAÍ — Onde as melhores jogadas ficam guardadas.',
   description:
-    'Plataforma brasileira de armazenamento, compartilhamento e análise de retenção para clipes de jogos. Envie até 100 MB direto para a nuvem, compartilhe links curtos no Discord e acompanhe o Estúdio do Criador.',
+    'Suba suas jogadas, gere links limpos pro Discord e organize tudo por jogo, tags e coleções com a sua galera.',
   openGraph: {
-    title: 'CLIPAÍ — Suas Melhores Jogadas. Salvas em Segundos.',
+    title: 'CLIPAÍ — Onde as melhores jogadas ficam guardadas.',
     description:
-      'Upload direto até 100 MB, links limpos para o Discord, coleções organizadas e Estúdio com curva de retenção real.',
+      'Suba suas jogadas, compartilhe links diretos no Discord e organize coleções com a sua galera.',
     type: 'website',
     locale: 'pt_BR',
     siteName: 'CLIPAÍ',
