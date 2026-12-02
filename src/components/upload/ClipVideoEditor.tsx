@@ -20,6 +20,7 @@ export interface ClipVideoEditorProps {
   editSettings: ClipEditSettings;
   editEstimate: ClipEditEstimate;
   disabled?: boolean;
+  showExportControls?: boolean;
   onChangeFileClick: () => void;
   onUpdateEditSettings: (
     updater: Partial<ClipEditSettings> | ((prev: ClipEditSettings) => ClipEditSettings),
@@ -34,6 +35,7 @@ export function ClipVideoEditor({
   editSettings,
   editEstimate,
   disabled = false,
+  showExportControls = true,
   onChangeFileClick,
   onUpdateEditSettings,
   onCaptureThumbnail,
@@ -351,7 +353,7 @@ export function ClipVideoEditor({
             disabled={disabled || isCapturingThumb}
             data-testid="capture-thumbnail-frame-btn"
             onClick={() => void handleCaptureCurrentFrame()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-badge font-medium text-text-primary transition-colors hover:border-success hover:text-success disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-3 font-mono text-mono-badge font-medium text-text-primary transition-colors hover:border-success hover:text-success disabled:cursor-not-allowed disabled:opacity-55"
           >
             <Camera className="h-3.5 w-3.5 text-success" aria-hidden="true" />
             <span>{isCapturingThumb ? 'Capturando...' : 'Usar frame como capa'}</span>
@@ -383,13 +385,15 @@ export function ClipVideoEditor({
         onDragEnd={handleTimelineDragEnd}
       />
 
-      {/* Seletor segmentado compacto (1 linha) + tamanho estimado */}
-      <ClipExportControls
-        preset={editSettings.preset}
-        estimate={editEstimate}
-        disabled={disabled}
-        onChangePreset={(preset) => onUpdateEditSettings({ preset })}
-      />
+      {/* Seletor segmentado compacto (exibido no modo standalone) */}
+      {showExportControls && (
+        <ClipExportControls
+          preset={editSettings.preset}
+          estimate={editEstimate}
+          disabled={disabled}
+          onChangePreset={(preset) => onUpdateEditSettings({ preset })}
+        />
+      )}
     </div>
   );
 }

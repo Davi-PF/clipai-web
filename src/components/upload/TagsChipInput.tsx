@@ -66,14 +66,14 @@ export function TagsChipInput({ tags, onChange, disabled = false }: Readonly<Tag
       </div>
 
       <div className="flex items-center gap-2">
-        <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-border-muted bg-bg-elevated px-3 focus-within:border-success">
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-control border border-border-muted bg-bg-elevated px-3 focus-within:border-success">
           <Hash className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           <input
             id="clip-tags-input"
             type="text"
             value={draftTag}
             disabled={disabled}
-            placeholder="Ex: clutch, awp, ace (Enter para adicionar)"
+            placeholder="Ex: clutch, awp, ace"
             onChange={(event) => {
               setDraftTag(event.target.value);
               if (tagHintError) {
@@ -89,7 +89,7 @@ export function TagsChipInput({ tags, onChange, disabled = false }: Readonly<Tag
           disabled={disabled || !draftTag.trim()}
           onClick={() => addTag(draftTag)}
           aria-label="Adicionar tag"
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-3 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:bg-bg-surface disabled:cursor-not-allowed disabled:opacity-50 sm:px-3.5"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-3 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:bg-bg-surface disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Adicionar</span>

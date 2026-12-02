@@ -14,13 +14,13 @@ export const PRIVACY_OPTIONS: readonly PrivacyOptionMeta[] = [
   {
     value: 'public',
     label: 'Público',
-    description: 'Visível nas buscas, feed da comunidade e por link direto.',
+    description: 'Visível nas buscas, no feed da comunidade e por link direto.',
     Icon: Globe,
   },
   {
     value: 'friends',
     label: 'Só Amigos',
-    description: 'Restrito a você no MVP; preparado para amigos na v1.1.',
+    description: 'Visível apenas para quem está na sua lista de amigos.',
     Icon: Users,
   },
   {
@@ -42,13 +42,16 @@ export function PrivacySelector({
   onChange,
   disabled = false,
 }: Readonly<PrivacySelectorProps>) {
+  const selectedOption =
+    PRIVACY_OPTIONS.find((option) => option.value === value) ?? PRIVACY_OPTIONS[0]!;
+
   return (
-    <fieldset className="space-y-2" disabled={disabled}>
+    <fieldset className="space-y-1.5" disabled={disabled}>
       <legend className="font-mono text-mono-meta font-medium text-text-secondary">
         Privacidade
       </legend>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2">
         {PRIVACY_OPTIONS.map((option) => {
           const isSelected = value === option.value;
           const Icon = option.Icon;
@@ -58,28 +61,28 @@ export function PrivacySelector({
               key={option.value}
               type="button"
               aria-pressed={isSelected}
+              data-testid={`privacy-option-${option.value}`}
               onClick={() => onChange(option.value)}
               disabled={disabled}
-              className={`flex flex-col items-start gap-1.5 rounded-card border p-3 text-left transition-colors ${
+              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control border px-2 font-mono text-mono-badge font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-60 ${
                 isSelected
-                  ? 'border-success bg-bg-deep text-text-primary'
-                  : 'border-border-muted bg-bg-elevated text-text-secondary hover:border-text-secondary hover:text-text-primary'
-              } disabled:cursor-not-allowed disabled:opacity-60`}
+                  ? 'border-success bg-bg-elevated text-text-primary'
+                  : 'border-border-muted bg-bg-deep text-text-secondary hover:border-text-secondary hover:text-text-primary'
+              }`}
             >
-              <span className="inline-flex items-center gap-1.5 font-mono text-mono-body font-semibold text-text-primary">
-                <Icon
-                  className={`h-4 w-4 ${isSelected ? 'text-success' : 'text-text-muted'}`}
-                  aria-hidden="true"
-                />
-                {option.label}
-              </span>
-              <span className="font-mono text-mono-badge text-text-secondary">
-                {option.description}
-              </span>
+              <Icon
+                className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-success' : 'text-text-muted'}`}
+                aria-hidden="true"
+              />
+              <span className="truncate">{option.label}</span>
             </button>
           );
         })}
       </div>
+
+      <p data-testid="privacy-selected-hint" className="font-mono text-mono-badge text-text-muted">
+        {selectedOption.description}
+      </p>
     </fieldset>
   );
 }
