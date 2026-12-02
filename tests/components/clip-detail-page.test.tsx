@@ -156,7 +156,7 @@ describe('ClipDetailView (/c/[slug]) & ClipPlayer', () => {
     expect(videoEl.pause).toHaveBeenCalled();
     fireEvent.ended(videoEl);
 
-    await user.click(screen.getByRole('button', { name: 'Silenciar' }));
+    await user.click(screen.getByRole('button', { name: 'Silenciar vídeo' }));
     expect(screen.getByRole('button', { name: 'Ativar som' })).toBeInTheDocument();
 
     // Fullscreen toggle

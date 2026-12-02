@@ -615,4 +615,77 @@ describe('BentoDashboardWorkspace — Sprint 3 Signature Components', () => {
     expect(bellBtn).toHaveClass('w-9');
     expect(profileBtn).toHaveClass('w-9', 'sm:w-auto');
   });
+
+  it('prioritizes clickable clip title on mobile, keeps single-row compact actions with aria-labels, and optimizes player touch targets', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(clipsService, 'listClips').mockResolvedValueOnce({
+      items: [
+        {
+          ...CLIPS[0]!,
+          author: {
+            ...CLIPS[0]!.author,
+            discord_linked: true,
+            discord_username: 'fallen_disc',
+          },
+        },
+        CLIPS[1]!,
+      ],
+      page: 1,
+      page_size: 4,
+      total: 2,
+      total_pages: 1,
+    });
+
+    renderDashboard();
+
+    const titleLink = await screen.findByTestId('hero-clip-title-link');
+    expect(titleLink).toHaveAttribute('href', '/c/slug-clutch-1');
+    expect(titleLink).toHaveTextContent('Clutch 1v4 de AWP na Mirage');
+
+    // Mobile hierarchy: title first (order-1 sm:order-2), compact meta row second (order-2 sm:order-1), no duration badge in metadata, Discord badge hidden on mobile
+    const titleHeading = titleLink.closest('h1');
+    expect(titleHeading).toHaveClass('order-1', 'sm:order-2');
+    const metaRow = screen.getByTestId('hero-clip-meta-row');
+    expect(metaRow).toHaveClass('order-2', 'sm:order-1');
+    expect(metaRow).not.toHaveTextContent('00:34');
+    expect(screen.queryByTestId('hero-mobile-duration')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hero-discord-badge-wrapper')).toHaveClass(
+      'hidden',
+      'sm:inline-flex',
+    );
+
+    // Single-row mobile action bar with min-h-10 / min-w-10 touch targets and compact icon-only labels for Favoritar/Salvar
+    const actionBar = screen.getByTestId('hero-clip-action-bar');
+    expect(actionBar).toHaveClass('flex-nowrap', 'sm:flex-wrap');
+
+    const likeBtn = screen.getByRole('button', { name: 'Curtir clipe' });
+    const favoriteBtn = screen.getByRole('button', { name: 'Favoritar clipe' });
+    const saveBtn = screen.getByRole('button', { name: 'Salvar em coleção' });
+    const copyBtn = screen.getByRole('button', { name: 'Copiar link do clipe' });
+    const openLink = screen.getByRole('link', { name: 'Abrir página dedicada do clipe' });
+
+    for (const btn of [likeBtn, favoriteBtn, saveBtn, copyBtn]) {
+      expect(btn).toHaveClass('min-h-10', 'min-w-10');
+    }
+    expect(favoriteBtn.querySelector('span')).toHaveClass('hidden', 'sm:inline');
+    expect(saveBtn.querySelector('span')).toHaveClass('hidden', 'sm:inline');
+    expect(openLink).toHaveClass('hidden', 'sm:inline-flex');
+
+    // Video player touch targets: play, mute/unmute, and fullscreen visible on mobile; only slider hidden on < sm
+    const playBtn = screen.getByRole('button', { name: 'Reproduzir' });
+    const muteBtn = screen.getByRole('button', { name: 'Silenciar vídeo' });
+    const fullscreenBtn = screen.getByRole('button', { name: 'Tela cheia' });
+    expect(playBtn).toHaveClass('min-h-10', 'min-w-10');
+    expect(muteBtn).toHaveClass('min-h-9', 'min-w-9');
+    expect(muteBtn).not.toHaveClass('hidden');
+    expect(fullscreenBtn).toHaveClass('min-h-10', 'min-w-10');
+    expect(screen.getByTestId('player-volume-controls')).toHaveClass('flex');
+    expect(screen.getByTestId('player-volume-controls')).not.toHaveClass('hidden');
+    expect(screen.getByTestId('player-volume-slider')).toHaveClass('hidden', 'sm:flex');
+
+    await user.click(muteBtn);
+    expect(screen.getByRole('button', { name: 'Ativar som' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ativar som' }));
+    expect(screen.getByRole('button', { name: 'Silenciar vídeo' })).toBeInTheDocument();
+  });
 });
