@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, Check, Lock, Mail, UserPlus } from 'lucide-react';
 import { AuthCardShell } from '@/components/auth/AuthCardShell';
 import { AuthInput } from '@/components/auth/AuthInput';
@@ -12,6 +12,11 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiClientError } from '@/lib/api-client';
+import {
+  consumePostLoginRedirect,
+  getRedirectFromSearch,
+  savePendingAuthRedirect,
+} from '@/lib/auth-redirect';
 import { acceptPendingInviteIfPresent, capturePendingInviteCode } from '@/lib/pending-invite';
 import { validateEmail, validateLoginPassword } from '@/lib/validators';
 import { resolveChallengeToken } from '@/types/auth';
@@ -22,19 +27,9 @@ interface LoginFieldErrors {
   form?: string;
 }
 
-function getSafeRedirectTarget(): string {
-  if (typeof window === 'undefined') {
-    return '/dashboard';
-  }
-  const param = new URLSearchParams(window.location.search).get('redirect');
-  if (param && param.startsWith('/') && !param.startsWith('//')) {
-    return param;
-  }
-  return '/dashboard';
-}
-
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
   const { success, error: showErrorToast } = useToast();
 
@@ -50,7 +45,11 @@ export function LoginForm() {
 
   useEffect(() => {
     setPendingInviteCode(capturePendingInviteCode());
-  }, []);
+    const redirectTarget = getRedirectFromSearch(searchParams);
+    if (redirectTarget) {
+      savePendingAuthRedirect(redirectTarget);
+    }
+  }, [searchParams]);
 
   const finalizePostLogin = async () => {
     const accepted = await acceptPendingInviteIfPresent();
@@ -60,7 +59,7 @@ export function LoginForm() {
           `Convite aceito! Você e @${accepted.inviter.username} agora são amigos.`,
       );
     }
-    router.replace(getSafeRedirectTarget());
+    router.replace(consumePostLoginRedirect(searchParams, '/dashboard'));
   };
 
   const validateFields = (): boolean => {

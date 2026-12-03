@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { DiscordIcon } from '@/components/ui/DiscordBadge';
 import { useToast } from '@/contexts/toast-context';
 import { ApiClientError } from '@/lib/api-client';
+import { getRedirectFromSearch, savePendingAuthRedirect } from '@/lib/auth-redirect';
 import { authService } from '@/services/auth-service';
 import type { DiscordAuthMode } from '@/types/auth';
 
@@ -31,6 +32,12 @@ export function DiscordOAuthButton({
   const handleDiscordClick = async () => {
     setIsRedirecting(true);
     try {
+      if (mode === 'login') {
+        const redirectTarget = getRedirectFromSearch();
+        if (redirectTarget) {
+          savePendingAuthRedirect(redirectTarget);
+        }
+      }
       const response = await authService.getDiscordAuthUrl(mode);
       const targetUrl = response.url || response.authorization_url;
       if (typeof window !== 'undefined' && targetUrl) {
