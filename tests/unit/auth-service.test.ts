@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/api-client';
+import {
+  buildDesktopCallbackUrl,
+  clearPendingAuthRedirect,
+  consumePostLoginRedirect,
+  getRedirectFromSearch,
+  isValidDesktopState,
+  sanitizeInternalRedirect,
+  savePendingAuthRedirect,
+} from '@/lib/auth-redirect';
 import { authService } from '@/services/auth-service';
 
 describe('auth-service', () => {
@@ -334,5 +343,65 @@ describe('auth-service', () => {
       remember_me: false,
     });
     expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it('calls POST /api/v1/auth/desktop/code with Bearer token', async () => {
+    setAccessToken('active_desktop_jwt');
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: 'desktop_code_abc123',
+          expires_in: 60,
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const response = await authService.createDesktopAuthCode();
+    expect(response).toEqual({
+      code: 'desktop_code_abc123',
+      expires_in: 60,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain('/api/v1/auth/desktop/code');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Headers).get('Authorization')).toBe('Bearer active_desktop_jwt');
+  });
+
+  it('validates desktop state, blocks open redirects and builds deep link URL', () => {
+    clearPendingAuthRedirect();
+
+    expect(isValidDesktopState(null)).toBe(false);
+    expect(isValidDesktopState('short')).toBe(false);
+    expect(isValidDesktopState('valid_state_1234')).toBe(true);
+    expect(isValidDesktopState('has space inside')).toBe(false);
+
+    expect(sanitizeInternalRedirect('https://evil.com/phish')).toBeNull();
+    expect(sanitizeInternalRedirect('//evil.com')).toBeNull();
+    expect(sanitizeInternalRedirect('/\\evil.com')).toBeNull();
+    expect(sanitizeInternalRedirect('javascript:alert(1)')).toBeNull();
+    expect(sanitizeInternalRedirect('/login?redirect=/dashboard')).toBeNull();
+    expect(sanitizeInternalRedirect('/auth/desktop?state=state_123456')).toBe(
+      '/auth/desktop?state=state_123456',
+    );
+
+    expect(getRedirectFromSearch('?next=%2Fauth%2Fdesktop%3Fstate%3Dstate_123456')).toBe(
+      '/auth/desktop?state=state_123456',
+    );
+    expect(getRedirectFromSearch('?redirect=https%3A%2F%2Fevil.com')).toBeNull();
+
+    expect(savePendingAuthRedirect('https://evil.com')).toBeNull();
+    expect(savePendingAuthRedirect('/auth/desktop?state=state_123456')).toBe(
+      '/auth/desktop?state=state_123456',
+    );
+    expect(consumePostLoginRedirect(undefined, '/dashboard')).toBe(
+      '/auth/desktop?state=state_123456',
+    );
+    expect(consumePostLoginRedirect(undefined, '/dashboard')).toBe('/dashboard');
+
+    expect(buildDesktopCallbackUrl('code+1/2', 'state_999')).toBe(
+      'clipai://auth/callback?code=code%2B1%2F2&state=state_999',
+    );
   });
 });

@@ -11,6 +11,7 @@ import { DiscordIcon } from '@/components/ui/DiscordBadge';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiClientError } from '@/lib/api-client';
+import { consumePostLoginRedirect } from '@/lib/auth-redirect';
 import { acceptPendingInviteIfPresent } from '@/lib/pending-invite';
 import { resolveChallengeToken } from '@/types/auth';
 
@@ -90,7 +91,7 @@ export function DiscordCallbackContent() {
               `Convite aceito! Você e @${acceptedInvite.inviter.username} agora são amigos.`,
           );
         }
-        router.replace('/dashboard');
+        router.replace(consumePostLoginRedirect(undefined, '/dashboard'));
       } catch (err: unknown) {
         const message =
           err instanceof ApiClientError
@@ -129,7 +130,7 @@ export function DiscordCallbackContent() {
                     `Convite aceito! Você e @${acceptedInvite.inviter.username} agora são amigos.`,
                 );
               }
-              router.replace('/dashboard');
+              router.replace(consumePostLoginRedirect(undefined, '/dashboard'));
             });
           }}
           onCancel={() => router.replace('/login')}

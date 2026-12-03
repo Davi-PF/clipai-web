@@ -36,6 +36,7 @@ export type ApiErrorCode =
   | 'BAD_REQUEST'
   | 'UPLOAD_VERIFICATION_FAILED'
   | 'INVALID_2FA_CODE'
+  | 'INVALID_DESKTOP_CODE'
   | 'DISCORD_OAUTH_FAILED'
   | 'PASSWORD_REQUIRED_BEFORE_UNLINK'
   | 'INVALID_CREDENTIALS'
@@ -265,6 +266,38 @@ export interface DiscordCallbackResponse extends AuthLoginResponse {
 
 export interface ApiMessageResponse {
   message: string;
+}
+
+export interface DesktopAuthCodeResponse {
+  code: string;
+  expires_in: number;
+}
+
+export interface DesktopAuthExchangeRequest {
+  code: string;
+}
+
+export interface DesktopAuthExchangeResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: 'bearer';
+  expires_in: number;
+  user: User;
+}
+
+export interface DesktopRefreshRequest {
+  refresh_token: string;
+}
+
+export interface DesktopRefreshResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: 'bearer';
+  expires_in: number;
+}
+
+export interface DesktopLogoutRequest {
+  refresh_token: string;
 }
 
 // ============================================================================

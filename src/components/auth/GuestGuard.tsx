@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { consumePostLoginRedirect } from '@/lib/auth-redirect';
 
 export function GuestGuard({ children }: Readonly<{ children: ReactNode }>) {
   const router = useRouter();
@@ -11,7 +12,7 @@ export function GuestGuard({ children }: Readonly<{ children: ReactNode }>) {
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      router.replace('/dashboard');
+      router.replace(consumePostLoginRedirect(undefined, '/dashboard'));
     }
   }, [isAuthenticated, isLoading, router]);
 
