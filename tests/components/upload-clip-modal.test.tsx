@@ -131,8 +131,20 @@ describe('UploadClipModal', () => {
       </ToastProvider>,
     );
 
+    // Verify two-column studio layout & responsive modal container
+    const modalContainer = screen.getByTestId('upload-modal-container');
+    expect(modalContainer).toHaveClass(
+      'max-w-5xl',
+      'max-h-[92dvh]',
+      'rounded-t-bento',
+      'sm:rounded-bento',
+    );
+    expect(screen.getByTestId('upload-studio-grid')).toHaveClass('grid-cols-1', 'lg:grid-cols-12');
+    expect(screen.getByTestId('upload-preview-column')).toHaveClass('lg:col-span-7');
+    expect(screen.getByTestId('upload-metadata-column')).toHaveClass('lg:col-span-5');
+
     // Submits empty form to verify PT-BR validation
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
     expect(
       screen.getByText('Selecione um vídeo MP4 ou WebM válido para continuar.'),
     ).toBeInTheDocument();
@@ -150,8 +162,35 @@ describe('UploadClipModal', () => {
     });
     expect(screen.getByText('1080p')).toBeInTheDocument();
     expect(screen.getByText('46.0 MB')).toBeInTheDocument();
+    expect(screen.getByTestId('footer-file-summary')).toHaveTextContent('clutch_mirage.mp4');
 
-    // Update title, select game, add tags, select privacy
+    // Capture frame button uses min-h-10 and updates thumbnail preview
+    vi.spyOn(videoUtils, 'captureThumbnailFromVideoElement').mockResolvedValueOnce({
+      blob: new Blob(['captured-frame'], { type: 'image/webp' }),
+      mimeType: 'image/webp',
+      sizeBytes: 96_000,
+      previewUrl: 'blob:captured-studio-frame',
+    });
+    const captureBtn = screen.getByTestId('capture-thumbnail-frame-btn');
+    expect(captureBtn).toHaveClass('min-h-10');
+    await user.click(captureBtn);
+    await waitFor(() => {
+      expect(screen.getByAltText('Pré-visualização da capa gerada do clipe')).toHaveAttribute(
+        'src',
+        'blob:captured-studio-frame',
+      );
+    });
+
+    // Quality pills (Original, 720p REC., 480p) with min-h-10 and active highlight
+    const preset720 = screen.getByTestId('export-preset-720p');
+    const preset480 = screen.getByTestId('export-preset-480p');
+    expect(preset720).toHaveAttribute('aria-pressed', 'true');
+    expect(preset720).toHaveClass('min-h-10', 'border-success', 'bg-bg-elevated');
+    await user.click(preset480);
+    expect(preset480).toHaveAttribute('aria-pressed', 'true');
+    expect(preset480).toHaveClass('min-h-10', 'border-success', 'bg-bg-elevated');
+
+    // Update title, select game, add tags, select compact privacy pill
     const titleInput = screen.getByLabelText('Título do clipe');
     await user.clear(titleInput);
     await user.type(titleInput, 'Clutch 1v4 de AWP na Mirage');
@@ -170,8 +209,15 @@ describe('UploadClipModal', () => {
 
     await user.type(screen.getByLabelText('Descrição (opcional)'), 'Round decisivo na Mirage.');
 
-    await user.click(screen.getByRole('button', { name: /Só Amigos/i }));
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    const friendsPrivacyBtn = screen.getByTestId('privacy-option-friends');
+    expect(friendsPrivacyBtn).toHaveClass('min-h-10');
+    await user.click(friendsPrivacyBtn);
+    expect(friendsPrivacyBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('privacy-selected-hint')).toHaveTextContent(
+      'Visível apenas para quem está na sua lista de amigos.',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
       expect(screen.getByText('Seu clipe está no ar!')).toBeInTheDocument();
@@ -222,7 +268,7 @@ describe('UploadClipModal', () => {
     });
 
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
       expect(screen.getByText('Erro de rede ou CORS no R2.')).toBeInTheDocument();
@@ -347,7 +393,7 @@ describe('UploadClipModal', () => {
 
     // 3. Start FFmpeg rendering
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('render-progress-panel')).toBeInTheDocument();
@@ -372,7 +418,7 @@ describe('UploadClipModal', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     // Click close (X) and choose "Sim, cancelar" -> aborts FFmpeg and closes the modal
-    await user.click(screen.getByRole('button', { name: 'Fechar modal de upload' }));
+    await user.click(screen.getByRole('button', { name: 'Fechar modal de envio' }));
     expect(screen.getByTestId('cancel-upload-confirm-dialog')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Sim, cancelar' }));
@@ -429,7 +475,7 @@ describe('UploadClipModal', () => {
     });
 
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('render-progress-panel')).toHaveTextContent('53%');
@@ -443,13 +489,25 @@ describe('UploadClipModal', () => {
     expect(confirmOverlay.parentElement).toBe(document.body);
     expect(confirmOverlay).toHaveTextContent(/continua em andamento enquanto você decide/i);
 
-    // Real progress continues updating transparently while user decides
+    // Real progress continues updating transparently while user decides (segmented HUD bar, no duplicate %)
     act(() => {
       emitFfmpegProgress?.(85);
     });
-    expect(screen.getByTestId('render-progress-panel')).toHaveTextContent(
-      'Renderizando clipe no navegador (85%)',
-    );
+    const renderPanel = screen.getByTestId('render-progress-panel');
+    expect(renderPanel).toHaveTextContent('Renderizando clipe no navegador');
+    expect(renderPanel).toHaveTextContent('85%');
+    expect(renderPanel).not.toHaveTextContent('(85%)');
+    expect(renderPanel).not.toHaveTextContent(/Etapa 1 de 2/i);
+
+    const progressBar = screen.getByRole('progressbar', {
+      name: 'Renderizando clipe no navegador',
+    });
+    expect(progressBar).toHaveAttribute('aria-valuenow', '85');
+    expect(progressBar).toHaveAttribute('aria-valuemin', '0');
+    expect(progressBar).toHaveAttribute('aria-valuemax', '100');
+    const segments = screen.getAllByTestId('progress-segment');
+    expect(segments).toHaveLength(28);
+    expect(segments.filter((seg) => seg.getAttribute('data-filled') === 'true')).toHaveLength(24);
 
     // If pipeline completes while confirmation dialog is open, dialog closes cleanly on success
     await act(async () => {
@@ -512,7 +570,7 @@ describe('UploadClipModal', () => {
     });
 
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('render-progress-panel')).toHaveTextContent('42%');
@@ -582,13 +640,18 @@ describe('UploadClipModal', () => {
     });
 
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
-      expect(screen.getByTestId('upload-progress-panel')).toHaveTextContent(
-        'Enviando vídeo para o R2 (40%)',
-      );
+      expect(screen.getByTestId('upload-progress-panel')).toHaveTextContent('Enviando clipe');
     });
+    const uploadPanel = screen.getByTestId('upload-progress-panel');
+    expect(uploadPanel).toHaveTextContent('34%');
+    expect(uploadPanel).not.toHaveTextContent(/Etapa 2 de 2/i);
+    expect(screen.getByRole('progressbar', { name: 'Enviando clipe' })).toHaveAttribute(
+      'aria-valuenow',
+      '34',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Cancelar envio' }));
     const confirmDialog = screen.getByTestId('cancel-upload-confirm-dialog');
@@ -639,7 +702,7 @@ describe('UploadClipModal', () => {
     });
 
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
-    await user.click(screen.getByRole('button', { name: 'PUBLICAR CLIPE' }));
+    await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
       expect(screen.getByText('Erro de rede ou CORS no R2.')).toBeInTheDocument();

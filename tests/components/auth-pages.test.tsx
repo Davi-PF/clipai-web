@@ -348,7 +348,7 @@ describe('Auth Pages & Route Guards', () => {
 
     await user.click(screen.getByRole('button', { name: 'ENVIAR' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Fechar modal de upload' }));
+    await user.click(screen.getByRole('button', { name: 'Fechar modal de envio' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Sair' }));
