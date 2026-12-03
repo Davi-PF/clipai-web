@@ -1,18 +1,13 @@
 'use client';
 
-import { HardDrive } from 'lucide-react';
 import { UploadProgressBar } from '@/components/upload/UploadProgressBar';
-import { Button } from '@/components/ui/Button';
-import { formatFileSizeMb } from '@/lib/validators';
-import type { ClipEditEstimate } from '@/types/clip';
 
 export interface UploadModalFooterProps {
   formId: string;
-  fileName: string | null;
-  editEstimate: ClipEditEstimate | null;
   isRendering: boolean;
   isUploading: boolean;
   isInspecting: boolean;
+  exceedsMaxSize: boolean;
   stageLabel: string;
   progressPercent: number;
   onCancel: () => void;
@@ -30,11 +25,10 @@ function getCancelButtonLabel(isRendering: boolean, isUploading: boolean): strin
 
 export function UploadModalFooter({
   formId,
-  fileName,
-  editEstimate,
   isRendering,
   isUploading,
   isInspecting,
+  exceedsMaxSize,
   stageLabel,
   progressPercent,
   onCancel,
@@ -44,75 +38,41 @@ export function UploadModalFooter({
       <footer
         aria-live="polite"
         data-testid={isRendering ? 'render-progress-panel' : 'upload-progress-panel'}
-        className="flex shrink-0 flex-col gap-3 border-t border-border-muted bg-bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+        className="flex shrink-0 flex-col gap-3 bg-bg-surface px-4 pb-4 pt-3"
       >
         <UploadProgressBar statusLabel={stageLabel} progress={progressPercent} />
 
-        <Button
+        <button
           type="button"
-          variant="secondary"
-          size="sm"
           onClick={onCancel}
-          className="w-full shrink-0 sm:w-auto"
+          className="inline-flex h-10 w-full items-center justify-center rounded-control bg-[#334B60]/65 px-4 font-mono text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success"
         >
           {getCancelButtonLabel(isRendering, isUploading)}
-        </Button>
+        </button>
       </footer>
     );
   }
 
-  const exceedsMaxSize = Boolean(editEstimate?.exceedsMaxSize);
-
   return (
     <footer
       data-testid="upload-modal-footer"
-      className="flex shrink-0 flex-col-reverse gap-3 border-t border-border-muted bg-bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+      className="flex shrink-0 flex-col gap-2 bg-bg-surface px-4 pb-4 pt-3"
     >
-      <div
-        data-testid="footer-file-summary"
-        className="hidden min-w-0 items-center gap-2 font-mono text-mono-badge text-text-secondary sm:flex"
+      <button
+        type="button"
+        onClick={onCancel}
+        className="inline-flex h-10 w-full items-center justify-center rounded-control bg-[#334B60]/65 px-4 font-mono text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success"
       >
-        {fileName && editEstimate ? (
-          <>
-            <HardDrive
-              className={`h-4 w-4 shrink-0 ${exceedsMaxSize ? 'text-danger-text' : 'text-success'}`}
-              aria-hidden="true"
-            />
-            <span className="max-w-[200px] truncate text-text-primary">{fileName}</span>
-            <span className="text-text-muted">•</span>
-            <span
-              className={
-                exceedsMaxSize
-                  ? 'font-semibold text-danger-text'
-                  : 'font-semibold text-text-primary'
-              }
-            >
-              ~{formatFileSizeMb(editEstimate.estimatedBytes)}
-            </span>
-            {editEstimate.savingsPercent > 0 && !exceedsMaxSize && (
-              <span className="rounded-control bg-success-surface px-1.5 py-0.5 font-semibold text-success">
-                -{editEstimate.savingsPercent}%
-              </span>
-            )}
-          </>
-        ) : (
-          <span className="text-text-muted">Nenhum vídeo selecionado</span>
-        )}
-      </div>
-
-      <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center">
-        <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button
-          type="submit"
-          form={formId}
-          variant="primary"
-          disabled={isInspecting || exceedsMaxSize}
-        >
-          ENVIAR CLIPE
-        </Button>
-      </div>
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        form={formId}
+        disabled={isInspecting || exceedsMaxSize}
+        className="inline-flex h-11 w-full items-center justify-center rounded-control bg-success px-4 font-display text-base uppercase tracking-[0.06em] text-bg-deep transition-colors hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        ENVIAR CLIPE
+      </button>
     </footer>
   );
 }
