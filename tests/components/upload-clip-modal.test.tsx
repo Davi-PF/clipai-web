@@ -131,17 +131,31 @@ describe('UploadClipModal', () => {
       </ToastProvider>,
     );
 
-    // Verify two-column studio layout & responsive modal container
+    // Verify Discord-style studio layout & responsive modal container
     const modalContainer = screen.getByTestId('upload-modal-container');
     expect(modalContainer).toHaveClass(
-      'max-w-5xl',
+      'max-w-6xl',
       'max-h-[92dvh]',
+      'flex-col',
+      'lg:flex-row',
       'rounded-t-bento',
       'sm:rounded-bento',
     );
-    expect(screen.getByTestId('upload-studio-grid')).toHaveClass('grid-cols-1', 'lg:grid-cols-12');
-    expect(screen.getByTestId('upload-preview-column')).toHaveClass('lg:col-span-7');
-    expect(screen.getByTestId('upload-metadata-column')).toHaveClass('lg:col-span-5');
+    expect(screen.getByTestId('upload-mobile-header')).toHaveClass('flex', 'lg:hidden');
+    expect(screen.getByTestId('upload-studio-stage')).toHaveClass('bg-bg-deep', 'lg:w-[68%]');
+    expect(screen.getByTestId('upload-inspector-sidebar')).toHaveClass(
+      'bg-bg-surface',
+      'lg:w-[32%]',
+    );
+    expect(screen.getByText('INFORMAÇÕES DO CLIPE')).toBeInTheDocument();
+    expect(screen.getByTestId('upload-inspector-header')).not.toHaveClass('border-b');
+    expect(screen.getByTestId('upload-modal-footer')).not.toHaveClass('border-t');
+    expect(screen.getByTestId('inspector-settings-group')).toBeInTheDocument();
+    expect(screen.getByTestId('expand-description-btn')).toHaveTextContent('Adicionar descrição');
+    expect(screen.getByTestId('expand-tags-btn')).toHaveTextContent('Adicionar tags');
+    expect(screen.getByTestId('expand-tags-btn')).toHaveTextContent('0/10');
+    expect(screen.queryByLabelText('Descrição (opcional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Tags (opcional)')).not.toBeInTheDocument();
 
     // Submits empty form to verify PT-BR validation
     await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
@@ -162,9 +176,9 @@ describe('UploadClipModal', () => {
     });
     expect(screen.getByText('1080p')).toBeInTheDocument();
     expect(screen.getByText('46.0 MB')).toBeInTheDocument();
-    expect(screen.getByTestId('footer-file-summary')).toHaveTextContent('clutch_mirage.mp4');
+    expect(screen.getByTestId('inspector-cover-card')).toHaveTextContent('clutch_mirage.mp4');
 
-    // Capture frame button uses min-h-10 and updates thumbnail preview
+    // Capture frame button uses min-h-9 and updates thumbnail preview in inspector cover card
     vi.spyOn(videoUtils, 'captureThumbnailFromVideoElement').mockResolvedValueOnce({
       blob: new Blob(['captured-frame'], { type: 'image/webp' }),
       mimeType: 'image/webp',
@@ -172,7 +186,7 @@ describe('UploadClipModal', () => {
       previewUrl: 'blob:captured-studio-frame',
     });
     const captureBtn = screen.getByTestId('capture-thumbnail-frame-btn');
-    expect(captureBtn).toHaveClass('min-h-10');
+    expect(captureBtn).toHaveClass('min-h-9');
     await user.click(captureBtn);
     await waitFor(() => {
       expect(screen.getByAltText('Pré-visualização da capa gerada do clipe')).toHaveAttribute(
@@ -181,21 +195,46 @@ describe('UploadClipModal', () => {
       );
     });
 
-    // Quality pills (Original, 720p REC., 480p) with min-h-10 and active highlight
+    // Quality segmented track (Original, 720p REC., 480p) and Audio switch synced with stage mute button
     const preset720 = screen.getByTestId('export-preset-720p');
     const preset480 = screen.getByTestId('export-preset-480p');
     expect(preset720).toHaveAttribute('aria-pressed', 'true');
-    expect(preset720).toHaveClass('min-h-10', 'border-success', 'bg-bg-elevated');
+    expect(preset720).toHaveClass('min-h-10', 'bg-bg-elevated', 'text-text-primary', 'shadow-sm');
+    expect(preset720).not.toHaveClass('border-success');
     await user.click(preset480);
     expect(preset480).toHaveAttribute('aria-pressed', 'true');
-    expect(preset480).toHaveClass('min-h-10', 'border-success', 'bg-bg-elevated');
+    expect(preset480).toHaveClass('min-h-10', 'bg-bg-elevated', 'text-text-primary', 'shadow-sm');
 
-    // Update title, select game, add tags, select compact privacy pill
+    const audioSwitch = screen.getByTestId('inspector-audio-switch');
+    const stageMuteBtn = screen.getByTestId('stage-mute-toggle-btn');
+    expect(audioSwitch).toHaveTextContent('Áudio do clipe');
+    expect(audioSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(stageMuteBtn).toHaveAttribute('aria-pressed', 'false');
+    await user.click(audioSwitch);
+    expect(audioSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(stageMuteBtn).toHaveAttribute('aria-pressed', 'true');
+    await user.click(stageMuteBtn);
+    expect(audioSwitch).toHaveAttribute('aria-checked', 'true');
+
+    // Verify inline stage title and inspector cover-card title stay synchronized both ways
+    const stageInlineTitle = screen.getByTestId('stage-inline-title-input');
     const titleInput = screen.getByLabelText('Título do clipe');
+    expect(stageInlineTitle).toHaveValue('clutch mirage');
+    await user.clear(stageInlineTitle);
+    await user.type(stageInlineTitle, 'Ace Mirage');
+    expect(titleInput).toHaveValue('Ace Mirage');
+
     await user.clear(titleInput);
     await user.type(titleInput, 'Clutch 1v4 de AWP na Mirage');
+    expect(stageInlineTitle).toHaveValue('Clutch 1v4 de AWP na Mirage');
     await user.selectOptions(screen.getByLabelText('Jogo'), 'g-cs2');
 
+    // Expand tags row, test collapse when empty, then expand again and add/remove chips
+    await user.click(screen.getByTestId('expand-tags-btn'));
+    await user.click(screen.getByRole('button', { name: 'Recolher campo de tags' }));
+    expect(screen.getByTestId('expand-tags-btn')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('expand-tags-btn'));
     const tagInput = screen.getByLabelText('Tags (opcional)');
     await user.type(tagInput, 'a{Enter}');
     expect(screen.getByText('Use pelo menos 2 letras ou números para a tag.')).toBeInTheDocument();
@@ -207,15 +246,26 @@ describe('UploadClipModal', () => {
     await user.click(screen.getByRole('button', { name: 'Remover tag mirage' }));
     expect(screen.queryByText('#mirage')).not.toBeInTheDocument();
 
+    // Expand description row, test collapse when empty, then expand again and type description
+    await user.click(screen.getByTestId('expand-description-btn'));
+    await user.click(screen.getByRole('button', { name: 'Recolher campo de descrição' }));
+    expect(screen.getByTestId('expand-description-btn')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('expand-description-btn'));
     await user.type(screen.getByLabelText('Descrição (opcional)'), 'Round decisivo na Mirage.');
 
+    // Privacy segmented track (Público, Amigos, Não-listado) without explanatory paragraph
     const friendsPrivacyBtn = screen.getByTestId('privacy-option-friends');
     expect(friendsPrivacyBtn).toHaveClass('min-h-10');
-    await user.click(friendsPrivacyBtn);
-    expect(friendsPrivacyBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('privacy-selected-hint')).toHaveTextContent(
+    expect(friendsPrivacyBtn).toHaveTextContent('Amigos');
+    expect(friendsPrivacyBtn).toHaveAttribute(
+      'title',
       'Visível apenas para quem está na sua lista de amigos.',
     );
+    await user.click(friendsPrivacyBtn);
+    expect(friendsPrivacyBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(friendsPrivacyBtn).toHaveClass('bg-bg-elevated', 'text-text-primary', 'shadow-sm');
+    expect(screen.queryByTestId('privacy-selected-hint')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
@@ -314,8 +364,9 @@ describe('UploadClipModal', () => {
 
     // Trigger multiple modal re-renders (title, description, privacy) -> objectUrl must NOT recreate or revoke
     await user.type(screen.getByLabelText('Título do clipe'), ' editado');
+    await user.click(screen.getByTestId('expand-description-btn'));
     await user.type(screen.getByLabelText('Descrição (opcional)'), 'Teste de estabilidade');
-    await user.click(screen.getByRole('button', { name: /Só Amigos/i }));
+    await user.click(screen.getByTestId('privacy-option-friends'));
 
     expect(createUrlSpy).toHaveBeenCalledTimes(1);
     expect(revokeUrlSpy).not.toHaveBeenCalledWith('blob:stable-video-url-1');
@@ -714,5 +765,94 @@ describe('UploadClipModal', () => {
     expect(cancelApiSpy).toHaveBeenCalledTimes(1);
     expect(cancelApiSpy).toHaveBeenCalledWith('clip-uuid-failed');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('controls stage playback, ±5s skip, trim timeline, and current-frame thumbnail capture with error handling', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(videoUtils, 'extractVideoMetadataAndThumbnail').mockResolvedValue(MOCK_EXTRACTED);
+    vi.spyOn(videoUtils, 'extractVideoFilmstripFrames').mockResolvedValue([
+      'data:image/jpeg;base64,frame1',
+      'data:image/jpeg;base64,frame2',
+    ]);
+    const captureSpy = vi
+      .spyOn(videoUtils, 'captureThumbnailFromVideoElement')
+      .mockResolvedValueOnce({
+        blob: new Blob(['custom-thumb'], { type: 'image/webp' }),
+        mimeType: 'image/webp',
+        sizeBytes: 96_000,
+        previewUrl: 'blob:custom-frame-thumb',
+      })
+      .mockRejectedValueOnce(new Error('Canvas blocked'));
+
+    render(
+      <ToastProvider>
+        <UploadClipModal isOpen onClose={vi.fn()} />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+
+    const file = new File(['video-bytes'], 'clutch_stage_controls.mp4', { type: 'video/mp4' });
+    fireEvent.change(screen.getByTestId('clip-file-input'), { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('clip-video-editor')).toBeInTheDocument();
+    });
+
+    const video = screen.getByLabelText('Pré-visualização do editor de clipe') as HTMLVideoElement;
+    const playSpy = vi.spyOn(video, 'play').mockImplementation(async () => {
+      fireEvent.play(video);
+    });
+    const pauseSpy = vi.spyOn(video, 'pause').mockImplementation(() => {
+      fireEvent.pause(video);
+    });
+    Object.defineProperty(video, 'duration', { value: 34.5, configurable: true });
+
+    // Play & Pause controls on stage transport bar
+    await user.click(screen.getByRole('button', { name: 'Reproduzir prévia do corte' }));
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
+    await user.click(screen.getByRole('button', { name: 'Pausar prévia do corte' }));
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+    // Skip forward (+5s) and back (-5s)
+    await user.click(screen.getByTestId('stage-skip-forward-btn'));
+    expect(video.currentTime).toBeCloseTo(5, 1);
+    await user.click(screen.getByTestId('stage-skip-back-btn'));
+    expect(video.currentTime).toBeCloseTo(0, 1);
+
+    // Seeking queue + seeked callback
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true });
+    await user.click(screen.getByTestId('stage-skip-forward-btn'));
+    Object.defineProperty(video, 'seeking', { value: false, configurable: true });
+    fireEvent.seeked(video);
+    expect(video.currentTime).toBeCloseTo(5, 1);
+
+    // Video timeUpdate and ended loop back to startTime
+    video.currentTime = 12;
+    fireEvent.timeUpdate(video);
+    video.currentTime = 34.5;
+    fireEvent.timeUpdate(video);
+    expect(video.currentTime).toBeCloseTo(0, 1);
+    fireEvent.ended(video);
+    expect(video.currentTime).toBeCloseTo(0, 1);
+
+    // Capture current frame as cover (success -> updates inspector thumbnail card)
+    video.currentTime = 8.4;
+    await user.click(screen.getByTestId('capture-thumbnail-frame-btn'));
+    await waitFor(() => {
+      expect(captureSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByAltText('Pré-visualização da capa gerada do clipe')).toHaveAttribute(
+        'src',
+        'blob:custom-frame-thumb',
+      );
+    });
+
+    // Capture current frame failure -> renders friendly PT-BR alert
+    await user.click(screen.getByTestId('capture-thumbnail-frame-btn'));
+    await waitFor(() => {
+      expect(
+        screen.getByText('Não foi possível capturar o frame atual. Tente outro instante do vídeo.'),
+      ).toBeInTheDocument();
+    });
   });
 });
