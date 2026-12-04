@@ -275,23 +275,19 @@ describe('UploadClipModal', () => {
     });
     expect(onUploadSuccess).toHaveBeenCalledWith(MOCK_CONFIRMED_CLIP);
 
-    // Compact success dialog swaps studio width (max-w-6xl) to compact dialog (max-w-md)
+    // Compact vertical success card swaps studio width (max-w-6xl) to max-w-[420px] with rocket banner
     const successModalContainer = screen.getByTestId('upload-modal-container');
-    expect(successModalContainer).toHaveClass(
-      'max-w-md',
-      'rounded-t-bento',
-      'sm:rounded-bento',
-      'bg-bg-surface',
-      'border-border-muted',
-      'p-5',
-      'sm:p-6',
-    );
+    expect(successModalContainer).toHaveClass('max-w-[420px]');
     expect(successModalContainer).not.toHaveClass('max-w-6xl');
-    expect(screen.getByTestId('upload-success-dialog')).toHaveTextContent(
-      '“Clutch 1v4 de AWP na Mirage” foi processado e já pode ser reproduzido e compartilhado.',
+
+    const successDialog = screen.getByTestId('upload-success-dialog');
+    expect(successDialog).toHaveClass('max-w-[420px]', 'rounded-[26px]', 'backdrop-blur-md');
+    expect(screen.getByTestId('rocket-launch-illustration')).toBeInTheDocument();
+    expect(successDialog).toHaveTextContent(
+      '“Clutch 1v4 de AWP na Mirage” já está disponível para assistir e compartilhar.',
     );
 
-    const goToClipLink = screen.getByRole('link', { name: 'IR PARA O CLIPE' });
+    const goToClipLink = screen.getByRole('link', { name: 'Ir para o clipe' });
     expect(goToClipLink).toHaveAttribute('href', '/c/clip-uuid-1');
 
     await user.click(screen.getByRole('button', { name: 'Fechar e atualizar lista' }));
