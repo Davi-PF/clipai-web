@@ -368,7 +368,7 @@ export function UploadClipModal({
           data-testid="upload-modal-container"
           className={
             isSuccess && uploadedClip
-              ? 'relative z-10 w-full max-w-md rounded-t-bento border border-border-muted bg-bg-surface p-5 text-text-primary shadow-2xl sm:rounded-bento sm:p-6'
+              ? 'relative z-10 mx-3 mb-3 w-full max-w-[420px] text-text-primary sm:m-0'
               : 'relative z-10 flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-bento border border-border-muted bg-bg-surface text-text-primary shadow-2xl sm:rounded-bento lg:flex-row'
           }
         >
