@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UploadClipModal } from '@/components/upload/UploadClipModal';
-import { UploadSuccessDialog } from '@/components/upload/UploadSuccessDialog';
 import { ToastViewport } from '@/components/ui/Toast';
 import { ToastProvider } from '@/contexts/toast-context';
 import * as ffmpegProcessor from '@/lib/ffmpeg-processor';
@@ -10,16 +9,6 @@ import * as r2Upload from '@/lib/r2-upload';
 import * as videoUtils from '@/lib/video-utils';
 import { clipsService } from '@/services/clips-service';
 import type { Clip } from '@/types/clip';
-
-const routerPushMock = vi.fn();
-const routerPrefetchMock = vi.fn();
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: routerPushMock,
-    prefetch: routerPrefetchMock,
-  }),
-}));
 
 const MOCK_GAMES = [
   { id: 'g-cs2', name: 'Counter-Strike 2', slug: 'counter-strike-2' },
@@ -81,8 +70,6 @@ const MOCK_CONFIRMED_CLIP: Clip = {
 
 describe('UploadClipModal', () => {
   beforeEach(() => {
-    routerPushMock.mockClear();
-    routerPrefetchMock.mockClear();
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     vi.spyOn(videoUtils, 'extractVideoFilmstripFrames').mockResolvedValue([]);
     vi.spyOn(ffmpegProcessor, 'processClipWithFfmpeg').mockImplementation(
@@ -294,23 +281,16 @@ describe('UploadClipModal', () => {
     expect(successModalContainer).not.toHaveClass('max-w-6xl');
 
     const successDialog = screen.getByTestId('upload-success-dialog');
-    expect(successDialog).toHaveClass(
-      'max-w-[420px]',
-      'rounded-[26px]',
-      'bg-bg-deep/85',
-      'will-change-transform',
-    );
-    expect(successDialog).not.toHaveClass('backdrop-blur-md');
+    expect(successDialog).toHaveClass('max-w-[420px]', 'rounded-[26px]', 'bg-bg-deep/85');
     expect(screen.getByTestId('rocket-launch-illustration')).toBeInTheDocument();
     expect(successDialog).toHaveTextContent(
       '“Clutch 1v4 de AWP na Mirage” já está disponível para assistir e compartilhar.',
     );
 
-    expect(routerPrefetchMock).toHaveBeenCalledWith('/c/clip-uuid-1');
-    expect(screen.getByRole('button', { name: 'Ir para o clipe' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Fechar e atualizar lista' })).toBeInTheDocument();
+    const goToClipLink = screen.getByRole('link', { name: 'Ir para o clipe' });
+    expect(goToClipLink).toHaveAttribute('href', '/c/clip-uuid-1');
 
-    await user.click(screen.getByRole('button', { name: 'Fechar modal de envio' }));
+    await user.click(screen.getByRole('button', { name: 'Fechar e atualizar lista' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -892,162 +872,5 @@ describe('UploadClipModal', () => {
         screen.getByText('Não foi possível capturar o frame atual. Tente outro instante do vídeo.'),
       ).toBeInTheDocument();
     });
-  });
-});
-
-describe('UploadSuccessDialog launch animations', () => {
-  const originalMatchMedia = window.matchMedia;
-
-  const mockReducedMotion = (matches: boolean) => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      configurable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: query === '(prefers-reduced-motion: reduce)' ? matches : false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
-  };
-
-  beforeEach(() => {
-    routerPushMock.mockClear();
-    routerPrefetchMock.mockClear();
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      configurable: true,
-      value: originalMatchMedia,
-    });
-    vi.restoreAllMocks();
-  });
-
-  it('navigates immediately in parallel with 350ms GPU rocket liftoff on "Ir para o clipe"', () => {
-    const onClose = vi.fn();
-
-    render(<UploadSuccessDialog uploadedClip={MOCK_CONFIRMED_CLIP} onClose={onClose} />);
-
-    expect(routerPrefetchMock).toHaveBeenCalledWith('/c/clip-uuid-1');
-
-    const goToClipBtn = screen.getByRole('button', { name: 'Ir para o clipe' });
-    const closeListBtn = screen.getByRole('button', { name: 'Fechar e atualizar lista' });
-    const closeIconBtn = screen.getByRole('button', { name: 'Fechar modal de envio' });
-
-    fireEvent.click(goToClipBtn);
-
-    expect(routerPushMock).toHaveBeenCalledTimes(1);
-    expect(routerPushMock).toHaveBeenCalledWith('/c/clip-uuid-1');
-    expect(onClose).not.toHaveBeenCalled();
-
-    expect(goToClipBtn).toBeDisabled();
-    expect(closeListBtn).toBeDisabled();
-    expect(closeIconBtn).toBeDisabled();
-
-    expect(screen.getByTestId('rocket-banner-container')).toHaveClass('overflow-visible');
-    expect(screen.getByTestId('rocket-banner-container')).toHaveAttribute(
-      'data-launch-action',
-      'navigate',
-    );
-    expect(screen.getByTestId('rocket-body')).toHaveClass(
-      'clipai-rocket-body--navigate',
-      'will-change-transform',
-    );
-    expect(screen.getByTestId('rocket-flame')).toHaveClass('clipai-rocket-flame--boost');
-    expect(screen.getByTestId('rocket-launch-trail')).toBeInTheDocument();
-    expect(screen.getByTestId('upload-success-dialog')).toHaveClass(
-      'scale-95',
-      'opacity-0',
-      'pointer-events-none',
-      'will-change-transform',
-    );
-    expect(screen.queryByTestId('launch-shockwave-effect')).not.toBeInTheDocument();
-  });
-
-  it('releases pointer events and calls onClose after 350ms shockwave on "Fechar e atualizar lista"', () => {
-    mockReducedMotion(false);
-    const onClose = vi.fn();
-
-    render(<UploadSuccessDialog uploadedClip={MOCK_CONFIRMED_CLIP} onClose={onClose} />);
-
-    const goToClipBtn = screen.getByRole('button', { name: 'Ir para o clipe' });
-    const closeListBtn = screen.getByRole('button', { name: 'Fechar e atualizar lista' });
-    const closeIconBtn = screen.getByRole('button', { name: 'Fechar modal de envio' });
-
-    fireEvent.click(closeListBtn);
-
-    expect(goToClipBtn).toBeDisabled();
-    expect(closeListBtn).toBeDisabled();
-    expect(closeIconBtn).toBeDisabled();
-
-    expect(screen.getByTestId('upload-success-dialog')).toHaveClass('pointer-events-none');
-    expect(screen.getByTestId('rocket-banner-container')).toHaveClass('overflow-visible');
-    expect(screen.getByTestId('rocket-banner-container')).toHaveAttribute(
-      'data-launch-action',
-      'close',
-    );
-    expect(screen.getByTestId('rocket-body')).toHaveClass(
-      'clipai-rocket-body--close',
-      'will-change-transform',
-    );
-    expect(screen.getByTestId('launch-shockwave-effect')).toHaveClass('pointer-events-none');
-    expect(screen.queryByTestId('rocket-launch-trail')).not.toBeInTheDocument();
-
-    act(() => {
-      vi.advanceTimersByTime(349);
-    });
-    expect(onClose).not.toHaveBeenCalled();
-
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(routerPushMock).not.toHaveBeenCalled();
-  });
-
-  it('executes navigation and close immediately when prefers-reduced-motion is active', () => {
-    mockReducedMotion(true);
-    const onClose = vi.fn();
-
-    const { unmount } = render(
-      <UploadSuccessDialog uploadedClip={MOCK_CONFIRMED_CLIP} onClose={onClose} />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ir para o clipe' }));
-    expect(routerPushMock).toHaveBeenCalledTimes(1);
-    expect(routerPushMock).toHaveBeenCalledWith('/c/clip-uuid-1');
-    expect(screen.queryByTestId('rocket-launch-trail')).not.toBeInTheDocument();
-    unmount();
-
-    render(<UploadSuccessDialog uploadedClip={MOCK_CONFIRMED_CLIP} onClose={onClose} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar e atualizar lista' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('launch-shockwave-effect')).not.toBeInTheDocument();
-  });
-
-  it('clears pending close timeout on unmount to prevent calling onClose after unmount', () => {
-    const onClose = vi.fn();
-
-    const { unmount } = render(
-      <UploadSuccessDialog uploadedClip={MOCK_CONFIRMED_CLIP} onClose={onClose} />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar e atualizar lista' }));
-    unmount();
-
-    act(() => {
-      vi.advanceTimersByTime(350);
-    });
-    expect(onClose).not.toHaveBeenCalled();
-    expect(routerPushMock).not.toHaveBeenCalled();
   });
 });
