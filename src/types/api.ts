@@ -337,14 +337,14 @@ export interface ClipTechnicalMetadata {
 export interface PresignedUploadRequest {
   title: string;
   description?: string | null;
-  game_id: string;
+  game_id?: string | null;
   privacy: PrivacyLevel;
   tags: string[];
   video_mime_type: VideoMimeType;
   video_size_bytes: number;
   duration_seconds: number;
-  thumbnail_mime_type: ThumbnailMimeType;
-  thumbnail_size_bytes: number;
+  thumbnail_mime_type?: ThumbnailMimeType | null;
+  thumbnail_size_bytes?: number | null;
   technical_metadata: ClipTechnicalMetadata;
 }
 
@@ -372,7 +372,7 @@ export interface ClipSummary {
   title: string;
   privacy: PrivacyLevel;
   video_url: string;
-  thumbnail_url: string;
+  thumbnail_url: string | null;
   file_size_bytes?: number | null;
   duration_seconds: number;
   technical_metadata?: ClipTechnicalMetadata | null;
@@ -385,7 +385,7 @@ export interface ClipSummary {
   is_favorited_by_me: boolean;
   is_top_highlight?: boolean;
   author: ClipAuthorSummary;
-  game: Game;
+  game: Game | null;
   tags: string[];
   created_at: string;
 }
@@ -456,7 +456,7 @@ export interface CollectionClipItem {
     slug?: string;
     title: string;
     video_url?: string;
-    thumbnail_url: string;
+    thumbnail_url: string | null;
     file_size_bytes?: number | null;
     duration_seconds: number;
     technical_metadata?: ClipTechnicalMetadata | null;
