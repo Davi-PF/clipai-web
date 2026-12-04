@@ -11,7 +11,7 @@ export interface ViewsByDayPoint {
 }
 
 export interface GameAnalyticsSummary {
-  game_id: string;
+  game_id: string | null;
   game_name: string;
   clips_count: number;
   total_views: number;
@@ -22,8 +22,8 @@ export interface TopClipAnalyticsItem {
   id: string;
   slug: string;
   title: string;
-  thumbnail_url: string;
-  game_name: string;
+  thumbnail_url: string | null;
+  game_name: string | null;
   views_count: number;
   likes_count: number;
   avg_retention_pct: number;
@@ -51,10 +51,10 @@ export interface CreatorClipAnalyticsItem {
   title: string;
   privacy: PrivacyLevel;
   status: ClipStatus;
-  thumbnail_url: string;
+  thumbnail_url: string | null;
   duration_seconds: number;
-  game_id: string;
-  game_name: string;
+  game_id: string | null;
+  game_name: string | null;
   views_count: number;
   likes_count: number;
   favorites_count: number;

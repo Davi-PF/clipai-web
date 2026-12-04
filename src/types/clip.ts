@@ -82,7 +82,7 @@ export interface TagListResponse {
 export interface UpdateClipRequest {
   title?: string;
   description?: string | null;
-  game_id?: string;
+  game_id?: string | null;
   privacy?: PrivacyLevel;
   tags?: string[];
 }

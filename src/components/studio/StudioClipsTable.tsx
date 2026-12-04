@@ -175,11 +175,17 @@ function StudioClipsTableBody({
                 <td className="py-3.5 pr-4">
                   <div className="flex items-center gap-3">
                     <div className="relative h-[52px] w-[92px] shrink-0 overflow-hidden rounded-[6px] border border-border-muted bg-bg-deep">
-                      <img
-                        src={clip.thumbnail_url}
-                        alt={`Miniatura de ${clip.title}`}
-                        className="h-full w-full object-cover"
-                      />
+                      {clip.thumbnail_url ? (
+                        <img
+                          src={clip.thumbnail_url}
+                          alt={`Miniatura de ${clip.title}`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-text-muted">
+                          <Film className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                      )}
                       <span className="absolute bottom-1 right-1 rounded-[4px] bg-bg-deep/90 px-1 py-0.5 font-mono text-[10px] leading-none text-text-primary">
                         {formatDurationBadge(clip.duration_seconds)}
                       </span>
@@ -193,10 +199,12 @@ function StudioClipsTableBody({
                       >
                         {clip.title}
                       </p>
-                      <span className="inline-flex items-center gap-1 rounded-control border border-border-muted bg-bg-deep px-2 py-0.5 font-mono text-mono-badge uppercase text-success">
-                        <Gamepad2 className="h-3 w-3" aria-hidden="true" />
-                        {clip.game_name}
-                      </span>
+                      {clip.game_name && (
+                        <span className="inline-flex items-center gap-1 rounded-control border border-border-muted bg-bg-deep px-2 py-0.5 font-mono text-mono-badge uppercase text-success">
+                          <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                          {clip.game_name}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </td>
