@@ -8,6 +8,7 @@ import {
 import type {
   ApiMessageResponse,
   AuthLoginResponse,
+  DesktopAuthCodeResponse,
   DiscordAuthMode,
   DiscordAuthUrlResponse,
   DiscordCallbackRequest,
@@ -166,5 +167,9 @@ export const authService = {
 
   async getCurrentUser(): Promise<User> {
     return apiClient.get<User>('/api/v1/users/me');
+  },
+
+  async createDesktopAuthCode(): Promise<DesktopAuthCodeResponse> {
+    return apiClient.post<DesktopAuthCodeResponse>('/api/v1/auth/desktop/code');
   },
 };

@@ -25,7 +25,7 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
   const [games, setGames] = useState<Game[]>([]);
   const [title, setTitle] = useState(clip.title);
   const [description, setDescription] = useState(clip.description ?? '');
-  const [gameId, setGameId] = useState(clip.game.id);
+  const [gameId, setGameId] = useState(clip.game?.id ?? '');
   const [tags, setTags] = useState<string[]>(clip.tags);
   const [privacy, setPrivacy] = useState<PrivacyLevel>(clip.privacy);
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
     if (!isOpen) return;
     setTitle(clip.title);
     setDescription(clip.description ?? '');
-    setGameId(clip.game.id);
+    setGameId(clip.game?.id ?? '');
     setTags(clip.tags);
     setPrivacy(clip.privacy);
     setTitleError(null);
@@ -49,7 +49,7 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
         if (isActive) setGames(res.items);
       })
       .catch(() => {
-        if (isActive) setGames([clip.game]);
+        if (isActive) setGames(clip.game ? [clip.game] : []);
       });
 
     return () => {
@@ -78,7 +78,7 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
       const updated = await clipsService.updateClip(clip.id, {
         title: title.trim(),
         description: description.trim() || null,
-        game_id: gameId,
+        game_id: gameId || undefined,
         privacy,
         tags,
       });
@@ -165,7 +165,10 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
                 onChange={(event) => setGameId(event.target.value)}
                 className="h-11 w-full rounded-control border border-border-muted bg-bg-elevated px-3 font-mono text-mono-body text-text-primary focus:border-success focus:outline-none"
               >
-                {games.length === 0 && <option value={clip.game.id}>{clip.game.name}</option>}
+                {!clip.game && <option value="">Sem jogo</option>}
+                {games.length === 0 && clip.game && (
+                  <option value={clip.game.id}>{clip.game.name}</option>
+                )}
                 {games.map((game) => (
                   <option key={game.id} value={game.id}>
                     {game.name}
