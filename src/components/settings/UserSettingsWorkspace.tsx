@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Link2, Lock, ShieldCheck, User as UserIcon } from 'lucide-react';
-import { LiquidSidebar, type DashboardSection } from '@/components/dashboard/LiquidSidebar';
+import {
+  isAdminSection,
+  LiquidSidebar,
+  resolveAdminSectionPath,
+  type DashboardSection,
+} from '@/components/dashboard/LiquidSidebar';
 import { ConnectionsSettingsTab } from '@/components/settings/ConnectionsSettingsTab';
 import { PrivacySettingsTab } from '@/components/settings/PrivacySettingsTab';
 import { ProfileSettingsTab } from '@/components/settings/ProfileSettingsTab';
@@ -70,6 +75,10 @@ export function UserSettingsWorkspace() {
     }
     if (section === 'studio') {
       router.push('/studio');
+      return;
+    }
+    if (isAdminSection(section)) {
+      router.push(resolveAdminSectionPath(section));
       return;
     }
     setActiveSection(section);

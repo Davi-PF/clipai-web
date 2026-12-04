@@ -688,4 +688,33 @@ describe('BentoDashboardWorkspace — Sprint 3 Signature Components', () => {
     await user.click(screen.getByRole('button', { name: 'Ativar som' }));
     expect(screen.getByRole('button', { name: 'Silenciar vídeo' })).toBeInTheDocument();
   });
+
+  it('renders dashboard hero and queue safely when clip game and thumbnail_url are null', async () => {
+    vi.spyOn(clipsService, 'listClips').mockResolvedValueOnce({
+      items: [
+        {
+          ...CLIPS[0]!,
+          id: 'desktop-clip-1',
+          slug: 'desktop-slug-1',
+          title: 'Clipe gravado pelo desktop sem jogo',
+          thumbnail_url: null,
+          game: null,
+        },
+        CLIPS[1]!,
+      ],
+      page: 1,
+      page_size: 4,
+      total: 2,
+      total_pages: 1,
+    });
+
+    renderDashboard();
+
+    const titleLink = await screen.findByTestId('hero-clip-title-link');
+    expect(titleLink).toHaveTextContent('Clipe gravado pelo desktop sem jogo');
+    expect(screen.getByText(/Gabriel Toledo \(@fallen_br\) • 120 views/)).toBeInTheDocument();
+    expect(
+      screen.queryByAltText('Miniatura de Clipe gravado pelo desktop sem jogo'),
+    ).not.toBeInTheDocument();
+  });
 });

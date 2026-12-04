@@ -448,7 +448,7 @@ export function PublicProfileView({ username }: Readonly<{ username: string }>) 
                         durationSeconds={clip.duration_seconds}
                         viewsCount={clip.views_count}
                         likesCount={clip.likes_count}
-                        gameName={clip.game.name}
+                        gameName={clip.game?.name}
                       />
                     ))}
                   </div>

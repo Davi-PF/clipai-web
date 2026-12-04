@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { Eye, Gamepad2, Heart } from 'lucide-react';
+import { Eye, Film, Gamepad2, Heart } from 'lucide-react';
 import { formatDurationBadge } from '@/lib/validators';
 
 export interface ProfileClipCardProps {
   id: string;
   slug?: string;
   title: string;
-  thumbnailUrl: string;
+  thumbnailUrl: string | null;
   durationSeconds: number;
   viewsCount: number;
   likesCount: number;
@@ -33,11 +33,17 @@ export function ProfileClipCard({
       className="group flex flex-col overflow-hidden rounded-card border border-border-muted bg-bg-surface transition-colors hover:border-success"
     >
       <div className="relative aspect-video w-full overflow-hidden bg-bg-deep">
-        <img
-          src={thumbnailUrl}
-          alt={`Miniatura de ${title}`}
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-        />
+        {thumbnailUrl ? (
+          <img
+            src={thumbnailUrl}
+            alt={`Miniatura de ${title}`}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-text-muted">
+            <Film className="h-8 w-8" aria-hidden="true" />
+          </div>
+        )}
         <span className="absolute bottom-2 right-2 rounded-control bg-bg-deep/90 px-2 py-0.5 font-mono text-mono-badge text-text-primary">
           {formatDurationBadge(durationSeconds)}
         </span>

@@ -234,7 +234,7 @@ describe('ClipDetailView (/c/[slug]) & ClipPlayer', () => {
       );
 
     vi.spyOn(clipsService, 'listGames').mockResolvedValue({
-      items: [SAMPLE_CLIP.game],
+      items: SAMPLE_CLIP.game ? [SAMPLE_CLIP.game] : [],
       page: 1,
       page_size: 50,
       total: 1,
@@ -400,5 +400,74 @@ describe('ClipDetailView (/c/[slug]) & ClipPlayer', () => {
     expect(screen.queryByText('METADADOS TÉCNICOS')).not.toBeInTheDocument();
     expect(screen.getByTestId('clip-info-grid')).toHaveClass('sm:grid-cols-3');
     expect(screen.getByTestId('clip-info-grid')).not.toHaveClass('lg:grid-cols-4');
+  });
+
+  it('renders cleanly and allows editing when clip game and thumbnail_url are null', async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ access_token: 'owner_jwt', token_type: 'bearer', expires_in: 900 }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'owner-1',
+            username: 'aspas_br',
+            email: 'aspas@clipai.com.br',
+            display_name: 'Erick Santos',
+            avatar_url: null,
+            is_email_verified: true,
+            is_2fa_enabled: false,
+          }),
+          { status: 200 },
+        ),
+      );
+
+    vi.spyOn(clipsService, 'listGames').mockResolvedValue({
+      items: [SAMPLE_CLIP.game!],
+      page: 1,
+      page_size: 50,
+      total: 1,
+      total_pages: 1,
+    });
+    vi.spyOn(clipsService, 'getClipBySlug').mockResolvedValue({
+      ...SAMPLE_CLIP,
+      thumbnail_url: null,
+      game: null,
+    });
+    const updateSpy = vi.spyOn(clipsService, 'updateClip').mockResolvedValue({
+      ...SAMPLE_CLIP,
+      thumbnail_url: null,
+      game: null,
+      title: 'Clipe desktop editado',
+    });
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    const gameSelect = screen.getByLabelText('Jogo') as HTMLSelectElement;
+    expect(gameSelect.value).toBe('');
+
+    const editTitleInput = screen.getByLabelText('Título');
+    await user.clear(editTitleInput);
+    await user.type(editTitleInput, 'Clipe desktop editado');
+    await user.click(screen.getByRole('button', { name: 'SALVAR ALTERAÇÕES' }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        'clip-123',
+        expect.objectContaining({
+          title: 'Clipe desktop editado',
+          game_id: null,
+        }),
+      );
+    });
   });
 });

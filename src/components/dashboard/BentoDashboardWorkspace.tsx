@@ -9,7 +9,12 @@ import { DeleteCollectionDialog } from '@/components/collections/DeleteCollectio
 import { ClipQueueList } from '@/components/dashboard/ClipQueueList';
 import { CollectionsFanWidget } from '@/components/dashboard/CollectionsFanWidget';
 import { HeroPlayerBento } from '@/components/dashboard/HeroPlayerBento';
-import { LiquidSidebar, type DashboardSection } from '@/components/dashboard/LiquidSidebar';
+import {
+  isAdminSection,
+  LiquidSidebar,
+  resolveAdminSectionPath,
+  type DashboardSection,
+} from '@/components/dashboard/LiquidSidebar';
 import {
   QuickFiltersCard,
   type QuickFilterSelection,
@@ -309,6 +314,10 @@ export function BentoDashboardWorkspace() {
     }
     if (section === 'studio') {
       router.push('/studio');
+      return;
+    }
+    if (isAdminSection(section)) {
+      router.push(resolveAdminSectionPath(section));
       return;
     }
     setActiveSection(section);

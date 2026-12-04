@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Clock, Search, Users } from 'lucide-react';
-import { LiquidSidebar, type DashboardSection } from '@/components/dashboard/LiquidSidebar';
+import {
+  isAdminSection,
+  LiquidSidebar,
+  resolveAdminSectionPath,
+  type DashboardSection,
+} from '@/components/dashboard/LiquidSidebar';
 import { FriendRequestsTab } from '@/components/friends/FriendRequestsTab';
 import { FriendsListTab } from '@/components/friends/FriendsListTab';
 import { InviteLinkCard } from '@/components/friends/InviteLinkCard';
@@ -98,6 +103,10 @@ export function FriendsWorkspace() {
     }
     if (section === 'settings') {
       router.push('/settings');
+      return;
+    }
+    if (isAdminSection(section)) {
+      router.push(resolveAdminSectionPath(section));
       return;
     }
     setActiveSection(section);

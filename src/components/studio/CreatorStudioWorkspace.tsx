@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart3, Plus } from 'lucide-react';
-import { LiquidSidebar, type DashboardSection } from '@/components/dashboard/LiquidSidebar';
+import {
+  isAdminSection,
+  LiquidSidebar,
+  resolveAdminSectionPath,
+  type DashboardSection,
+} from '@/components/dashboard/LiquidSidebar';
 import { DeleteClipDialog } from '@/components/player/DeleteClipDialog';
 import { EditClipModal } from '@/components/player/EditClipModal';
 import { StudioChartsGrid } from '@/components/studio/StudioChartsGrid';
@@ -213,6 +218,10 @@ export function CreatorStudioWorkspace() {
     }
     if (section === 'settings') {
       router.push('/settings');
+      return;
+    }
+    if (isAdminSection(section)) {
+      router.push(resolveAdminSectionPath(section));
       return;
     }
     setActiveSection(section);

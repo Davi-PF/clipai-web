@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client';
+import type { ClipReportResponse, CreateClipReportRequest } from '@/types/api';
 import type {
   Clip,
   ClipFavoriteResponse,
@@ -144,5 +145,12 @@ export const clipsService = {
       return apiClient.delete<ClipFavoriteResponse>(path);
     }
     return apiClient.post<ClipFavoriteResponse>(path);
+  },
+
+  async reportClip(clipId: string, payload: CreateClipReportRequest): Promise<ClipReportResponse> {
+    return apiClient.post<ClipReportResponse>(
+      `/api/v1/clips/${encodeURIComponent(clipId)}/report`,
+      payload,
+    );
   },
 };
