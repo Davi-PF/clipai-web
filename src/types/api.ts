@@ -104,6 +104,7 @@ export interface User {
   discord_linked_at?: string | null;
   is_email_verified: boolean;
   is_2fa_enabled: boolean;
+  is_admin?: boolean;
   has_password?: boolean;
   created_at?: string;
 }
@@ -538,4 +539,196 @@ export interface InviteAcceptResponse {
   already_friends: boolean;
   message: string;
   inviter: FriendUser;
+}
+
+// ============================================================================
+// 8. Denúncias de Clipes e Painel Administrativo (/api/v1/admin)
+// ============================================================================
+
+export type ClipReportReason =
+  'spam' | 'inappropriate_content' | 'harassment' | 'copyright' | 'other';
+
+export type ClipReportStatus = 'pending' | 'resolved' | 'dismissed';
+
+export type AdminReportStatusFilter = ClipReportStatus | 'all';
+
+export type ClipReportAction = 'dismiss' | 'resolve_hide_clip' | 'resolve_delete_clip';
+
+export interface CreateClipReportRequest {
+  reason: ClipReportReason;
+  description?: string | null;
+}
+
+export interface ClipReportResponse {
+  id: string;
+  clip_id: string | null;
+  clip_title_snapshot: string;
+  clip_slug_snapshot: string;
+  reason: ClipReportReason;
+  description: string | null;
+  status: ClipReportStatus;
+  created_at: string;
+  message: string;
+}
+
+export interface AdminUsersOverview {
+  total: number;
+  active: number;
+  suspended: number;
+  verified: number;
+  with_2fa: number;
+  with_discord: number;
+  new_last_24h: number;
+}
+
+export interface AdminClipsOverview {
+  total: number;
+  ready: number;
+  pending_upload: number;
+  failed: number;
+  new_last_24h: number;
+  total_storage_bytes: number;
+}
+
+export interface AdminModerationOverview {
+  pending_reports_count: number;
+}
+
+export interface AdminSystemOverview {
+  api_status: 'ok' | 'degraded';
+  database: 'connected' | 'disconnected';
+}
+
+export interface AdminOverviewResponse {
+  users: AdminUsersOverview;
+  clips: AdminClipsOverview;
+  moderation: AdminModerationOverview;
+  system: AdminSystemOverview;
+}
+
+export interface AdminAnalyticsSummary {
+  new_users: number;
+  new_clips: number;
+  total_views: number;
+  total_likes: number;
+  total_favorites: number;
+  avg_retention_pct: number;
+  completion_rate_pct: number;
+}
+
+export interface AdminDailySeriesPoint {
+  date: string;
+  new_users: number;
+  new_clips: number;
+  views: number;
+}
+
+export interface AdminGameAnalyticsItem {
+  game_id: string | null;
+  game_name: string;
+  clips_count: number;
+  total_views: number;
+  avg_retention_pct: number;
+}
+
+export interface AdminTopCreatorItem {
+  user_id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  clips_count: number;
+  total_views: number;
+  total_likes: number;
+}
+
+export interface AdminAnalyticsResponse {
+  period: '7d' | '30d' | '90d' | 'all';
+  summary: AdminAnalyticsSummary;
+  daily_series: AdminDailySeriesPoint[];
+  by_game: AdminGameAnalyticsItem[];
+  top_creators: AdminTopCreatorItem[];
+}
+
+export interface AdminUserBrief {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+}
+
+export interface AdminReportClipSummary {
+  id: string;
+  slug: string;
+  title: string;
+  video_url: string;
+  thumbnail_url: string | null;
+  privacy: PrivacyLevel;
+  author: AdminUserBrief;
+}
+
+export interface AdminReportItem {
+  id: string;
+  clip_id: string | null;
+  clip_title_snapshot: string;
+  clip_slug_snapshot: string;
+  reason: ClipReportReason;
+  description: string | null;
+  status: ClipReportStatus;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  clip: AdminReportClipSummary | null;
+  reporter: AdminUserBrief;
+  reviewed_by: AdminUserBrief | null;
+}
+
+export interface ResolveAdminReportRequest {
+  action: ClipReportAction;
+  resolution_note?: string | null;
+}
+
+export interface AdminClipItem {
+  id: string;
+  slug: string;
+  title: string;
+  status: ClipStatus;
+  privacy: PrivacyLevel;
+  video_url: string;
+  thumbnail_url: string | null;
+  file_size_bytes: number;
+  duration_seconds: number;
+  views_count: number;
+  likes_count: number;
+  favorites_count: number;
+  pending_reports_count: number;
+  author: AdminUserBrief;
+  game: Game | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminUserItem {
+  id: string;
+  username: string;
+  email: string;
+  display_name: string;
+  avatar_url: string | null;
+  is_active: boolean;
+  is_email_verified: boolean;
+  is_2fa_enabled: boolean;
+  is_admin: boolean;
+  discord_linked: boolean;
+  discord_username: string | null;
+  clips_count: number;
+  reports_count: number;
+  created_at: string;
+}
+
+export interface UpdateAdminClipPrivacyRequest {
+  privacy: PrivacyLevel;
+}
+
+export interface UpdateAdminUserStatusRequest {
+  is_active: boolean;
 }
