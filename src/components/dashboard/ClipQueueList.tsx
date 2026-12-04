@@ -139,7 +139,8 @@ function ClipQueueListBody({
                     size="xs"
                   />
                   <p className="truncate">
-                    {clip.game.name} • {authorDisplayName} (@{clip.author.username}) •{' '}
+                    {clip.game?.name ?? 'Sem jogo'} • {authorDisplayName} (@{clip.author.username})
+                    {' • '}
                     {clip.views_count} views
                   </p>
                 </div>

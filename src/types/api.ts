@@ -353,7 +353,7 @@ export interface ClipSummary {
   is_favorited_by_me: boolean;
   is_top_highlight?: boolean;
   author: ClipAuthorSummary;
-  game: Game;
+  game: Game | null;
   tags: string[];
   created_at: string;
 }

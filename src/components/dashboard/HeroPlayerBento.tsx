@@ -286,7 +286,7 @@ function HeroActiveClipContent({
             )}
             <span className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none uppercase text-success">
               <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{clip.game.name}</span>
+              <span className="truncate">{clip.game?.name ?? 'Sem jogo'}</span>
             </span>
             <Link
               href={`/u/${clip.author.username}`}
