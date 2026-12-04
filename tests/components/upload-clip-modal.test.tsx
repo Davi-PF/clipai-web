@@ -98,6 +98,7 @@ describe('UploadClipModal', () => {
 
   it('validates required fields and renders preview, tags, privacy and upload completion', async () => {
     const user = userEvent.setup();
+    const onClose = vi.fn();
     const onUploadSuccess = vi.fn();
 
     vi.spyOn(videoUtils, 'extractVideoMetadataAndThumbnail').mockResolvedValue(MOCK_EXTRACTED);
@@ -126,7 +127,7 @@ describe('UploadClipModal', () => {
 
     render(
       <ToastProvider>
-        <UploadClipModal isOpen onClose={vi.fn()} onUploadSuccess={onUploadSuccess} />
+        <UploadClipModal isOpen onClose={onClose} onUploadSuccess={onUploadSuccess} />
         <ToastViewport />
       </ToastProvider>,
     );
@@ -270,10 +271,31 @@ describe('UploadClipModal', () => {
     await user.click(screen.getByRole('button', { name: 'ENVIAR CLIPE' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Seu clipe está no ar!')).toBeInTheDocument();
+      expect(screen.getByText('SEU CLIPE ESTÁ NO AR!')).toBeInTheDocument();
     });
     expect(onUploadSuccess).toHaveBeenCalledWith(MOCK_CONFIRMED_CLIP);
-    expect(screen.getByRole('button', { name: 'IR PARA O CLIPE' })).toBeInTheDocument();
+
+    // Compact success dialog swaps studio width (max-w-6xl) to compact dialog (max-w-md)
+    const successModalContainer = screen.getByTestId('upload-modal-container');
+    expect(successModalContainer).toHaveClass(
+      'max-w-md',
+      'rounded-t-bento',
+      'sm:rounded-bento',
+      'bg-bg-surface',
+      'border-border-muted',
+      'p-5',
+      'sm:p-6',
+    );
+    expect(successModalContainer).not.toHaveClass('max-w-6xl');
+    expect(screen.getByTestId('upload-success-dialog')).toHaveTextContent(
+      '“Clutch 1v4 de AWP na Mirage” foi processado e já pode ser reproduzido e compartilhado.',
+    );
+
+    const goToClipLink = screen.getByRole('link', { name: 'IR PARA O CLIPE' });
+    expect(goToClipLink).toHaveAttribute('href', '/c/clip-uuid-1');
+
+    await user.click(screen.getByRole('button', { name: 'Fechar e atualizar lista' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('displays friendly PT-BR error and supports retry on R2 upload failure', async () => {
@@ -327,7 +349,7 @@ describe('UploadClipModal', () => {
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Seu clipe está no ar!')).toBeInTheDocument();
+      expect(screen.getByText('SEU CLIPE ESTÁ NO AR!')).toBeInTheDocument();
     });
     expect(uploadSpy).toHaveBeenCalledTimes(3);
   });
@@ -570,7 +592,7 @@ describe('UploadClipModal', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Seu clipe está no ar!')).toBeInTheDocument();
+      expect(screen.getByText('SEU CLIPE ESTÁ NO AR!')).toBeInTheDocument();
     });
     expect(screen.queryByTestId('cancel-upload-confirm-dialog')).not.toBeInTheDocument();
     expect(requestUrlSpy).toHaveBeenCalledTimes(1);
