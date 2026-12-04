@@ -9,9 +9,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { DashboardSection } from '@/components/dashboard/LiquidSidebar';
+import type { AdminSection, DashboardSection } from '@/components/dashboard/LiquidSidebar';
 
-export type DashboardContentSection = Exclude<DashboardSection, 'friends' | 'settings' | 'studio'>;
+export type DashboardContentSection = Exclude<
+  DashboardSection,
+  'friends' | 'settings' | 'studio' | AdminSection
+>;
 
 export interface SidebarContextValue {
   isCollapsed: boolean;

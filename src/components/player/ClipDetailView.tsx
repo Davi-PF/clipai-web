@@ -11,6 +11,7 @@ import {
   Edit3,
   Eye,
   Film,
+  Flag,
   Gamepad2,
   Globe,
   Heart,
@@ -25,6 +26,7 @@ import { AddToCollectionModal } from '@/components/collections/AddToCollectionMo
 import { ClipPlayer } from '@/components/player/ClipPlayer';
 import { DeleteClipDialog } from '@/components/player/DeleteClipDialog';
 import { EditClipModal } from '@/components/player/EditClipModal';
+import { ReportClipModal } from '@/components/player/ReportClipModal';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
@@ -96,6 +98,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const hasRegisteredViewRef = useRef(false);
 
   const patchClip = useCallback((clipId: string, patch: SocialMutationPatch) => {
@@ -376,6 +379,19 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                     COPIAR LINK
                   </Button>
 
+                  {Boolean(user && !isOwner) && (
+                    <button
+                      type="button"
+                      data-testid="report-clip-button"
+                      aria-label="Denunciar clipe"
+                      onClick={() => setIsReportOpen(true)}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+                    >
+                      <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Denunciar</span>
+                    </button>
+                  )}
+
                   {isOwner && (
                     <>
                       <Button
@@ -509,6 +525,13 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
               clipTitle={clip.title}
               isOpen={isCollectionModalOpen}
               onClose={() => setIsCollectionModalOpen(false)}
+            />
+
+            <ReportClipModal
+              clipId={clip.id}
+              clipTitle={clip.title}
+              isOpen={isReportOpen}
+              onClose={() => setIsReportOpen(false)}
             />
           </>
         )}

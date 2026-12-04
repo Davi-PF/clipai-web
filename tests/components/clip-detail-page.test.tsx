@@ -234,7 +234,7 @@ describe('ClipDetailView (/c/[slug]) & ClipPlayer', () => {
       );
 
     vi.spyOn(clipsService, 'listGames').mockResolvedValue({
-      items: [SAMPLE_CLIP.game!],
+      items: SAMPLE_CLIP.game ? [SAMPLE_CLIP.game] : [],
       page: 1,
       page_size: 50,
       total: 1,
