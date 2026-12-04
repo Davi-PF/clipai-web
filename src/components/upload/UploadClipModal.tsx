@@ -9,27 +9,21 @@ import {
   type DragEvent,
   type SubmitEvent,
 } from 'react';
-import Link from 'next/link';
-import { AlertCircle, CheckCircle2, RotateCcw, X } from 'lucide-react';
+import { AlertCircle, RotateCcw, X } from 'lucide-react';
 import { CancelUploadConfirmDialog } from '@/components/upload/CancelUploadConfirmDialog';
 import {
   UploadInspectorSidebar,
   type UploadFormErrors,
 } from '@/components/upload/UploadInspectorSidebar';
 import { UploadStudioStage } from '@/components/upload/UploadStudioStage';
+import { UploadSuccessDialog } from '@/components/upload/UploadSuccessDialog';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/contexts/toast-context';
 import { useClipUpload } from '@/hooks/useClipUpload';
 import { validateClipDescription, validateClipTitle } from '@/lib/validators';
 import { clipsService } from '@/services/clips-service';
-import {
-  getClipShareSlug,
-  type Clip,
-  type ClipUploadStage,
-  type Game,
-  type PrivacyLevel,
-} from '@/types/clip';
+import type { Clip, ClipUploadStage, Game, PrivacyLevel } from '@/types/clip';
 
 export interface UploadClipModalProps {
   isOpen: boolean;
@@ -159,39 +153,6 @@ function useAvailableGames(isOpen: boolean): { games: Game[]; isLoadingGames: bo
   }, [isOpen]);
 
   return { games, isLoadingGames };
-}
-
-interface UploadSuccessPanelProps {
-  uploadedClip: Clip;
-  onClose: () => void;
-}
-
-function UploadSuccessPanel({ uploadedClip, onClose }: Readonly<UploadSuccessPanelProps>) {
-  return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center space-y-5 px-4 py-8 sm:px-6">
-      <div className="flex items-start gap-3 rounded-card border border-success bg-success-surface p-4">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-        <div className="min-w-0 flex-1 space-y-1 font-mono text-mono-body text-text-primary">
-          <p className="font-semibold">Seu clipe está no ar!</p>
-          <p className="break-words text-mono-meta">
-            <strong className="break-words">{uploadedClip.title}</strong> foi processado e já pode
-            ser reproduzido e compartilhado.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Link href={`/c/${getClipShareSlug(uploadedClip)}`} className="block">
-          <Button type="button" variant="primary" fullWidth>
-            IR PARA O CLIPE
-          </Button>
-        </Link>
-        <Button type="button" variant="secondary" fullWidth onClick={onClose}>
-          Fechar e atualizar lista
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 interface UploadErrorBannerProps {
@@ -405,105 +366,111 @@ export function UploadClipModal({
 
         <div
           data-testid="upload-modal-container"
-          className="relative z-10 flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-bento border border-border-muted bg-bg-surface text-text-primary shadow-2xl sm:rounded-bento lg:flex-row"
+          className={
+            isSuccess && uploadedClip
+              ? 'relative z-10 w-full max-w-md rounded-t-bento border border-border-muted bg-bg-surface p-5 text-text-primary shadow-2xl sm:rounded-bento sm:p-6'
+              : 'relative z-10 flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-bento border border-border-muted bg-bg-surface text-text-primary shadow-2xl sm:rounded-bento lg:flex-row'
+          }
         >
-          {/* Botão fechar único posicionado no canto superior direito (mobile e desktop) */}
-          <button
-            type="button"
-            onClick={handleRequestClose}
-            aria-label="Fechar modal de envio"
-            className="absolute right-3 top-2.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success lg:right-4 lg:top-2.5"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-
-          {/* Header exclusivo Mobile (< lg) */}
-          <header
-            data-testid="upload-mobile-header"
-            className="flex shrink-0 items-center gap-2.5 border-b border-border-muted bg-bg-surface py-3 pl-4 pr-14 lg:hidden"
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-border-muted bg-bg-deep">
-              <BrandLogo variant="icon" size="xs" />
-            </div>
-            <h2
-              id="upload-modal-title"
-              className="font-display text-display-md uppercase text-text-primary"
-            >
-              ENVIAR CLIPE
-            </h2>
-          </header>
-
           {isSuccess && uploadedClip ? (
-            <UploadSuccessPanel uploadedClip={uploadedClip} onClose={forceCloseModal} />
+            <UploadSuccessDialog uploadedClip={uploadedClip} onClose={forceCloseModal} />
           ) : (
-            <form
-              id={UPLOAD_FORM_ID}
-              onSubmit={handleSubmit}
-              noValidate
-              className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            >
-              <div
-                data-testid="upload-studio-layout"
-                className="custom-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible"
+            <>
+              {/* Botão fechar único posicionado no canto superior direito (mobile e desktop) */}
+              <button
+                type="button"
+                onClick={handleRequestClose}
+                aria-label="Fechar modal de envio"
+                className="absolute right-3 top-2.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success lg:right-4 lg:top-2.5"
               >
-                <UploadStudioStage
-                  fileInputRef={fileInputRef}
-                  title={title}
-                  selectedGameName={selectedGameName}
-                  selectedFile={selectedFile}
-                  videoPreviewUrl={videoPreviewUrl}
-                  extractedMeta={extractedMeta}
-                  editSettings={editSettings}
-                  isInspecting={isInspecting}
-                  isUploading={isUploading}
-                  isDragging={isDragging}
-                  inspectionError={inspectionError}
-                  fileError={formErrors.file}
-                  onChangeTitle={setTitle}
-                  onSetDragging={setIsDragging}
-                  onDrop={handleDrop}
-                  onFileInputChange={handleFileInputChange}
-                  onUpdateEditSettings={updateEditSettings}
-                  onCaptureThumbnail={updateThumbnailFromCapture}
-                />
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
 
-                <UploadInspectorSidebar
-                  formId={UPLOAD_FORM_ID}
-                  fileName={selectedFile?.name ?? null}
-                  extractedMeta={extractedMeta}
-                  title={title}
-                  description={description}
-                  gameId={gameId}
-                  tags={tags}
-                  privacy={privacy}
-                  qualityPreset={editSettings?.preset ?? '720p'}
-                  muteAudio={editSettings?.muteAudio ?? false}
-                  editEstimate={editEstimate}
-                  games={games}
-                  isLoadingGames={isLoadingGames}
-                  isInspecting={isInspecting}
-                  isRendering={isRendering}
-                  isUploading={isUploading}
-                  stageLabel={stageLabel}
-                  progressPercent={progressPercent}
-                  formErrors={formErrors}
-                  onChangeTitle={setTitle}
-                  onChangeDescription={setDescription}
-                  onChangeGameId={setGameId}
-                  onChangeTags={setTags}
-                  onChangeQualityPreset={(preset) => updateEditSettings({ preset })}
-                  onToggleMuteAudio={() =>
-                    updateEditSettings((prev) => ({ ...prev, muteAudio: !prev.muteAudio }))
-                  }
-                  onChangePrivacy={setPrivacy}
-                  onCancel={handleRequestClose}
-                />
-              </div>
+              {/* Header exclusivo Mobile (< lg) */}
+              <header
+                data-testid="upload-mobile-header"
+                className="flex shrink-0 items-center gap-2.5 border-b border-border-muted bg-bg-surface py-3 pl-4 pr-14 lg:hidden"
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-border-muted bg-bg-deep">
+                  <BrandLogo variant="icon" size="xs" />
+                </div>
+                <h2
+                  id="upload-modal-title"
+                  className="font-display text-display-md uppercase text-text-primary"
+                >
+                  ENVIAR CLIPE
+                </h2>
+              </header>
 
-              {stage === 'error' && uploadError && (
-                <UploadErrorBanner message={uploadError} onRetry={() => void executeUpload()} />
-              )}
-            </form>
+              <form
+                id={UPLOAD_FORM_ID}
+                onSubmit={handleSubmit}
+                noValidate
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              >
+                <div
+                  data-testid="upload-studio-layout"
+                  className="custom-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible"
+                >
+                  <UploadStudioStage
+                    fileInputRef={fileInputRef}
+                    title={title}
+                    selectedGameName={selectedGameName}
+                    selectedFile={selectedFile}
+                    videoPreviewUrl={videoPreviewUrl}
+                    extractedMeta={extractedMeta}
+                    editSettings={editSettings}
+                    isInspecting={isInspecting}
+                    isUploading={isUploading}
+                    isDragging={isDragging}
+                    inspectionError={inspectionError}
+                    fileError={formErrors.file}
+                    onChangeTitle={setTitle}
+                    onSetDragging={setIsDragging}
+                    onDrop={handleDrop}
+                    onFileInputChange={handleFileInputChange}
+                    onUpdateEditSettings={updateEditSettings}
+                    onCaptureThumbnail={updateThumbnailFromCapture}
+                  />
+
+                  <UploadInspectorSidebar
+                    formId={UPLOAD_FORM_ID}
+                    fileName={selectedFile?.name ?? null}
+                    extractedMeta={extractedMeta}
+                    title={title}
+                    description={description}
+                    gameId={gameId}
+                    tags={tags}
+                    privacy={privacy}
+                    qualityPreset={editSettings?.preset ?? '720p'}
+                    muteAudio={editSettings?.muteAudio ?? false}
+                    editEstimate={editEstimate}
+                    games={games}
+                    isLoadingGames={isLoadingGames}
+                    isInspecting={isInspecting}
+                    isRendering={isRendering}
+                    isUploading={isUploading}
+                    stageLabel={stageLabel}
+                    progressPercent={progressPercent}
+                    formErrors={formErrors}
+                    onChangeTitle={setTitle}
+                    onChangeDescription={setDescription}
+                    onChangeGameId={setGameId}
+                    onChangeTags={setTags}
+                    onChangeQualityPreset={(preset) => updateEditSettings({ preset })}
+                    onToggleMuteAudio={() =>
+                      updateEditSettings((prev) => ({ ...prev, muteAudio: !prev.muteAudio }))
+                    }
+                    onChangePrivacy={setPrivacy}
+                    onCancel={handleRequestClose}
+                  />
+                </div>
+
+                {stage === 'error' && uploadError && (
+                  <UploadErrorBanner message={uploadError} onRetry={() => void executeUpload()} />
+                )}
+              </form>
+            </>
           )}
         </div>
       </dialog>
