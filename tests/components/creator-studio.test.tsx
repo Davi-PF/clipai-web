@@ -462,4 +462,34 @@ describe('CreatorStudioWorkspace (/studio)', () => {
       'overflow-8',
     ]);
   });
+
+  it('renders StudioClipsTable row safely when game_name and thumbnail_url are null', async () => {
+    vi.spyOn(analyticsService, 'getOverview').mockResolvedValue(MOCK_OVERVIEW);
+    vi.spyOn(analyticsService, 'listCreatorClips').mockResolvedValue({
+      items: [
+        {
+          ...MOCK_CLIPS[0]!,
+          id: 'desktop-studio-1',
+          title: 'Clipe Desktop Sem Jogo',
+          thumbnail_url: null,
+          game_id: null,
+          game_name: null,
+        },
+      ],
+      page: 1,
+      page_size: 5,
+      total: 1,
+      total_pages: 1,
+    });
+
+    render(
+      <AppProviders>
+        <StudioPage />
+      </AppProviders>,
+    );
+
+    const row = await screen.findByTestId('studio-clip-row-desktop-studio-1');
+    expect(row).toHaveTextContent('Clipe Desktop Sem Jogo');
+    expect(screen.queryByAltText('Miniatura de Clipe Desktop Sem Jogo')).not.toBeInTheDocument();
+  });
 });

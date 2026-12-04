@@ -8,7 +8,7 @@ import { formatDurationBadge } from '@/lib/validators';
 export interface ClipPlayerProps {
   clipId?: string;
   src: string;
-  poster?: string;
+  poster?: string | null;
   title: string;
   initialDuration?: number;
   resolutionLabel?: string;
@@ -145,7 +145,7 @@ export function ClipPlayer({
       <video
         ref={videoRef}
         src={src}
-        poster={poster}
+        poster={poster ?? undefined}
         playsInline
         preload="metadata"
         aria-label={`Player de vídeo: ${title}`}

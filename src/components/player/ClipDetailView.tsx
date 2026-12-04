@@ -296,10 +296,12 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
               <div className="flex flex-col justify-between gap-4 border-b border-border-muted pb-5 lg:flex-row lg:items-start">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 py-1 font-mono text-mono-badge uppercase text-success">
-                      <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{clip.game?.name ?? 'Sem jogo'}</span>
-                    </span>
+                    {clip.game && (
+                      <span className="inline-flex max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 py-1 font-mono text-mono-badge uppercase text-success">
+                        <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{clip.game.name}</span>
+                      </span>
+                    )}
 
                     {(() => {
                       const PrivacyMeta = PRIVACY_LABELS[clip.privacy];

@@ -78,7 +78,7 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
       const updated = await clipsService.updateClip(clip.id, {
         title: title.trim(),
         description: description.trim() || null,
-        game_id: gameId || undefined,
+        game_id: gameId || null,
         privacy,
         tags,
       });
@@ -165,7 +165,7 @@ export function EditClipModal({ clip, isOpen, onClose, onUpdated }: Readonly<Edi
                 onChange={(event) => setGameId(event.target.value)}
                 className="h-11 w-full rounded-control border border-border-muted bg-bg-elevated px-3 font-mono text-mono-body text-text-primary focus:border-success focus:outline-none"
               >
-                {!clip.game && <option value="">Sem jogo</option>}
+                <option value="">Sem jogo definido</option>
                 {games.length === 0 && clip.game && (
                   <option value={clip.game.id}>{clip.game.name}</option>
                 )}
