@@ -396,6 +396,8 @@ export interface Clip extends ClipSummary {
   status: ClipStatus;
   file_size_bytes?: number | null;
   mime_type: VideoMimeType;
+  video_width?: number | null;
+  video_height?: number | null;
   technical_metadata?: ClipTechnicalMetadata | null;
   updated_at: string;
 }
