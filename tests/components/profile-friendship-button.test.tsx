@@ -244,4 +244,82 @@ describe('PublicProfileView dynamic friendship button (/u/[username])', () => {
     expect(await screen.findByRole('button', { name: '+ ADICIONAR AMIGO' })).toBeInTheDocument();
     expect(screen.getByText('Pedido de amizade recusado.')).toBeInTheDocument();
   });
+
+  it('renders mobile-first profile header, symmetric 3-column stats, proportional tabs and bottom spacing', async () => {
+    const user = userEvent.setup();
+    mockAuthenticatedBoot();
+
+    vi.spyOn(userService, 'getPublicProfile').mockResolvedValueOnce(
+      makeTargetProfile({
+        friendship_status: 'none',
+        collections_visibility: 'public',
+        stats: {
+          clips_count: 5,
+          total_views: 1420,
+          total_likes: 89,
+          collections_count: 2,
+        },
+      }),
+    );
+
+    const listCollectionsSpy = vi.spyOn(userService, 'listUserCollections').mockResolvedValueOnce({
+      items: [],
+      page: 1,
+      page_size: 12,
+      total: 2,
+      total_pages: 1,
+    });
+
+    renderProfile();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('public-profile-header')).toBeInTheDocument();
+    });
+
+    // Bottom breathing room for mobile fixed footer elements
+    expect(screen.getByTestId('public-profile-main')).toHaveClass('pb-24', 'md:pb-10');
+
+    // Identity badges separated from dedicated full-width mobile friendship action slot
+    const badgesRow = screen.getByTestId('public-profile-identity-badges');
+    expect(badgesRow).toHaveClass('flex-wrap', 'items-center', 'gap-1.5');
+    expect(badgesRow).toHaveTextContent('@fallen_br');
+    expect(badgesRow).toHaveTextContent('@fallen_disc');
+
+    const friendshipSlot = screen.getByTestId('public-profile-friendship-slot');
+    expect(friendshipSlot).toHaveClass('w-full', 'sm:w-auto');
+    expect(screen.getByTestId('friendship-add-btn')).toHaveClass('w-full', 'sm:w-auto');
+
+    // Symmetric 3-column stats grid spanning 100% width on mobile
+    const statsGrid = screen.getByTestId('public-profile-stats');
+    expect(statsGrid).toHaveClass('grid', 'w-full', 'grid-cols-3', 'gap-2');
+    expect(statsGrid).toHaveTextContent('5');
+    expect(statsGrid).toHaveTextContent('Clipes');
+    expect(statsGrid).toHaveTextContent('1420');
+    expect(statsGrid).toHaveTextContent('Views');
+    expect(statsGrid).toHaveTextContent('89');
+    expect(statsGrid).toHaveTextContent('Likes');
+
+    // Proportional 2-column mobile tab bar switching between Clipes and Coleções
+    const tablist = screen.getByTestId('public-profile-tablist');
+    expect(tablist).toHaveAttribute('role', 'tablist');
+    expect(tablist).toHaveClass('grid', 'grid-cols-2', 'sm:flex');
+
+    const clipsTab = screen.getByRole('tab', { name: /Clipes/i });
+    const collectionsTab = screen.getByRole('tab', { name: /Coleções/i });
+    expect(clipsTab).toHaveAttribute('aria-selected', 'true');
+    expect(clipsTab).toHaveClass('min-h-[40px]');
+    expect(collectionsTab).toHaveAttribute('aria-selected', 'false');
+    expect(collectionsTab).toHaveClass('min-h-[40px]');
+
+    await user.click(collectionsTab);
+    expect(collectionsTab).toHaveAttribute('aria-selected', 'true');
+    expect(clipsTab).toHaveAttribute('aria-selected', 'false');
+    await waitFor(() => {
+      expect(listCollectionsSpy).toHaveBeenCalledWith('fallen_br', { page: 1, page_size: 12 });
+    });
+
+    await user.click(clipsTab);
+    expect(clipsTab).toHaveAttribute('aria-selected', 'true');
+    expect(collectionsTab).toHaveAttribute('aria-selected', 'false');
+  });
 });
