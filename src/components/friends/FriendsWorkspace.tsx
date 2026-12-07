@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock, Search, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import {
   isAdminSection,
   LiquidSidebar,
   resolveAdminSectionPath,
   type DashboardSection,
 } from '@/components/dashboard/LiquidSidebar';
+import { FriendsInviteBanner } from '@/components/friends/FriendsInviteBanner';
 import { FriendRequestsTab } from '@/components/friends/FriendRequestsTab';
 import { FriendsListTab } from '@/components/friends/FriendsListTab';
-import { InviteLinkCard } from '@/components/friends/InviteLinkCard';
+import { FriendsTabBar, type FriendsTabId } from '@/components/friends/FriendsTabBar';
 import { UserSearchTab } from '@/components/friends/UserSearchTab';
 import { useSidebarState } from '@/contexts/sidebar-context';
 import { useToast } from '@/contexts/toast-context';
@@ -21,8 +22,6 @@ import { friendsService } from '@/services/friends-service';
 import { invitesService } from '@/services/invites-service';
 import type { FriendItem, FriendRequest } from '@/types/friendship';
 import type { MyInviteResponse } from '@/types/invite';
-
-type FriendsTabId = 'friends' | 'requests' | 'search';
 
 export function FriendsWorkspace() {
   const router = useRouter();
@@ -211,15 +210,18 @@ export function FriendsWorkspace() {
         onLogout={() => void handleLogout()}
       />
 
-      <main className="min-w-0 flex-1 p-4 pb-24 md:p-6 lg:p-8">
-        <div className="mx-auto max-w-5xl space-y-6">
+      <main
+        data-testid="friends-main-content"
+        className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-8"
+      >
+        <div className="mx-auto max-w-5xl space-y-4 md:space-y-6">
           {/* Cabeçalho */}
-          <header className="flex items-center gap-3.5 rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-5 sm:p-6">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-border-muted bg-bg-deep text-success">
+          <header className="flex items-center gap-3 rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-4 sm:gap-3.5 sm:p-5 md:p-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-border-muted bg-bg-deep text-success sm:h-11 sm:w-11">
               <Users className="h-5 w-5" aria-hidden="true" />
             </span>
-            <div className="min-w-0 space-y-1">
-              <h1 className="font-display text-display-hero uppercase tracking-[0.06em] text-text-primary">
+            <div className="min-w-0 space-y-0.5 sm:space-y-1">
+              <h1 className="font-display text-display-lg uppercase tracking-[0.06em] text-text-primary sm:text-display-hero">
                 AMIGOS
               </h1>
               <p className="font-mono text-mono-meta text-text-secondary">
@@ -230,90 +232,20 @@ export function FriendsWorkspace() {
           </header>
 
           {/* Card de Convite Pessoal */}
-          <InviteLinkCard
+          <FriendsInviteBanner
             invite={myInvite}
             isLoading={isLoadingInvite}
             onRetry={() => void loadMyInvite()}
           />
 
           {/* Barra de 3 Abas */}
-          <div
-            role="tablist"
-            aria-label="Seções de amizades"
-            className="flex flex-wrap gap-2 rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-2"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'friends'}
-              onClick={() => setActiveTab('friends')}
-              className={`inline-flex min-w-fit flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-card border px-4 py-2.5 font-mono text-mono-body transition-colors ${
-                activeTab === 'friends'
-                  ? 'border-success bg-bg-deep font-semibold text-text-primary'
-                  : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-              }`}
-            >
-              <Users
-                className={`h-4 w-4 shrink-0 ${
-                  activeTab === 'friends' ? 'text-success' : 'text-text-muted'
-                }`}
-                aria-hidden="true"
-              />
-              <span>Meus Amigos</span>
-              <span className="rounded-control border border-border-muted bg-bg-surface px-1.5 py-0.5 font-mono text-mono-badge text-text-secondary">
-                {friends.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'requests'}
-              onClick={() => setActiveTab('requests')}
-              className={`inline-flex min-w-fit flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-card border px-4 py-2.5 font-mono text-mono-body transition-colors ${
-                activeTab === 'requests'
-                  ? 'border-success bg-bg-deep font-semibold text-text-primary'
-                  : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-              }`}
-            >
-              <Clock
-                className={`h-4 w-4 shrink-0 ${
-                  activeTab === 'requests' ? 'text-success' : 'text-text-muted'
-                }`}
-                aria-hidden="true"
-              />
-              <span>Pedidos Pendentes</span>
-              <span
-                className={`rounded-control px-1.5 py-0.5 font-mono text-mono-badge ${
-                  receivedRequests.length > 0
-                    ? 'bg-danger font-bold text-text-primary'
-                    : 'border border-border-muted bg-bg-surface text-text-secondary'
-                }`}
-              >
-                {totalPendingRequests}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'search'}
-              onClick={() => setActiveTab('search')}
-              className={`inline-flex min-w-fit flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-card border px-4 py-2.5 font-mono text-mono-body transition-colors ${
-                activeTab === 'search'
-                  ? 'border-success bg-bg-deep font-semibold text-text-primary'
-                  : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-              }`}
-            >
-              <Search
-                className={`h-4 w-4 shrink-0 ${
-                  activeTab === 'search' ? 'text-success' : 'text-text-muted'
-                }`}
-                aria-hidden="true"
-              />
-              <span>Buscar Pessoas</span>
-            </button>
-          </div>
+          <FriendsTabBar
+            activeTab={activeTab}
+            friendsCount={friends.length}
+            totalPendingRequests={totalPendingRequests}
+            receivedRequestsCount={receivedRequests.length}
+            onSelectTab={setActiveTab}
+          />
 
           {/* Conteúdo da Aba */}
           {activeTab === 'friends' && (
