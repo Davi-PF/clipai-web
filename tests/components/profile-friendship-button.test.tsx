@@ -194,56 +194,85 @@ describe('PublicProfileView dynamic friendship button (/u/[username])', () => {
       expect(acceptSpy).toHaveBeenCalledWith('f-200');
     });
 
-    const friendsBtn = await screen.findByTestId('friendship-accepted-btn');
+    const acceptedActions = await screen.findByTestId('friendship-accepted-actions');
+    expect(acceptedActions).toHaveClass('inline-flex', 'items-center', 'gap-1.5', 'self-center');
     expect(screen.getByText('@fallen_br').className).toContain('h-6');
-    expect(friendsBtn).toHaveTextContent('AMIGOS ✓');
-    expect(friendsBtn.className).toContain('h-6');
-    expect(friendsBtn.className).toContain('rounded-control');
-    expect(friendsBtn.className).toContain('bg-bg-deep');
-    expect(friendsBtn.className).toContain('border-success');
-    expect(friendsBtn.className).toContain('text-success');
-    expect(friendsBtn.className).not.toContain('bg-success-surface');
-    expect(friendsBtn.className).not.toContain('min-h-9');
+    expect(screen.queryByRole('menu', { name: 'Opções de amizade' })).not.toBeInTheDocument();
 
-    // Open dropdown, verify compact proportions, close with Escape and outside click, then unfriend
-    await user.click(friendsBtn);
-    expect(friendsBtn).toHaveAttribute('aria-expanded', 'true');
-    const friendshipMenu = screen.getByRole('menu', { name: 'Opções de amizade' });
-    expect(friendshipMenu).toBeInTheDocument();
-    expect(friendshipMenu).toHaveClass(
-      'mt-1.5',
-      'w-max',
-      'min-w-[156px]',
-      'max-w-[200px]',
+    // Mobile two-row header pairs display name with FriendshipActionButton, keeping badges together below; desktop collapses via sm:contents
+    const identityHeader = screen.getByTestId('public-profile-identity-header');
+    const nameRow = screen.getByTestId('public-profile-name-row');
+    const badgesRow = screen.getByTestId('public-profile-badges-row');
+    expect(identityHeader).toHaveClass(
+      'flex-col',
+      'sm:flex-row',
+      'sm:flex-wrap',
+      'sm:items-center',
+    );
+    expect(nameRow).toHaveClass('flex', 'items-center', 'gap-2', 'sm:contents');
+    expect(nameRow).toContainElement(screen.getByRole('heading', { name: 'FalleN' }));
+    expect(nameRow).toContainElement(acceptedActions);
+    expect(badgesRow).toHaveClass('flex', 'flex-wrap', 'items-center', 'gap-2', 'sm:contents');
+    expect(badgesRow).toContainElement(screen.getByText('@fallen_br'));
+    expect(badgesRow).toContainElement(screen.getByTestId('discord-badge'));
+
+    // Initial state: only "Amigo" icon button is shown; "Desfazer amizade" is hidden from DOM
+    const friendBtn = screen.getByRole('button', { name: 'Amigo' });
+    expect(friendBtn).toHaveAttribute('title', 'Amigo');
+    expect(friendBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(friendBtn).toHaveClass(
+      'h-6',
+      'w-6',
+      'rounded-control',
+      'border-[#2EB886]/60',
+      'bg-bg-deep/90',
+      'text-[#2EB886]',
+      'focus:outline-none',
+    );
+    expect(friendBtn.querySelector('svg')).toHaveClass('h-3.5', 'w-3.5', 'shrink-0');
+    expect(screen.getByText('Amigo')).toHaveAttribute('role', 'tooltip');
+    expect(screen.queryByRole('button', { name: 'Desfazer amizade' })).not.toBeInTheDocument();
+
+    // First click reveals "Desfazer amizade"; second click hides it again
+    await user.click(friendBtn);
+    expect(friendBtn).toHaveAttribute('aria-expanded', 'true');
+    const revealedUnfriendBtn = screen.getByRole('button', { name: 'Desfazer amizade' });
+    expect(revealedUnfriendBtn).toHaveAttribute('title', 'Desfazer amizade');
+    expect(revealedUnfriendBtn).toHaveClass(
+      'h-6',
+      'w-6',
       'rounded-control',
       'border-border-muted',
-      'bg-bg-surface',
-      'p-1',
+      'bg-bg-deep/90',
+      'text-text-secondary',
+      'focus:outline-none',
     );
-    expect(friendshipMenu).not.toHaveClass('min-w-[200px]');
+    expect(revealedUnfriendBtn.querySelector('svg')).toHaveClass('h-3.5', 'w-3.5', 'shrink-0');
+    expect(screen.getByText('Desfazer amizade')).toHaveAttribute('role', 'tooltip');
 
-    const unfriendMenuItem = screen.getByRole('menuitem', { name: 'Desfazer amizade' });
-    expect(unfriendMenuItem).toHaveClass(
-      'rounded-[6px]',
-      'px-2.5',
-      'py-1.5',
-      'text-xs',
-      'font-mono',
-      'text-danger-text',
-    );
-    expect(unfriendMenuItem.querySelector('svg')).toHaveClass('h-3.5', 'w-3.5', 'shrink-0');
+    await user.click(friendBtn);
+    expect(friendBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Desfazer amizade' })).not.toBeInTheDocument();
 
+    // Reopen and hide with Escape
+    await user.click(friendBtn);
+    expect(screen.getByRole('button', { name: 'Desfazer amizade' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(friendsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(friendBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Desfazer amizade' })).not.toBeInTheDocument();
 
-    // Reopen and close via outside click
-    await user.click(friendsBtn);
-    expect(friendsBtn).toHaveAttribute('aria-expanded', 'true');
+    // Reopen and hide with outside click
+    await user.click(friendBtn);
+    expect(screen.getByRole('button', { name: 'Desfazer amizade' })).toBeInTheDocument();
     await user.click(screen.getByText('Professor do CS2.'));
-    expect(friendsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(friendBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Desfazer amizade' })).not.toBeInTheDocument();
 
-    await user.click(friendsBtn);
-    await user.click(screen.getByRole('menuitem', { name: 'Desfazer amizade' }));
+    // Reopen and click "Desfazer amizade" -> hides inline action and opens confirmation dialog
+    await user.click(friendBtn);
+    await user.click(screen.getByRole('button', { name: 'Desfazer amizade' }));
+    expect(friendBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Desfazer amizade' })).not.toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: 'DESFAZER AMIZADE?' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'DESFAZER AMIZADE' }));
