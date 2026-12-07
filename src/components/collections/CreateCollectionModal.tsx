@@ -4,6 +4,7 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, FolderPlus, Lock, X } from 'lucide-react';
 import { CollectionPrivacySelector } from '@/components/collections/CollectionPrivacySelector';
+import { CollectionWebhookField } from '@/components/collections/CollectionWebhookField';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/contexts/toast-context';
@@ -15,7 +16,7 @@ import {
   normalizeCollectionVisibility,
 } from '@/lib/collection-privacy';
 import { collectionsService } from '@/services/collections-service';
-import { MAX_COLLECTIONS_PER_USER } from '@/lib/validators';
+import { MAX_COLLECTIONS_PER_USER, validateDiscordWebhookUrl } from '@/lib/validators';
 import type { Collection, CollectionVisibility } from '@/types/collection';
 
 const ACCENT_COLOR_OPTIONS = [
@@ -48,7 +49,9 @@ export function CreateCollectionModal({
   const [privacy, setPrivacy] = useState<CollectionVisibility>('public');
   const [showOnProfile, setShowOnProfile] = useState(false);
   const [accentColor, setAccentColor] = useState<string>(ACCENT_COLOR_OPTIONS[0].hex);
+  const [discordWebhookUrl, setDiscordWebhookUrl] = useState('');
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [webhookError, setWebhookError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const isEditMode = Boolean(initialCollection);
@@ -69,7 +72,9 @@ export function CreateCollectionModal({
     setPrivacy(normalizeCollectionVisibility(initialCollection?.privacy));
     setShowOnProfile(Boolean(initialCollection?.show_on_profile));
     setAccentColor(initialCollection?.accent_color ?? ACCENT_COLOR_OPTIONS[0].hex);
+    setDiscordWebhookUrl(initialCollection?.discord_webhook_url ?? '');
     setTitleError(null);
+    setWebhookError(null);
   }, [isOpen, initialCollection]);
 
   if (!isOpen) {
@@ -88,8 +93,17 @@ export function CreateCollectionModal({
       return;
     }
 
+    const webhookValidation = validateDiscordWebhookUrl(discordWebhookUrl, { allowEmpty: true });
+    if (!webhookValidation.valid) {
+      setTitleError(null);
+      setWebhookError(webhookValidation.errorMessage);
+      return;
+    }
+
     setTitleError(null);
+    setWebhookError(null);
     setIsSaving(true);
+    const normalizedWebhookUrl = discordWebhookUrl.trim() || null;
 
     try {
       const saved =
@@ -100,6 +114,7 @@ export function CreateCollectionModal({
               privacy,
               show_on_profile: showOnProfile,
               accent_color: accentColor,
+              discord_webhook_url: normalizedWebhookUrl,
             })
           : await collectionsService.createCollection({
               title: trimmedTitle,
@@ -107,6 +122,7 @@ export function CreateCollectionModal({
               privacy,
               show_on_profile: showOnProfile,
               accent_color: accentColor,
+              discord_webhook_url: normalizedWebhookUrl,
             });
 
       success(isEditMode ? 'Coleção atualizada com sucesso!' : 'Coleção criada com sucesso!');
@@ -319,6 +335,14 @@ export function CreateCollectionModal({
                 </p>
               </div>
             )}
+
+            <CollectionWebhookField
+              value={discordWebhookUrl}
+              error={webhookError}
+              disabled={isSaving}
+              onChange={setDiscordWebhookUrl}
+              onErrorChange={setWebhookError}
+            />
 
             <div className="flex flex-col-reverse gap-3 border-t border-border-muted pt-4 sm:flex-row sm:justify-end">
               <Button type="button" variant="secondary" onClick={onClose} disabled={isSaving}>
