@@ -2,25 +2,16 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Film,
-  FolderKanban,
-  Settings,
-  UserX,
-} from 'lucide-react';
-import { FriendshipActionButton } from '@/components/profile/FriendshipActionButton';
+import { ArrowLeft, ChevronLeft, ChevronRight, Film, UserX } from 'lucide-react';
 import { ProfileClipCard } from '@/components/profile/ProfileClipCard';
 import {
   ProfileCollectionsSection,
   type ProfileCollectionsLoadState,
 } from '@/components/profile/ProfileCollectionsSection';
+import { ProfileHeaderCard } from '@/components/profile/ProfileHeaderCard';
+import { ProfileTabBar, type ProfileTabId } from '@/components/profile/ProfileTabBar';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
-import { DiscordBadge } from '@/components/ui/DiscordBadge';
-import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { ApiClientError } from '@/lib/api-client';
 import { normalizeCollectionVisibility } from '@/lib/collection-privacy';
@@ -28,10 +19,9 @@ import { userService } from '@/services/user-service';
 import type { ClipSummary } from '@/types/clip';
 import type { Collection } from '@/types/collection';
 import type { FriendshipStatus } from '@/types/friendship';
-import { getUserDisplayName, type PublicUserProfile } from '@/types/user';
+import type { PublicUserProfile } from '@/types/user';
 
 type ProfileLoadState = 'loading' | 'ready' | 'not_found' | 'error';
-type ProfileTabId = 'clips' | 'collections';
 
 const CLIPS_PAGE_SIZE = 12;
 const COLLECTIONS_PAGE_SIZE = 12;
@@ -170,8 +160,11 @@ export function PublicProfileView({ username }: Readonly<{ username: string }>) 
     collectionsTotal ?? profile?.stats?.collections_count ?? profile?.collections_count ?? 0;
 
   return (
-    <main className="min-h-screen bg-bg-deep px-4 py-8 text-text-primary md:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <main
+      data-testid="public-profile-main"
+      className="min-h-screen bg-bg-deep px-4 pb-24 pt-6 text-text-primary md:px-8 md:pb-10 md:pt-8"
+    >
+      <div className="mx-auto max-w-6xl space-y-5 sm:space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={currentUser ? '/dashboard' : '/'}
@@ -234,171 +227,25 @@ export function PublicProfileView({ username }: Readonly<{ username: string }>) 
         {loadState === 'ready' && profile && (
           <>
             {/* Card Principal do Perfil Público */}
-            <section
-              data-testid="public-profile-header"
-              className="rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-6"
-            >
-              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <UserAvatar
-                    username={profile.username}
-                    displayName={profile.display_name}
-                    avatarUrl={profile.avatar_url}
-                    size="xl"
-                  />
-
-                  <div className="space-y-2">
-                    <div
-                      data-testid="public-profile-identity-header"
-                      className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5"
-                    >
-                      <div
-                        data-testid="public-profile-name-row"
-                        className="flex flex-wrap items-center gap-2 sm:contents"
-                      >
-                        <h1 className="font-display text-display-hero uppercase text-text-primary sm:order-1">
-                          {getUserDisplayName(profile)}
-                        </h1>
-                        {!isOwnProfile && (
-                          <div className="inline-flex items-center self-center sm:order-3">
-                            <FriendshipActionButton
-                              targetUserId={profile.id}
-                              targetUsername={profile.username}
-                              targetDisplayName={getUserDisplayName(profile)}
-                              isAuthenticated={Boolean(currentUser)}
-                              status={profile.friendship_status ?? 'none'}
-                              friendshipId={profile.friendship_id ?? null}
-                              onStatusChange={handleFriendshipStatusChange}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div
-                        data-testid="public-profile-badges-row"
-                        className="flex flex-wrap items-center gap-2 sm:contents"
-                      >
-                        <span className="inline-flex h-6 items-center rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none text-text-secondary sm:order-2">
-                          @{profile.username}
-                        </span>
-                        {profile.discord_linked && (
-                          <div className="inline-flex items-center sm:order-2">
-                            <DiscordBadge discordUsername={profile.discord_username} />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <p className="max-w-2xl font-mono text-mono-body text-text-secondary">
-                      {profile.bio || 'Jogador da comunidade CLIPAÍ.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-card border border-border-muted bg-bg-deep px-4 py-2.5 text-center">
-                      <span className="block font-display text-display-md text-text-primary">
-                        {clipsCount}
-                      </span>
-                      <span className="font-mono text-mono-badge uppercase text-text-muted">
-                        Clipes
-                      </span>
-                    </div>
-                    <div className="rounded-card border border-border-muted bg-bg-deep px-4 py-2.5 text-center">
-                      <span className="block font-display text-display-md text-text-primary">
-                        {totalViews}
-                      </span>
-                      <span className="font-mono text-mono-badge uppercase text-text-muted">
-                        Views
-                      </span>
-                    </div>
-                    <div className="rounded-card border border-border-muted bg-bg-deep px-4 py-2.5 text-center">
-                      <span className="block font-display text-display-md text-danger">
-                        {totalLikes}
-                      </span>
-                      <span className="font-mono text-mono-badge uppercase text-text-muted">
-                        Likes
-                      </span>
-                    </div>
-                  </div>
-
-                  {isOwnProfile && (
-                    <Link href="/settings">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<Settings className="h-4 w-4" />}
-                      >
-                        Editar perfil
-                      </Button>
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </section>
+            <ProfileHeaderCard
+              profile={profile}
+              isOwnProfile={isOwnProfile}
+              isAuthenticated={Boolean(currentUser)}
+              clipsCount={clipsCount}
+              totalViews={totalViews}
+              totalLikes={totalLikes}
+              onFriendshipStatusChange={handleFriendshipStatusChange}
+            />
 
             {/* Barra de Abas: Clipes & Coleções */}
-            <div
-              role="tablist"
-              aria-label="Seções do perfil"
-              className="flex flex-wrap gap-2 rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-2"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="profile-tab-clips"
-                aria-selected={resolvedTab === 'clips'}
-                aria-controls="profile-tabpanel-clips"
-                onClick={() => setActiveTab('clips')}
-                className={`inline-flex min-w-fit flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-card border px-4 py-2.5 font-mono text-mono-body transition-colors sm:flex-none ${
-                  resolvedTab === 'clips'
-                    ? 'border-success bg-bg-deep font-semibold text-text-primary'
-                    : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-                }`}
-              >
-                <Film
-                  className={`h-4 w-4 shrink-0 ${
-                    resolvedTab === 'clips' ? 'text-success' : 'text-text-muted'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>Clipes</span>
-                <span className="rounded-control border border-border-muted bg-bg-surface px-1.5 py-0.5 font-mono text-mono-badge text-text-secondary">
-                  {clipsCount}
-                </span>
-              </button>
-
-              {canShowCollectionsTab && (
-                <button
-                  type="button"
-                  role="tab"
-                  id="profile-tab-collections"
-                  aria-selected={resolvedTab === 'collections'}
-                  aria-controls="profile-tabpanel-collections"
-                  onClick={() => setActiveTab('collections')}
-                  className={`inline-flex min-w-fit flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-card border px-4 py-2.5 font-mono text-mono-body transition-colors sm:flex-none ${
-                    resolvedTab === 'collections'
-                      ? 'border-success bg-bg-deep font-semibold text-text-primary'
-                      : 'border-transparent bg-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-                  }`}
-                >
-                  <FolderKanban
-                    className={`h-4 w-4 shrink-0 ${
-                      resolvedTab === 'collections' ? 'text-success' : 'text-text-muted'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>Coleções</span>
-                  {!isAnonymousFriendsGate && (
-                    <span className="rounded-control border border-border-muted bg-bg-surface px-1.5 py-0.5 font-mono text-mono-badge text-text-secondary">
-                      {collectionsCount}
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
+            <ProfileTabBar
+              activeTab={resolvedTab}
+              clipsCount={clipsCount}
+              collectionsCount={collectionsCount}
+              canShowCollectionsTab={canShowCollectionsTab}
+              isAnonymousFriendsGate={isAnonymousFriendsGate}
+              onSelectTab={setActiveTab}
+            />
 
             {resolvedTab === 'clips' ? (
               <section

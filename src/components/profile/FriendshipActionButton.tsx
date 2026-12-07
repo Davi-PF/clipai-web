@@ -29,10 +29,10 @@ const ICON_TOOLTIP_CLASS =
   'pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-[6px] border border-border-muted bg-bg-deep px-2 py-0.5 font-mono text-[11px] text-text-primary opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100';
 
 const PRIMARY_COMPACT_CTA_CLASS =
-  'inline-flex h-7 items-center gap-1.5 rounded-control border border-success bg-success px-3 font-display text-display-cta uppercase text-bg-deep transition-colors hover:border-success-surface hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:opacity-55';
+  'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-control border border-success bg-success px-3 font-display text-display-cta uppercase text-bg-deep transition-colors hover:border-success-surface hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:opacity-55 sm:h-7 sm:w-auto';
 
 const STATUS_PILL_BASE_CLASS =
-  'inline-flex h-6 items-center gap-1.5 rounded-control border bg-bg-deep px-2.5 font-mono text-mono-badge/none font-semibold uppercase transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 disabled:opacity-55';
+  'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-control border bg-bg-deep px-3 font-mono text-mono-badge/none font-semibold uppercase transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 disabled:opacity-55 sm:h-6 sm:w-auto sm:px-2.5';
 
 export interface FriendshipActionButtonProps {
   targetUserId: string;
@@ -125,7 +125,7 @@ function PendingReceivedActions({
   return (
     <div
       data-testid="friendship-received-actions"
-      className="inline-flex flex-wrap items-center gap-2"
+      className="grid w-full grid-cols-2 items-center gap-2 sm:inline-flex sm:w-auto sm:flex-wrap"
     >
       <button
         type="button"
@@ -144,7 +144,7 @@ function PendingReceivedActions({
         type="button"
         disabled={isBusy}
         onClick={onDecline}
-        className="inline-flex h-7 items-center gap-1.5 rounded-control border border-danger bg-bg-deep px-3 font-display text-display-cta uppercase text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-55"
+        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-control border border-danger bg-bg-deep px-3 font-display text-display-cta uppercase text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-55 sm:h-7 sm:w-auto"
       >
         <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>RECUSAR</span>
@@ -169,7 +169,10 @@ function PendingSentFriendshipMenu({
   onCancelRequest,
 }: Readonly<PendingSentMenuProps>) {
   return (
-    <div ref={menuContainerRef} className="relative inline-flex items-center">
+    <div
+      ref={menuContainerRef}
+      className="relative flex w-full items-center sm:inline-flex sm:w-auto"
+    >
       <button
         type="button"
         data-testid="friendship-pending-sent-btn"
@@ -311,10 +314,14 @@ export function FriendshipActionButton({
   if (!isAuthenticated) {
     const loginHref = `/login?redirect=${encodeURIComponent(`/u/${targetUsername}`)}`;
     return (
-      <Link href={loginHref} data-testid="friendship-login-cta" className="inline-flex">
+      <Link
+        href={loginHref}
+        data-testid="friendship-login-cta"
+        className="inline-flex w-full sm:w-auto"
+      >
         <button
           type="button"
-          className="inline-flex h-7 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-display text-display-cta uppercase text-text-primary transition-colors hover:border-success hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success"
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-display text-display-cta uppercase text-text-primary transition-colors hover:border-success hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success sm:h-7 sm:w-auto"
         >
           <UserPlus className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
           <span>ENTRAR PARA ADICIONAR</span>
