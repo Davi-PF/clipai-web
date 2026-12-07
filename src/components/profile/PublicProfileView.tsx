@@ -248,27 +248,45 @@ export function PublicProfileView({ username }: Readonly<{ username: string }>) 
                   />
 
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h1 className="font-display text-display-hero uppercase text-text-primary">
-                        {getUserDisplayName(profile)}
-                      </h1>
-                      <span className="inline-flex h-6 items-center rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none text-text-secondary">
-                        @{profile.username}
-                      </span>
-                      {profile.discord_linked && (
-                        <DiscordBadge discordUsername={profile.discord_username} />
-                      )}
-                      {!isOwnProfile && (
-                        <FriendshipActionButton
-                          targetUserId={profile.id}
-                          targetUsername={profile.username}
-                          targetDisplayName={getUserDisplayName(profile)}
-                          isAuthenticated={Boolean(currentUser)}
-                          status={profile.friendship_status ?? 'none'}
-                          friendshipId={profile.friendship_id ?? null}
-                          onStatusChange={handleFriendshipStatusChange}
-                        />
-                      )}
+                    <div
+                      data-testid="public-profile-identity-header"
+                      className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5"
+                    >
+                      <div
+                        data-testid="public-profile-name-row"
+                        className="flex flex-wrap items-center gap-2 sm:contents"
+                      >
+                        <h1 className="font-display text-display-hero uppercase text-text-primary sm:order-1">
+                          {getUserDisplayName(profile)}
+                        </h1>
+                        {!isOwnProfile && (
+                          <div className="inline-flex items-center self-center sm:order-3">
+                            <FriendshipActionButton
+                              targetUserId={profile.id}
+                              targetUsername={profile.username}
+                              targetDisplayName={getUserDisplayName(profile)}
+                              isAuthenticated={Boolean(currentUser)}
+                              status={profile.friendship_status ?? 'none'}
+                              friendshipId={profile.friendship_id ?? null}
+                              onStatusChange={handleFriendshipStatusChange}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div
+                        data-testid="public-profile-badges-row"
+                        className="flex flex-wrap items-center gap-2 sm:contents"
+                      >
+                        <span className="inline-flex h-6 items-center rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none text-text-secondary sm:order-2">
+                          @{profile.username}
+                        </span>
+                        {profile.discord_linked && (
+                          <div className="inline-flex items-center sm:order-2">
+                            <DiscordBadge discordUsername={profile.discord_username} />
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <p className="max-w-2xl font-mono text-mono-body text-text-secondary">
