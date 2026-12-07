@@ -63,7 +63,7 @@ describe('FriendsPage (/friends)', () => {
     clearAccessToken();
   });
 
-  it('copies personal invite link with Discord toast, manages friends/requests and searches users with debounce', async () => {
+  it('renders mobile-first compact tabs, invite banner with expandable details, friend actions and dock spacing', async () => {
     const user = userEvent.setup();
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -130,6 +130,8 @@ describe('FriendsPage (/friends)', () => {
       ],
     });
 
+    const removeSpy = vi.spyOn(friendsService, 'removeFriendship').mockResolvedValue(undefined);
+
     const searchSpy = vi.spyOn(friendsService, 'searchUsers').mockResolvedValue({
       items: [
         {
@@ -187,16 +189,74 @@ describe('FriendsPage (/friends)', () => {
       );
     });
 
-    expect(screen.getByTestId('friend-card-fer_br')).toBeInTheDocument();
-    expect(screen.getByTestId('discord-badge')).toHaveTextContent('@fer_god');
+    // Bottom padding reserves room for MobileFloatingDock
+    expect(screen.getByTestId('friends-main-content')).toHaveClass('pb-28', 'md:pb-10');
 
-    // Copy invite link
-    await user.click(screen.getByRole('button', { name: 'COPIAR LINK DE CONVITE' }));
+    // Horizontal segmented 3-column tab bar with active success border and accessible roles
+    const tabBar = screen.getByTestId('friends-tab-bar');
+    expect(tabBar).toHaveAttribute('role', 'tablist');
+    expect(tabBar).toHaveClass('grid', 'grid-cols-3');
+
+    const friendsTab = screen.getByTestId('friends-tab-friends');
+    const requestsTab = screen.getByTestId('friends-tab-requests');
+    const searchTab = screen.getByTestId('friends-tab-search');
+
+    expect(friendsTab).toHaveAttribute('aria-selected', 'true');
+    expect(friendsTab).toHaveClass('min-h-[40px]', 'border-success');
+    expect(friendsTab).toHaveTextContent('Amigos');
+    expect(friendsTab).toHaveTextContent('Meus Amigos');
+    expect(friendsTab).toHaveTextContent('1');
+
+    expect(requestsTab).toHaveAttribute('aria-selected', 'false');
+    expect(requestsTab).toHaveClass('min-h-[40px]');
+    expect(requestsTab).toHaveTextContent('Pendentes');
+    expect(requestsTab).toHaveTextContent('2');
+
+    expect(searchTab).toHaveAttribute('aria-selected', 'false');
+    expect(searchTab).toHaveClass('min-h-[40px]');
+    expect(searchTab).toHaveTextContent('Buscar');
+
+    // Compact mobile invite banner: copy directly + expand/collapse details
+    expect(screen.queryByTestId('mobile-invite-details')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mostrar detalhes do convite' }));
+    expect(screen.getByTestId('mobile-invite-details')).toHaveTextContent(
+      'https://clipai.com.br/invite/xK9mP2qR7zAb',
+    );
+    await user.click(screen.getByRole('button', { name: 'Ocultar detalhes do convite' }));
+    expect(screen.queryByTestId('mobile-invite-details')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('copy-invite-link-btn'));
     expect(writeTextMock).toHaveBeenCalledWith('https://clipai.com.br/invite/xK9mP2qR7zAb');
     expect(screen.getByText('Link copiado! Mande na call ou DM do Discord.')).toBeInTheDocument();
 
+    // Friend card identity, profile link, and two-step removal (cancel then confirm)
+    const friendCard = screen.getByTestId('friend-card-fer_br');
+    expect(friendCard).toBeInTheDocument();
+    expect(screen.getByTestId('discord-badge')).toHaveTextContent('@fer_god');
+
+    const profileLink = screen.getByRole('link', { name: 'Ver perfil' });
+    expect(profileLink).toHaveAttribute('href', '/u/fer_br');
+    expect(profileLink).toHaveClass('min-h-[36px]');
+
+    const removeBtn = screen.getByRole('button', { name: 'Desfazer amizade com @fer_br' });
+    expect(removeBtn).toHaveClass('min-h-[36px]');
+    await user.click(removeBtn);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(
+      screen.getByRole('button', { name: 'Desfazer amizade com @fer_br' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer amizade com @fer_br' }));
+    await user.click(screen.getByRole('button', { name: 'CONFIRMAR' }));
+    await waitFor(() => {
+      expect(removeSpy).toHaveBeenCalledWith('f-1');
+    });
+    expect(screen.getByTestId('friends-empty-state')).toBeInTheDocument();
+
     // Switch to Pedidos Pendentes tab
-    await user.click(screen.getByRole('tab', { name: /Pedidos Pendentes/i }));
+    await user.click(requestsTab);
+    expect(requestsTab).toHaveAttribute('aria-selected', 'true');
+    expect(friendsTab).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByTestId('received-request-taco_br')).toBeInTheDocument();
     expect(screen.getByTestId('sent-request-boltz_br')).toBeInTheDocument();
 
@@ -206,7 +266,8 @@ describe('FriendsPage (/friends)', () => {
     });
 
     // Switch to Buscar Pessoas tab
-    await user.click(screen.getByRole('tab', { name: /Buscar Pessoas/i }));
+    await user.click(searchTab);
+    expect(searchTab).toHaveAttribute('aria-selected', 'true');
     const searchInput = screen.getByLabelText('Buscar jogadores');
     await user.type(searchInput, 'ksc');
 
@@ -221,5 +282,62 @@ describe('FriendsPage (/friends)', () => {
       expect(sendSpy).toHaveBeenCalledWith('u-kscerato');
     });
     expect(await screen.findByRole('button', { name: 'Cancelar pedido' })).toBeInTheDocument();
+
+    // Switch back to Amigos tab after reload
+    await user.click(friendsTab);
+    expect(friendsTab).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('handles invite load error with retry and clipboard write failure gracefully', async () => {
+    const user = userEvent.setup();
+    const writeTextMock = vi.fn().mockRejectedValue(new Error('Clipboard denied'));
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    const inviteSpy = vi
+      .spyOn(invitesService, 'getMyInvite')
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({
+        invite_code: 'fallbackCode99',
+        invite_url: '',
+      });
+
+    vi.spyOn(friendsService, 'listFriends').mockResolvedValue({
+      items: [],
+      page: 1,
+      page_size: 50,
+      total: 0,
+      total_pages: 1,
+    });
+
+    vi.spyOn(friendsService, 'listRequests').mockResolvedValue({
+      received: [],
+      sent: [],
+    });
+
+    render(
+      <AppProviders>
+        <FriendsPage />
+      </AppProviders>,
+    );
+
+    const retryBtn = await screen.findByRole('button', { name: 'Tentar novamente' });
+    await user.click(retryBtn);
+
+    await waitFor(() => {
+      expect(inviteSpy).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId('personal-invite-url')).toHaveTextContent('/invite/fallbackCode99');
+    });
+
+    await user.click(screen.getByTestId('copy-invite-link-btn'));
+    expect(
+      await screen.findByText('Não foi possível copiar o link de convite automaticamente.'),
+    ).toBeInTheDocument();
+
+    // Empty friends list CTA switches to Buscar tab
+    await user.click(screen.getByRole('button', { name: 'BUSCAR PESSOAS' }));
+    expect(screen.getByTestId('friends-tab-search')).toHaveAttribute('aria-selected', 'true');
   });
 });
