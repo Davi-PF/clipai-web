@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_COLOR_TOKENS, SEMANTIC_COLOR_TOKENS, isOfficialHexColor } from '@/lib/design-tokens';
 import {
+  DISCORD_WEBHOOK_URL_MAX_LENGTH,
   MAX_AVATAR_SIZE_BYTES,
   MAX_BIO_LENGTH,
   MAX_VIDEO_SIZE_BYTES,
@@ -10,6 +11,7 @@ import {
   validateAvatarFileMeta,
   validateBio,
   validateClipDuration,
+  validateDiscordWebhookUrl,
   validateDisplayName,
   validateEmail,
   validateLoginPassword,
@@ -159,5 +161,32 @@ describe('validators & formatters', () => {
 
     expect(validateLoginPassword('qualquer').valid).toBe(true);
     expect(validateLoginPassword('').valid).toBe(false);
+  });
+
+  it('validates official Discord webhook URLs with anti-SSRF rules', () => {
+    expect(
+      validateDiscordWebhookUrl('https://discord.com/api/webhooks/123456789012345678/abc_DEF-123')
+        .valid,
+    ).toBe(true);
+    expect(
+      validateDiscordWebhookUrl('https://discordapp.com/api/webhooks/987654321098765432/token_xyz')
+        .valid,
+    ).toBe(true);
+
+    expect(validateDiscordWebhookUrl('   ', { allowEmpty: true })).toEqual({
+      valid: true,
+      errorMessage: null,
+    });
+    expect(validateDiscordWebhookUrl('   ', { allowEmpty: false }).valid).toBe(false);
+
+    expect(validateDiscordWebhookUrl('http://discord.com/api/webhooks/123456/token').valid).toBe(
+      false,
+    );
+    expect(
+      validateDiscordWebhookUrl('https://evil.example.com/api/webhooks/123456/token').valid,
+    ).toBe(false);
+
+    const overMaxUrl = `https://discord.com/api/webhooks/123456789/${'a'.repeat(DISCORD_WEBHOOK_URL_MAX_LENGTH)}`;
+    expect(validateDiscordWebhookUrl(overMaxUrl).valid).toBe(false);
   });
 });

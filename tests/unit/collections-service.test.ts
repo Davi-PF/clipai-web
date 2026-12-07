@@ -208,4 +208,59 @@ describe('collections-service & social clips-service', () => {
     expect(lastCallUrl).toContain('collection_id=col-1');
     expect(lastCallUrl).toContain('sort=popular');
   });
+
+  it('sends optional discord_webhook_url when creating and updating collections', async () => {
+    const webhookUrl = 'https://discord.com/api/webhooks/123456789012345678/col_token';
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'col-webhook',
+            title: 'Clutches',
+            discord_webhook_url: webhookUrl,
+            clips_count: 0,
+          }),
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'col-webhook',
+            title: 'Clutches',
+            discord_webhook_url: null,
+            clips_count: 0,
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const created = await collectionsService.createCollection({
+      title: 'Clutches',
+      privacy: 'public',
+      discord_webhook_url: webhookUrl,
+    });
+    expect(created.discord_webhook_url).toBe(webhookUrl);
+    expect(fetchMock.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Clutches',
+          privacy: 'public',
+          discord_webhook_url: webhookUrl,
+        }),
+      }),
+    );
+
+    const updated = await collectionsService.updateCollection('col-webhook', {
+      discord_webhook_url: null,
+    });
+    expect(updated.discord_webhook_url).toBeNull();
+    expect(fetchMock.mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ discord_webhook_url: null }),
+      }),
+    );
+  });
 });

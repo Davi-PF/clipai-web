@@ -284,4 +284,70 @@ describe('user-service', () => {
       }),
     );
   });
+
+  it('tests and updates/clears Discord webhook URL via userService', async () => {
+    const webhookUrl = 'https://discord.com/api/webhooks/123456789012345678/secret_token';
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            message: 'Mensagem de teste enviada com sucesso para o canal do Discord.',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            message: 'Mensagem de teste enviada com sucesso para o canal do Discord.',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'u1',
+            username: 'fallen_br',
+            email: 'gabriel@clipai.com.br',
+            display_name: 'FalleN',
+            avatar_url: null,
+            discord_webhook_url: null,
+            is_email_verified: true,
+            is_2fa_enabled: false,
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const withUrl = await userService.testDiscordWebhook(webhookUrl);
+    expect(withUrl.ok).toBe(true);
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('/api/v1/users/me/webhook/test');
+    expect(fetchMock.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ webhook_url: webhookUrl }),
+      }),
+    );
+
+    const withSaved = await userService.testDiscordWebhook();
+    expect(withSaved.ok).toBe(true);
+    expect(fetchMock.mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({
+        method: 'POST',
+        body: undefined,
+      }),
+    );
+
+    const cleared = await userService.updateProfile({ discord_webhook_url: null });
+    expect(cleared.discord_webhook_url).toBeNull();
+    expect(fetchMock.mock.calls[2]?.[1]).toEqual(
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ discord_webhook_url: null }),
+      }),
+    );
+  });
 });
