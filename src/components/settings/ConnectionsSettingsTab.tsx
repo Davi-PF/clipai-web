@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, Link2Off } from 'lucide-react';
+import { DiscordWebhookCard } from '@/components/settings/DiscordWebhookCard';
 import { SettingsStatusBadge } from '@/components/settings/SettingsStatusBadge';
 import { Button } from '@/components/ui/Button';
 import { DiscordBadge, DiscordIcon } from '@/components/ui/DiscordBadge';
@@ -184,6 +185,8 @@ export function ConnectionsSettingsTab({
           </div>
         )}
       </section>
+
+      <DiscordWebhookCard user={user} onUserUpdated={onUserUpdated} />
     </div>
   );
 }
