@@ -20,10 +20,10 @@ import { friendsService } from '@/services/friends-service';
 import type { FriendshipStatus } from '@/types/friendship';
 
 const DROPDOWN_PANEL_CLASS =
-  'absolute left-0 top-full z-30 mt-2 min-w-[200px] rounded-card border border-border-muted bg-bg-surface p-1.5 shadow-xl sm:left-auto sm:right-0';
+  'absolute left-0 top-full z-30 mt-1.5 w-max min-w-[156px] max-w-[200px] rounded-control border border-border-muted bg-bg-surface p-1 shadow-xl sm:left-auto sm:right-0';
 
 const DROPDOWN_DANGER_ITEM_CLASS =
-  'flex w-full items-center gap-2 rounded-control px-3 py-2 text-left font-mono text-mono-meta text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary disabled:opacity-50';
+  'flex w-full items-center gap-2 whitespace-nowrap rounded-[6px] px-2.5 py-1.5 text-left font-mono text-xs text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-50';
 
 const PRIMARY_COMPACT_CTA_CLASS =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-success bg-success px-3 font-display text-display-cta uppercase text-bg-deep transition-colors hover:border-success-surface hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:opacity-55';
@@ -195,7 +195,7 @@ function PendingSentFriendshipMenu({
             onClick={onCancelRequest}
             className={DROPDOWN_DANGER_ITEM_CLASS}
           >
-            <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Cancelar pedido</span>
           </button>
         </div>
@@ -248,7 +248,7 @@ function AcceptedFriendshipMenu({
             onClick={onOpenUnfriendDialog}
             className={DROPDOWN_DANGER_ITEM_CLASS}
           >
-            <UserMinus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <UserMinus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Desfazer amizade</span>
           </button>
         </div>
