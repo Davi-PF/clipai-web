@@ -20,10 +20,13 @@ import { friendsService } from '@/services/friends-service';
 import type { FriendshipStatus } from '@/types/friendship';
 
 const DROPDOWN_PANEL_CLASS =
-  'absolute left-0 top-full z-30 mt-1.5 w-max min-w-[156px] max-w-[200px] rounded-control border border-border-muted bg-bg-surface p-1 shadow-xl sm:left-auto sm:right-0';
+  'absolute left-0 top-full z-30 mt-1 w-max overflow-hidden rounded-control border border-border-muted bg-bg-surface p-0 shadow-lg';
 
 const DROPDOWN_DANGER_ITEM_CLASS =
-  'flex w-full items-center gap-2 whitespace-nowrap rounded-[6px] px-2.5 py-1.5 text-left font-mono text-xs text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-50';
+  'inline-flex h-7 min-h-0 w-full items-center gap-1.5 whitespace-nowrap px-3 py-0 font-mono text-[11px] font-medium uppercase tracking-normal text-danger-text transition-colors hover:bg-danger-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger disabled:opacity-50';
+
+const ICON_TOOLTIP_CLASS =
+  'pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-[6px] border border-border-muted bg-bg-deep px-2 py-0.5 font-mono text-[11px] text-text-primary opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100';
 
 const PRIMARY_COMPACT_CTA_CLASS =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-success bg-success px-3 font-display text-display-cta uppercase text-bg-deep transition-colors hover:border-success-surface hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:opacity-55';
@@ -204,54 +207,58 @@ function PendingSentFriendshipMenu({
   );
 }
 
-interface AcceptedMenuProps {
+interface AcceptedFriendshipActionsProps {
   menuContainerRef: RefObject<HTMLDivElement | null>;
-  isMenuOpen: boolean;
+  isActionsOpen: boolean;
   isBusy: boolean;
-  onToggleMenu: () => void;
+  onToggleActions: () => void;
   onOpenUnfriendDialog: () => void;
 }
 
-function AcceptedFriendshipMenu({
+function AcceptedFriendshipActions({
   menuContainerRef,
-  isMenuOpen,
+  isActionsOpen,
   isBusy,
-  onToggleMenu,
+  onToggleActions,
   onOpenUnfriendDialog,
-}: Readonly<AcceptedMenuProps>) {
+}: Readonly<AcceptedFriendshipActionsProps>) {
   return (
-    <div ref={menuContainerRef} className="relative inline-flex items-center">
+    <div
+      ref={menuContainerRef}
+      data-testid="friendship-accepted-actions"
+      className="inline-flex items-center gap-1.5 self-center"
+    >
       <button
         type="button"
-        data-testid="friendship-accepted-btn"
-        aria-haspopup="menu"
-        aria-expanded={isMenuOpen}
+        data-testid="friendship-accepted-badge"
         disabled={isBusy}
-        onClick={onToggleMenu}
-        className={`${STATUS_PILL_BASE_CLASS} border-success text-success focus-visible:ring-success`}
+        aria-label="Amigo"
+        title="Amigo"
+        aria-expanded={isActionsOpen}
+        onClick={onToggleActions}
+        className="group relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-[#2EB886]/60 bg-bg-deep/90 text-[#2EB886] transition-colors hover:border-[#2EB886] hover:bg-[#2EB886]/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 disabled:opacity-50"
       >
-        <UserCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-        <span>AMIGOS ✓</span>
-        <ChevronDown
-          className={`h-3 w-3 shrink-0 text-text-secondary transition-transform ${
-            isMenuOpen ? 'rotate-180' : ''
-          }`}
-          aria-hidden="true"
-        />
+        <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span role="tooltip" className={ICON_TOOLTIP_CLASS}>
+          Amigo
+        </span>
       </button>
 
-      {isMenuOpen && (
-        <div role="menu" aria-label="Opções de amizade" className={DROPDOWN_PANEL_CLASS}>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={onOpenUnfriendDialog}
-            className={DROPDOWN_DANGER_ITEM_CLASS}
-          >
-            <UserMinus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Desfazer amizade</span>
-          </button>
-        </div>
+      {isActionsOpen && (
+        <button
+          type="button"
+          data-testid="friendship-unfriend-btn"
+          disabled={isBusy}
+          aria-label="Desfazer amizade"
+          title="Desfazer amizade"
+          onClick={onOpenUnfriendDialog}
+          className="group relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-border-muted bg-bg-deep/90 text-text-secondary transition-colors hover:border-[#D93848]/60 hover:bg-danger-surface hover:text-danger-text focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D93848]/60 disabled:opacity-50"
+        >
+          <UserMinus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span role="tooltip" className={ICON_TOOLTIP_CLASS}>
+            Desfazer amizade
+          </span>
+        </button>
       )}
     </div>
   );
@@ -425,11 +432,11 @@ export function FriendshipActionButton({
 
   return (
     <>
-      <AcceptedFriendshipMenu
+      <AcceptedFriendshipActions
         menuContainerRef={menuContainerRef}
-        isMenuOpen={isMenuOpen}
+        isActionsOpen={isMenuOpen}
         isBusy={isBusy}
-        onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
+        onToggleActions={() => setIsMenuOpen((prev) => !prev)}
         onOpenUnfriendDialog={() => {
           setIsMenuOpen(false);
           setIsUnfriendOpen(true);
