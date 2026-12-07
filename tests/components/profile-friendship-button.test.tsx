@@ -205,11 +205,41 @@ describe('PublicProfileView dynamic friendship button (/u/[username])', () => {
     expect(friendsBtn.className).not.toContain('bg-success-surface');
     expect(friendsBtn.className).not.toContain('min-h-9');
 
-    // Open dropdown, close with Escape, reopen and click Desfazer amizade
+    // Open dropdown, verify compact proportions, close with Escape and outside click, then unfriend
     await user.click(friendsBtn);
     expect(friendsBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('menu', { name: 'Opções de amizade' })).toBeInTheDocument();
+    const friendshipMenu = screen.getByRole('menu', { name: 'Opções de amizade' });
+    expect(friendshipMenu).toBeInTheDocument();
+    expect(friendshipMenu).toHaveClass(
+      'mt-1.5',
+      'w-max',
+      'min-w-[156px]',
+      'max-w-[200px]',
+      'rounded-control',
+      'border-border-muted',
+      'bg-bg-surface',
+      'p-1',
+    );
+    expect(friendshipMenu).not.toHaveClass('min-w-[200px]');
+
+    const unfriendMenuItem = screen.getByRole('menuitem', { name: 'Desfazer amizade' });
+    expect(unfriendMenuItem).toHaveClass(
+      'rounded-[6px]',
+      'px-2.5',
+      'py-1.5',
+      'text-xs',
+      'font-mono',
+      'text-danger-text',
+    );
+    expect(unfriendMenuItem.querySelector('svg')).toHaveClass('h-3.5', 'w-3.5', 'shrink-0');
+
     await user.keyboard('{Escape}');
+    expect(friendsBtn).toHaveAttribute('aria-expanded', 'false');
+
+    // Reopen and close via outside click
+    await user.click(friendsBtn);
+    expect(friendsBtn).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByText('Professor do CS2.'));
     expect(friendsBtn).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(friendsBtn);
