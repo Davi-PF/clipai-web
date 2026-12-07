@@ -14,14 +14,20 @@ export interface FriendsInviteBannerProps {
   onRetry?: () => void;
 }
 
-function resolveDisplayInviteUrl(invite: MyInviteResponse): string {
+export function resolveDisplayInviteUrl(invite: MyInviteResponse): string {
+  const inviteCode = invite.invite_code.trim();
+  if (
+    inviteCode &&
+    typeof window !== 'undefined' &&
+    window.location.origin &&
+    window.location.origin !== 'null'
+  ) {
+    return `${window.location.origin}/invite/${inviteCode}`;
+  }
   if (invite.invite_url?.trim()) {
     return invite.invite_url.trim();
   }
-  if (typeof window !== 'undefined' && window.location.origin) {
-    return `${window.location.origin}/invite/${invite.invite_code}`;
-  }
-  return `/invite/${invite.invite_code}`;
+  return `/invite/${inviteCode}`;
 }
 
 export function FriendsInviteBanner({

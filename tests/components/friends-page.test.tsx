@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FriendsPage from '@/app/friends/page';
+import { resolveDisplayInviteUrl } from '@/components/friends/FriendsInviteBanner';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { clearAccessToken } from '@/lib/api-client';
 import { friendsService } from '@/services/friends-service';
@@ -71,9 +72,11 @@ describe('FriendsPage (/friends)', () => {
       configurable: true,
     });
 
+    const expectedInviteUrl = `${window.location.origin}/invite/xK9mP2qR7zAb`;
+
     vi.spyOn(invitesService, 'getMyInvite').mockResolvedValue({
       invite_code: 'xK9mP2qR7zAb',
-      invite_url: 'https://clipai.com.br/invite/xK9mP2qR7zAb',
+      invite_url: 'https://stale-api-host.example/invite/xK9mP2qR7zAb',
     });
 
     vi.spyOn(friendsService, 'listFriends').mockResolvedValue({
@@ -184,9 +187,7 @@ describe('FriendsPage (/friends)', () => {
 
     // Wait for invite card & friends list
     await waitFor(() => {
-      expect(screen.getByTestId('personal-invite-url')).toHaveTextContent(
-        'https://clipai.com.br/invite/xK9mP2qR7zAb',
-      );
+      expect(screen.getByTestId('personal-invite-url')).toHaveTextContent(expectedInviteUrl);
     });
 
     // Bottom padding reserves room for MobileFloatingDock
@@ -219,14 +220,12 @@ describe('FriendsPage (/friends)', () => {
     // Compact mobile invite banner: copy directly + expand/collapse details
     expect(screen.queryByTestId('mobile-invite-details')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mostrar detalhes do convite' }));
-    expect(screen.getByTestId('mobile-invite-details')).toHaveTextContent(
-      'https://clipai.com.br/invite/xK9mP2qR7zAb',
-    );
+    expect(screen.getByTestId('mobile-invite-details')).toHaveTextContent(expectedInviteUrl);
     await user.click(screen.getByRole('button', { name: 'Ocultar detalhes do convite' }));
     expect(screen.queryByTestId('mobile-invite-details')).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId('copy-invite-link-btn'));
-    expect(writeTextMock).toHaveBeenCalledWith('https://clipai.com.br/invite/xK9mP2qR7zAb');
+    expect(writeTextMock).toHaveBeenCalledWith(expectedInviteUrl);
     expect(screen.getByText('Link copiado! Mande na call ou DM do Discord.')).toBeInTheDocument();
 
     // Friend card identity, profile link, and two-step removal (cancel then confirm)
@@ -328,7 +327,9 @@ describe('FriendsPage (/friends)', () => {
 
     await waitFor(() => {
       expect(inviteSpy).toHaveBeenCalledTimes(2);
-      expect(screen.getByTestId('personal-invite-url')).toHaveTextContent('/invite/fallbackCode99');
+      expect(screen.getByTestId('personal-invite-url')).toHaveTextContent(
+        `${window.location.origin}/invite/fallbackCode99`,
+      );
     });
 
     await user.click(screen.getByTestId('copy-invite-link-btn'));
@@ -339,5 +340,42 @@ describe('FriendsPage (/friends)', () => {
     // Empty friends list CTA switches to Buscar tab
     await user.click(screen.getByRole('button', { name: 'BUSCAR PESSOAS' }));
     expect(screen.getByTestId('friends-tab-search')).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('resolveDisplayInviteUrl', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('prioritizes window.location.origin over invite.invite_url', () => {
+    expect(
+      resolveDisplayInviteUrl({
+        invite_code: 'xK9mP2qR7zAb',
+        invite_url: 'https://stale-api-host.example/invite/xK9mP2qR7zAb',
+      }),
+    ).toBe(`${window.location.origin}/invite/xK9mP2qR7zAb`);
+  });
+
+  it('falls back to trimmed invite.invite_url when window is undefined', () => {
+    vi.stubGlobal('window', undefined);
+
+    expect(
+      resolveDisplayInviteUrl({
+        invite_code: 'xK9mP2qR7zAb',
+        invite_url: '  https://clipai.com.br/invite/xK9mP2qR7zAb  ',
+      }),
+    ).toBe('https://clipai.com.br/invite/xK9mP2qR7zAb');
+  });
+
+  it('falls back to relative path when window is undefined and invite_url is empty', () => {
+    vi.stubGlobal('window', undefined);
+
+    expect(
+      resolveDisplayInviteUrl({
+        invite_code: 'xK9mP2qR7zAb',
+        invite_url: '',
+      }),
+    ).toBe('/invite/xK9mP2qR7zAb');
   });
 });
