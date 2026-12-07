@@ -9,6 +9,7 @@ export const MAX_DURATION_SECONDS = 120.0;
 export const MAX_TAGS_COUNT = 10;
 export const MAX_BIO_LENGTH = 240;
 export const MAX_COLLECTIONS_PER_USER = 20;
+export const DISCORD_WEBHOOK_URL_MAX_LENGTH = 512;
 
 export const ALLOWED_VIDEO_MIME_TYPES: readonly VideoMimeType[] = [
   'video/mp4',
@@ -159,6 +160,8 @@ const DIGIT_REGEX = /\d/;
 const SPECIAL_CHAR_REGEX = /[^A-Za-z0-9]/;
 const TOTP_CODE_REGEX = /^\d{6}$/;
 const BACKUP_CODE_REGEX = /^[A-Za-z0-9-]{6,16}$/;
+const DISCORD_WEBHOOK_URL_REGEX =
+  /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/;
 
 export function validateEmail(email: string): ValidationResult {
   const trimmed = email.trim();
@@ -283,5 +286,38 @@ export function validateClipDescription(description: string): ValidationResult {
       errorMessage: 'A descrição não pode ultrapassar 1.000 caracteres.',
     };
   }
+  return { valid: true, errorMessage: null };
+}
+
+export function validateDiscordWebhookUrl(
+  url: string,
+  options?: { allowEmpty?: boolean },
+): ValidationResult {
+  const trimmed = url.trim();
+  if (!trimmed) {
+    if (options?.allowEmpty) {
+      return { valid: true, errorMessage: null };
+    }
+    return {
+      valid: false,
+      errorMessage: 'Informe a URL do webhook do Discord.',
+    };
+  }
+
+  if (trimmed.length > DISCORD_WEBHOOK_URL_MAX_LENGTH) {
+    return {
+      valid: false,
+      errorMessage: 'A URL do webhook do Discord deve ter no máximo 512 caracteres.',
+    };
+  }
+
+  if (!DISCORD_WEBHOOK_URL_REGEX.test(trimmed)) {
+    return {
+      valid: false,
+      errorMessage:
+        'URL de webhook do Discord inválida. Use o formato oficial https://discord.com/api/webhooks/{id}/{token}.',
+    };
+  }
+
   return { valid: true, errorMessage: null };
 }

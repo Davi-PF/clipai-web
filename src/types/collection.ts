@@ -34,6 +34,7 @@ export interface CreateCollectionRequest {
   privacy: CollectionVisibility;
   show_on_profile?: boolean;
   accent_color?: string | null;
+  discord_webhook_url?: string | null;
 }
 
 export interface UpdateCollectionRequest {
@@ -42,6 +43,7 @@ export interface UpdateCollectionRequest {
   privacy?: CollectionVisibility;
   show_on_profile?: boolean;
   accent_color?: string | null;
+  discord_webhook_url?: string | null;
 }
 
 export interface AddClipToCollectionResponse {
