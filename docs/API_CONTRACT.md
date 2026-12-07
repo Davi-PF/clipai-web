@@ -9,15 +9,14 @@
 - **Idioma:** Chaves JSON e códigos internos (`error.code`) em inglês; mensagens voltadas ao usuário final (`error.message`, `detail`) em **português do Brasil (PT-BR)**.
 
 ### 1.1. Headers Padrão
-
-| Header                                 |           Obrigatório?           | Descrição                                                   |
-| :------------------------------------- | :------------------------------: | :---------------------------------------------------------- |
-| `Content-Type: application/json`       |     Sim (em `POST`/`PATCH`)      | Tipo de mídia das requisições à API.                        |
-| `Authorization: Bearer <access_token>` |        Rotas autenticadas        | Token JWT de acesso (TTL: 15 minutos).                      |
+| Header | Obrigatório? | Descrição |
+| :--- | :---: | :--- |
+| `Content-Type: application/json` | Sim (em `POST`/`PATCH`) | Tipo de mídia das requisições à API. |
+| `Authorization: Bearer <access_token>` | Rotas autenticadas | Token JWT de acesso (TTL: 15 minutos). |
 | `Cookie: clipai_refresh_token=<token>` | `/auth/refresh` e `/auth/logout` | Cookie `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth`. |
+| `X-Bot-Api-Key: <bot_api_key>` | Rotas `/api/v1/bot/*` | Chave compartilhada de serviço (`BOT_API_KEY`) para o bot oficial do Discord. |
 
 ### 1.2. Envelope Padronizado de Paginação
-
 Todas as rotas de listagem aceitam os query params `page` (default: `1`, mín: `1`) e `page_size` (default: `20`, mín: `1`, máx: `50`) e retornam:
 
 ```json
@@ -31,7 +30,6 @@ Todas as rotas de listagem aceitam os query params `page` (default: `1`, mín: `
 ```
 
 ### 1.3. Formato Padronizado de Erro
-
 Qualquer resposta com status `4xx` ou `5xx` segue estritamente este contrato:
 
 ```json
@@ -51,28 +49,27 @@ Qualquer resposta com status `4xx` ou `5xx` segue estritamente este contrato:
 ```
 
 #### Catálogo de Códigos de Erro (`error.code`)
-
-| HTTP Status | `error.code`                      | Mensagem Padrão (PT-BR)                                                                                                         |
-| :---------: | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-|    `400`    | `BAD_REQUEST`                     | `"Não foi possível processar a requisição."`                                                                                    |
-|    `400`    | `UPLOAD_VERIFICATION_FAILED`      | `"Não foi possível confirmar o envio do arquivo no servidor de mídia."`                                                         |
-|    `400`    | `INVALID_2FA_CODE`                | `"Código de verificação 2FA ou código de backup inválido."`                                                                     |
-|    `400`    | `INVALID_DESKTOP_CODE`            | `"Código de autorização desktop inválido, expirado ou já utilizado."`                                                           |
-|    `400`    | `DISCORD_OAUTH_FAILED`            | `"Código de autorização do Discord inválido ou expirado."`                                                                      |
-|    `400`    | `PASSWORD_REQUIRED_BEFORE_UNLINK` | `"Você não possui uma senha cadastrada. Defina uma senha antes de desvincular o Discord para não perder o acesso à sua conta."` |
-|    `401`    | `INVALID_CREDENTIALS`             | `"E-mail ou senha incorretos."`                                                                                                 |
-|    `401`    | `TOKEN_EXPIRED`                   | `"Sua sessão expirou. Faça login novamente."`                                                                                   |
-|    `401`    | `INVALID_TOKEN`                   | `"Token de autenticação inválido ou revogado."`                                                                                 |
-|    `403`    | `EMAIL_NOT_VERIFIED`              | `"Confirme seu endereço de e-mail antes de realizar esta ação."`                                                                |
-|    `403`    | `FORBIDDEN`                       | `"Você não tem permissão para acessar ou alterar este recurso."`                                                                |
-|    `404`    | `RESOURCE_NOT_FOUND`              | `"O recurso solicitado não foi encontrado."`                                                                                    |
-|    `409`    | `CONFLICT`                        | `"Já existe um registro com os dados informados."`                                                                              |
-|    `409`    | `COLLECTION_LIMIT_REACHED`        | `"Você atingiu o limite máximo de 20 coleções."`                                                                                |
-|    `413`    | `FILE_TOO_LARGE`                  | `"O tamanho do arquivo excede o limite máximo permitido."`                                                                      |
-|    `415`    | `UNSUPPORTED_MEDIA_TYPE`          | `"Formato de arquivo não suportado. Use apenas MP4 ou WebM."`                                                                   |
-|    `422`    | `VALIDATION_ERROR`                | `"Os dados enviados são inválidos. Verifique os campos e tente novamente."`                                                     |
-|    `429`    | `RATE_LIMIT_EXCEEDED`             | `"Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente."`                                                 |
-|    `500`    | `INTERNAL_SERVER_ERROR`           | `"Ocorreu um erro interno inesperado. Tente novamente mais tarde."`                                                             |
+| HTTP Status | `error.code` | Mensagem Padrão (PT-BR) |
+| :---: | :--- | :--- |
+| `400` | `BAD_REQUEST` | `"Não foi possível processar a requisição."` |
+| `400` | `UPLOAD_VERIFICATION_FAILED` | `"Não foi possível confirmar o envio do arquivo no servidor de mídia."` |
+| `400` | `INVALID_2FA_CODE` | `"Código de verificação 2FA ou código de backup inválido."` |
+| `400` | `INVALID_DESKTOP_CODE` | `"Código de autorização desktop inválido, expirado ou já utilizado."` |
+| `400` | `DISCORD_OAUTH_FAILED` | `"Código de autorização do Discord inválido ou expirado."` |
+| `400` | `PASSWORD_REQUIRED_BEFORE_UNLINK` | `"Você não possui uma senha cadastrada. Defina uma senha antes de desvincular o Discord para não perder o acesso à sua conta."` |
+| `401` | `INVALID_CREDENTIALS` | `"E-mail ou senha incorretos."` |
+| `401` | `TOKEN_EXPIRED` | `"Sua sessão expirou. Faça login novamente."` |
+| `401` | `INVALID_TOKEN` | `"Token de autenticação inválido ou revogado."` |
+| `403` | `EMAIL_NOT_VERIFIED` | `"Confirme seu endereço de e-mail antes de realizar esta ação."` |
+| `403` | `FORBIDDEN` | `"Você não tem permissão para acessar ou alterar este recurso."` |
+| `404` | `RESOURCE_NOT_FOUND` | `"O recurso solicitado não foi encontrado."` |
+| `409` | `CONFLICT` | `"Já existe um registro com os dados informados."` |
+| `409` | `COLLECTION_LIMIT_REACHED` | `"Você atingiu o limite máximo de 20 coleções."` |
+| `413` | `FILE_TOO_LARGE` | `"O tamanho do arquivo excede o limite máximo permitido."` |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` | `"Formato de arquivo não suportado. Use apenas MP4 ou WebM."` |
+| `422` | `VALIDATION_ERROR` | `"Os dados enviados são inválidos. Verifique os campos e tente novamente."` |
+| `429` | `RATE_LIMIT_EXCEEDED` | `"Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente."` |
+| `500` | `INTERNAL_SERVER_ERROR` | `"Ocorreu um erro interno inesperado. Tente novamente mais tarde."` |
 
 ---
 
@@ -122,12 +119,9 @@ sequenceDiagram
 ## 3. Endpoints — Healthcheck
 
 ### `GET /api/v1/health`
-
 Verifica a disponibilidade da API e a conectividade com o PostgreSQL.
-
 - **Auth:** Público
 - **Response `200 OK`:**
-
 ```json
 {
   "status": "ok",
@@ -141,12 +135,9 @@ Verifica a disponibilidade da API e a conectividade com o PostgreSQL.
 ## 4. Endpoints — Autenticação (`/api/v1/auth`)
 
 ### 4.1. `POST /api/v1/auth/register`
-
 Registra um novo usuário e dispara o e-mail de confirmação via Resend. Se `invite_code` opcional for informado e corresponder a um usuário ativo, cria automaticamente uma amizade com `status = "accepted"` e gera uma notificação `friend_accepted` para quem convidou (códigos inexistentes são ignorados sem impedir o cadastro).
-
 - **Auth:** Público (Rate limit: 5 req/min por IP)
 - **Request Body:**
-
 ```json
 {
   "username": "fallen_br",
@@ -156,9 +147,7 @@ Registra um novo usuário e dispara o e-mail de confirmação via Resend. Se `in
   "invite_code": "xK9mP2qR7zAb"
 }
 ```
-
 - **Response `201 Created`:**
-
 ```json
 {
   "message": "Cadastro realizado com sucesso. Verifique sua caixa de entrada para confirmar seu e-mail.",
@@ -173,51 +162,39 @@ Registra um novo usuário e dispara o e-mail de confirmação via Resend. Se `in
   }
 }
 ```
-
 - **Erros:** `409 CONFLICT` (e-mail ou username já em uso), `422 VALIDATION_ERROR`.
 
 ---
 
 ### 4.2. `POST /api/v1/auth/verify-email`
-
 Confirma o e-mail do usuário a partir do token enviado por e-mail.
-
 - **Auth:** Público
 - **Request Body:**
-
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "message": "E-mail confirmado com sucesso. Sua conta está pronta para uso."
 }
 ```
-
 - **Erros:** `400 INVALID_TOKEN`, `401 TOKEN_EXPIRED`.
 
 ---
 
 ### 4.3. `POST /api/v1/auth/resend-verification`
-
 Reenvia o e-mail de confirmação caso a conta ainda não esteja verificada.
-
 - **Auth:** Público (Rate limit: 3 req/15min por IP/e-mail)
 - **Request Body:**
-
 ```json
 {
   "email": "gabriel@exemplo.com.br"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "message": "Se o e-mail estiver cadastrado e pendente de confirmação, um novo link foi enviado."
@@ -227,17 +204,13 @@ Reenvia o e-mail de confirmação caso a conta ainda não esteja verificada.
 ---
 
 ### 4.4. `POST /api/v1/auth/login`
-
 Autentica o usuário. Aceita o campo opcional `remember_me` (`boolean`, default `false`) para controlar a persistência da sessão:
-
 - **`remember_me = false` (padrão):** cria o registro em `refresh_tokens` com TTL de **24 horas** e define `clipai_refresh_token` como **Session Cookie** (`HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth`, sem `Max-Age` nem `Expires`).
 - **`remember_me = true`:** cria o registro em `refresh_tokens` com TTL de **30 dias** e define `clipai_refresh_token` como **Cookie Persistente** (`HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth; Max-Age=2592000`).
 
 Quando `is_2fa_enabled = false`, retorna o `access_token` no corpo JSON e define o cookie `clipai_refresh_token`. Quando `is_2fa_enabled = true`, **não emite** tokens de sessão ainda e retorna o desafio 2FA (`requires_2fa: true` + `challenge_token` de 5 minutos, que carrega a claim `remember_me` para ser aplicada na etapa `/2fa/verify-login`).
-
 - **Auth:** Público (Rate limit: 10 req/min por IP + e-mail)
 - **Request Body:**
-
 ```json
 {
   "email": "gabriel@exemplo.com.br",
@@ -245,9 +218,7 @@ Quando `is_2fa_enabled = false`, retorna o `access_token` no corpo JSON e define
   "remember_me": false
 }
 ```
-
 - **Response `200 OK` (Sem 2FA ativo):**
-
 ```json
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -273,9 +244,7 @@ Quando `is_2fa_enabled = false`, retorna o `access_token` no corpo JSON e define
   }
 }
 ```
-
 - **Response `200 OK` (Desafio quando `is_2fa_enabled = true`):**
-
 ```json
 {
   "access_token": null,
@@ -295,6 +264,7 @@ Quando `is_2fa_enabled = false`, retorna o `access_token` no corpo JSON e define
     "discord_username": "fallen_disc",
     "is_email_verified": true,
     "is_2fa_enabled": true,
+    "is_admin": false,
     "has_password": true,
     "collections_visibility": "public"
   }
@@ -304,13 +274,10 @@ Quando `is_2fa_enabled = false`, retorna o `access_token` no corpo JSON e define
 ---
 
 ### 4.5. `POST /api/v1/auth/refresh`
-
 Rotaciona o Refresh Token lido do cookie `clipai_refresh_token`, revoga o anterior, preserva o valor `remember_me` da sessão (mantendo **Session Cookie** de 24h ou **Cookie Persistente** de 30 dias com `Max-Age=2592000`), emite o novo cookie `HttpOnly` e retorna um novo `access_token`.
-
 - **Auth:** Cookie `clipai_refresh_token`
 - **Request Body:** Nenhum
 - **Response `200 OK`:**
-
 ```json
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -318,35 +285,27 @@ Rotaciona o Refresh Token lido do cookie `clipai_refresh_token`, revoga o anteri
   "expires_in": 900
 }
 ```
-
 - **Erros:** `401 INVALID_TOKEN` (inclusive quando detectado reuso de token já rotacionado, revogando toda a `family_id`).
 
 ---
 
 ### 4.6. `POST /api/v1/auth/logout`
-
 Revoga o Refresh Token atual no banco de dados e limpa o cookie `clipai_refresh_token` (`Max-Age=0`).
-
 - **Auth:** Cookie `clipai_refresh_token` (ou Bearer JWT)
 - **Response `204 No Content`**
 
 ---
 
 ### 4.7. `POST /api/v1/auth/forgot-password`
-
 Envia e-mail transacional via Resend com link de recuperação de senha (TTL: 30 minutos).
-
 - **Auth:** Público (Rate limit: 3 req/15min por IP)
 - **Request Body:**
-
 ```json
 {
   "email": "gabriel@exemplo.com.br"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "message": "Se o endereço de e-mail estiver cadastrado, enviamos as instruções para redefinir sua senha."
@@ -356,21 +315,16 @@ Envia e-mail transacional via Resend com link de recuperação de senha (TTL: 30
 ---
 
 ### 4.8. `POST /api/v1/auth/reset-password`
-
 Redefine a senha do usuário usando o token recebido por e-mail e revoga todas as sessões (`refresh_tokens`) existentes.
-
 - **Auth:** Público
 - **Request Body:**
-
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "new_password": "NewStrongPassword!2026"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "message": "Sua senha foi redefinida com sucesso. Faça login com a nova senha."
@@ -380,22 +334,17 @@ Redefine a senha do usuário usando o token recebido por e-mail e revoga todas a
 ---
 
 ### 4.9. `GET /api/v1/auth/me`
-
 Retorna os dados completos do perfil do usuário autenticado (mesmo contrato de `GET /api/v1/users/me`).
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK`:** Objeto `UserMeResponse`.
 
 ---
 
 ### 4.10. `GET /api/v1/auth/discord/url`
-
 Gera a URL oficial de autorização do Discord OAuth2 (`scopes: identify email`) com token `state` assinado (JWT de 10 minutos contendo `mode` e `user_id` quando `mode=link`) para proteção contra CSRF.
-
 - **Auth:** Público quando `mode=login`; Bearer JWT obrigatório quando `mode=link`
 - **Query Params:** `mode` (`login` ou `link`, default: `login`)
 - **Response `200 OK`:**
-
 ```json
 {
   "url": "https://discord.com/api/oauth2/authorize?client_id=...&redirect_uri=...&response_type=code&scope=identify+email&state=eyJ...",
@@ -408,34 +357,27 @@ Gera a URL oficial de autorização do Discord OAuth2 (`scopes: identify email`)
 ---
 
 ### 4.11. `POST /api/v1/auth/discord/callback`
-
 Valida o token `state` de CSRF, troca o `code` de autorização na API v10 do Discord e consulta `/users/@me`.
-
 - **Modo `link` (usuário autenticado):** valida que o `discord_id` não pertence a outra conta (`409 CONFLICT`), vincula os metadados do Discord e, se o usuário ainda não possuir avatar customizado, define automaticamente `avatar_source = "discord"`.
 - **Modo `login`:**
   - Se o `discord_id` já estiver vinculado, autentica o usuário (respeitando o desafio 2FA caso `is_2fa_enabled = true`).
   - Se não estiver vinculado, verifica se existe conta com o mesmo e-mail: faz vínculo automático somente se o e-mail no Discord estiver `verified: true` e a conta local já estiver verificada; caso contrário, cria uma nova conta com `username` único normalizado e `avatar_source = "discord"`.
 - **Auth:** Opcional (Rate limit: 10 req/min por IP)
 - **Request Body:**
-
 ```json
 {
   "code": "NhhvTDYsFcdgNLJh...",
   "state": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
-
 - **Response `200 OK`:** Objeto `DiscordCallbackResponse` (estende `LoginResponse` com `mode`, `linked` e `message`; em `mode="login"`, adota `remember_me = true` por padrão, emitindo cookie `HttpOnly` persistente de 30 dias com `Max-Age=2592000` quando `requires_2fa = false`, ou propagando `remember_me = true` no `challenge_token` quando `requires_2fa = true`).
 
 ---
 
 ### 4.12. `POST /api/v1/auth/2fa/setup`
-
 Gera um segredo Base32 aleatório (`pyotp.random_base32()`), criptografa em repouso com Fernet (`TOTP_ENCRYPTION_KEY`) e salva como pendente (mantendo `is_2fa_enabled = false` até a confirmação).
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK`:**
-
 ```json
 {
   "otpauth_uri": "otpauth://totp/CLIPA%C3%8D:gabriel%40exemplo.com.br?secret=JBSWY3DPEHPK3PXP&issuer=CLIPA%C3%8D",
@@ -448,20 +390,15 @@ Gera um segredo Base32 aleatório (`pyotp.random_base32()`), criptografa em repo
 ---
 
 ### 4.13. `POST /api/v1/auth/2fa/enable`
-
 Valida o primeiro código TOTP de 6 dígitos (`valid_window=1`), ativa `is_2fa_enabled = true`, gera 8 códigos de backup de uso único, persiste apenas os hashes `SHA-256` em `totp_backup_codes` e retorna os códigos em texto claro **uma única vez**.
-
 - **Auth:** Bearer JWT obrigatório
 - **Request Body:**
-
 ```json
 {
   "code": "482910"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "is_2fa_enabled": true,
@@ -482,21 +419,16 @@ Valida o primeiro código TOTP de 6 dígitos (`valid_window=1`), ativa `is_2fa_e
 ---
 
 ### 4.14. `POST /api/v1/auth/2fa/disable`
-
 Valida a senha atual do usuário (obrigatória quando `has_password = true`) + um código TOTP de 6 dígitos (ou código de backup), desativa o 2FA e limpa `totp_secret_encrypted` e `totp_backup_codes`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Request Body:**
-
 ```json
 {
   "code": "482910",
   "password": "StrongPassword!2026"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "message": "A autenticação em duas etapas (2FA) foi desativada com sucesso."
@@ -506,58 +438,45 @@ Valida a senha atual do usuário (obrigatória quando `has_password = true`) + u
 ---
 
 ### 4.15. `POST /api/v1/auth/2fa/verify-login` (alias: `/2fa/verify`)
-
 Conclui o login em duas etapas validando o `challenge_token` (TTL: 5 minutos, `scope="2fa_challenge"`) e o código TOTP de 6 dígitos (ou consumindo um código de backup de uso único). Lê a claim `remember_me` do `challenge_token` (default `false` se ausente), emite o `access_token` definitivo e define o cookie `HttpOnly` `clipai_refresh_token` conforme a política de sessão (24h sem `Max-Age` ou 30 dias com `Max-Age=2592000`).
-
 - **Auth:** Público (Rate limit rigoroso: 5 req/min por IP)
 - **Request Body:**
-
 ```json
 {
   "challenge_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "code": "482910"
 }
 ```
-
 - **Response `200 OK`:** Objeto `LoginResponse` completo + cookie `clipai_refresh_token`.
 
 ---
 
 ### 4.16. `POST /api/v1/auth/desktop/code`
-
 Gera um código criptograficamente seguro (`secrets.token_urlsafe(32)`) de uso único com TTL de **60 segundos** para concluir o login fora do navegador no aplicativo nativo `clipai-desktop` (Tauri v2) via Deep Link (`clipai://auth/callback?code=<plain_code>`). O backend armazena apenas o hash SHA-256 na tabela `desktop_auth_codes`.
-
 - **Auth:** Bearer JWT obrigatório (`get_current_user`)
 - **Rate Limit:** `10 req / minuto` por `user_id`
 - **Request Body:** Nenhum
 - **Response `200 OK`:**
-
 ```json
 {
   "code": "k9pL2mX7vQ4rT8wZ1nB6yC3fH5jK0sP8uE2aD4gN7qM",
   "expires_in": 60
 }
 ```
-
 - **Erros:** `401 INVALID_TOKEN`, `429 RATE_LIMIT_EXCEEDED`.
 
 ---
 
 ### 4.17. `POST /api/v1/auth/desktop/exchange`
-
 Troca atomicamente o código temporário recebido via Deep Link (`clipai://`) por um par `access_token` + `refresh_token` no corpo JSON (sem definir cookies `HttpOnly`, mantendo os endpoints web `/auth/refresh` e `/auth/logout` estritamente baseados em cookie). O `refresh_token` emitido é persistente (`remember_me = true`, validade de 30 dias) e participa da rotação com detecção de reuso por `family_id` na tabela `refresh_tokens`.
-
 - **Auth:** Público (Rate limit rigoroso: `5 req / minuto` por IP)
 - **Request Body:**
-
 ```json
 {
   "code": "k9pL2mX7vQ4rT8wZ1nB6yC3fH5jK0sP8uE2aD4gN7qM"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -585,26 +504,20 @@ Troca atomicamente o código temporário recebido via Deep Link (`clipai://`) po
   }
 }
 ```
-
 - **Erros:** `400 INVALID_DESKTOP_CODE` (código inválido, expirado ou já utilizado — mensagem em PT-BR), `422 VALIDATION_ERROR`, `429 RATE_LIMIT_EXCEEDED`.
 
 ---
 
 ### 4.18. `POST /api/v1/auth/desktop/refresh`
-
 Rotaciona o Refresh Token enviado no corpo JSON pelo aplicativo `clipai-desktop`, aplicando exatamente a mesma validação, rotação e detecção de reuso por `family_id` da tabela `refresh_tokens`. Não lê nem grava cookies `HttpOnly`.
-
 - **Auth:** Público via `refresh_token` no corpo JSON (Rate limit: `20 req / minuto` por IP)
 - **Request Body:**
-
 ```json
 {
   "refresh_token": "rF8mK2pQ9xL4vZ7wN1bC6yH3jT5sP0uE2aD4gM7qR9nV3wX6z"
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -613,24 +526,19 @@ Rotaciona o Refresh Token enviado no corpo JSON pelo aplicativo `clipai-desktop`
   "expires_in": 900
 }
 ```
-
 - **Erros:** `401 TOKEN_EXPIRED`, `401 INVALID_TOKEN` (inclusive ao detectar reuso de token já rotacionado, revogando toda a `family_id`), `422 VALIDATION_ERROR`, `429 RATE_LIMIT_EXCEEDED`.
 
 ---
 
 ### 4.19. `POST /api/v1/auth/desktop/logout`
-
 Revoga o Refresh Token do aplicativo `clipai-desktop` no banco de dados de forma idempotente, sem manipular cookies `HttpOnly`.
-
 - **Auth:** Público via `refresh_token` no corpo JSON (Rate limit: `20 req / minuto` por IP)
 - **Request Body:**
-
 ```json
 {
   "refresh_token": "nW4pT9mQ2xK7vR1zB6cL8yH3jF5sD0uE4aG7qN2mV5wP8xZ1c"
 }
 ```
-
 - **Response `204 No Content`**
 - **Erros:** `422 VALIDATION_ERROR`, `429 RATE_LIMIT_EXCEEDED`.
 
@@ -639,12 +547,9 @@ Revoga o Refresh Token do aplicativo `clipai-desktop` no banco de dados de forma
 ## 5. Endpoints — Usuários (`/api/v1/users`)
 
 ### 5.1. `GET /api/v1/users/me`
-
 Retorna os dados completos do perfil do usuário autenticado, com `display_name` (fallback automático para `username`), `avatar_url` resolvida conforme `avatar_source`, estado do vínculo Discord, status do 2FA e indicador `has_password`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK` (`UserMeResponse`):**
-
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -669,12 +574,9 @@ Retorna os dados completos do perfil do usuário autenticado, com `display_name`
 ```
 
 ### 5.2. `PATCH /api/v1/users/me`
-
-Atualiza `display_name` (até 50 caracteres), `bio` (até 240 caracteres), `avatar_source` (`custom`, `discord` ou `none`) e `collections_visibility` (`public`, `friends` ou `private` — Teto Global de visibilidade de coleções no perfil) do usuário autenticado.
-
+Atualiza `display_name` (até 50 caracteres), `bio` (até 240 caracteres), `avatar_source` (`custom`, `discord` ou `none`) e `collections_visibility` (`public`, `friends` ou `private` — Teto Global de visibilidade de coleções no perfil) do usuário autenticado. O campo `is_admin` nunca pode ser alterado por este endpoint.
 - **Auth:** Bearer JWT obrigatório
 - **Request Body:**
-
 ```json
 {
   "display_name": "FalleN",
@@ -683,25 +585,19 @@ Atualiza `display_name` (até 50 caracteres), `bio` (até 240 caracteres), `avat
   "collections_visibility": "friends"
 }
 ```
-
 - **Response `200 OK`:** Objeto `UserMeResponse` atualizado.
 
 ### 5.3. `POST /api/v1/users/me/avatar/upload-url`
-
 Valida o MIME type (`image/jpeg`, `image/png`, `image/webp`) e o tamanho máximo (`<= 5 MB`) e gera uma Presigned `PUT` URL no Cloudflare R2 na chave `avatars/{user_id}/avatar-{uuid}.{ext}`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Request Body:**
-
 ```json
 {
   "mime_type": "image/webp",
   "size_bytes": 184320
 }
 ```
-
 - **Response `200 OK`:**
-
 ```json
 {
   "avatar_key": "avatars/550e8400-e29b-41d4-a716-446655440000/avatar-9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d.webp",
@@ -719,51 +615,38 @@ Valida o MIME type (`image/jpeg`, `image/png`, `image/webp`) e o tamanho máximo
 ```
 
 ### 5.4. `POST /api/v1/users/me/avatar/confirm`
-
 Verifica a existência e o tamanho do objeto enviado ao Cloudflare R2 via `HeadObject`, remove o `avatar_key` anterior do R2 (se existir), atualiza `avatar_key` e define `avatar_source = "custom"`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Request Body:**
-
 ```json
 {
   "avatar_key": "avatars/550e8400-e29b-41d4-a716-446655440000/avatar-9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d.webp"
 }
 ```
-
 - **Response `200 OK`:** Objeto `UserMeResponse` atualizado.
 
 ### 5.5. `DELETE /api/v1/users/me/discord`
-
 Desvincula a conta do Discord do perfil do usuário autenticado.
-
 - **Regra Crítica de Segurança:** Bloqueia com HTTP `400 PASSWORD_REQUIRED_BEFORE_UNLINK` em PT-BR caso `password_hash` seja nulo (`has_password = false`), impedindo que contas criadas via Discord fiquem sem método de login.
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK`:** Objeto `UserMeResponse` atualizado.
 
 ### 5.6. `POST /api/v1/users/me/discord/use-avatar`
-
 Alterna `avatar_source = "discord"` para utilizar o avatar sincronizado da conta Discord vinculada.
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK`:** Objeto `UserMeResponse` atualizado.
 
 ### 5.7. `GET /api/v1/users/me/favorites`
-
 Lista paginada dos clipes favoritados pelo usuário autenticado.
-
 - **Auth:** Bearer JWT obrigatório
 - **Query Params:** `page`, `page_size`
 - **Response `200 OK`:** Envelope paginado contendo objetos `ClipSummaryResponse`.
 
 ### 5.7.1. `GET /api/v1/users/search`
-
 Busca usuários ativos por `username`, `display_name` ou `discord_username` (case-insensitive, com suporte a prefixo `@`, excluindo o próprio usuário autenticado), retornando o estado de amizade em relação ao usuário atual sem consultas N+1.
-
 - **Auth:** Bearer JWT obrigatório
 - **Query Params:** `q` (obrigatório, 1..100 chars), `page` (default `1`), `page_size` (default `20`, máx `50`)
 - **Response `200 OK`:** Envelope paginado de `UserSearchItemResponse`:
-
 ```json
 {
   "items": [
@@ -784,16 +667,12 @@ Busca usuários ativos por `username`, `display_name` ou `discord_username` (cas
   "total_pages": 1
 }
 ```
-
 > Valores de `friendship_status` na busca: `"none"` | `"pending_sent"` | `"pending_received"` | `"accepted"`.
 
 ### 5.8. `GET /api/v1/users/{username}`
-
 Retorna o perfil público de um usuário pelo `username`, incluindo `avatar_url` resolvida, indicador de vínculo com o Discord, `collections_visibility` (Teto Global do perfil), estado da amizade em relação ao visitante (`friendship_status` e `friendship_id`) e estatísticas básicas (com `collections_count` calculado conforme as coleções marcadas com `show_on_profile = true` visíveis para o visitante atual — exigindo amizade aceita para coleções com visibilidade efetiva `friends`).
-
 - **Auth:** Opcional (Bearer JWT calcula `friendship_status`, `friendship_id` e ajusta `collections_count`)
 - **Response `200 OK` (`UserPublicResponse`):**
-
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -820,13 +699,10 @@ Retorna o perfil público de um usuário pelo `username`, incluindo `avatar_url`
   "created_at": "2026-11-21T22:00:00Z"
 }
 ```
-
 > Valores de `friendship_status` no perfil: `"self"` | `"none"` | `"pending_sent"` | `"pending_received"` | `"accepted"`.
 
 ### 5.9. `GET /api/v1/users/{username}/clips`
-
 Lista os clipes com `status = 'ready'` de um usuário. Se o solicitante for o próprio dono do perfil (autenticado via JWT), permite filtrar também seus clipes `unlisted` e `friends`; caso contrário, retorna apenas `privacy = 'public'`.
-
 - **Auth:** Opcional (Bearer JWT expande visibilidade para o próprio autor)
 - **Query Params:** `page`, `page_size`, `privacy` (opcional, apenas para o próprio autor)
 - **Response `200 OK`:** Envelope paginado de `ClipSummaryResponse`.
@@ -836,13 +712,10 @@ Lista os clipes com `status = 'ready'` de um usuário. Se o solicitante for o pr
 ## 6. Endpoints — Jogos e Tags (`/api/v1/games`, `/api/v1/tags`)
 
 ### 6.1. `GET /api/v1/games`
-
 Lista jogos cadastrados com busca opcional por nome.
-
 - **Auth:** Público
 - **Query Params:** `q` (opcional, busca parcial por nome), `page`, `page_size`
 - **Response `200 OK`:**
-
 ```json
 {
   "items": [
@@ -861,13 +734,10 @@ Lista jogos cadastrados com busca opcional por nome.
 ```
 
 ### 6.2. `GET /api/v1/tags`
-
 Lista as tags mais utilizadas ou filtradas por prefixo.
-
 - **Auth:** Público
 - **Query Params:** `q` (opcional), `limit` (default: `20`, máx: `50`)
 - **Response `200 OK`:**
-
 ```json
 {
   "items": [
@@ -885,12 +755,9 @@ Lista as tags mais utilizadas ou filtradas por prefixo.
 ## 7. Endpoints — Clipes (`/api/v1/clips`)
 
 ### 7.1. `POST /api/v1/clips/upload-url`
-
 Valida os metadados do vídeo e da thumbnail, cria o registro `pending_upload` no banco e retorna as Presigned `PUT` URLs do Cloudflare R2.
-
 - **Auth:** Bearer JWT obrigatório (`is_email_verified = true`)
 - **Request Body:**
-
 ```json
 {
   "title": "Clutch 1v4 de AWP na Mirage",
@@ -917,9 +784,7 @@ Valida os metadados do vídeo e da thumbnail, cria o registro `pending_upload` n
   }
 }
 ```
-
 - **Response `201 Created`:**
-
 ```json
 {
   "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -942,17 +807,13 @@ Valida os metadados do vídeo e da thumbnail, cria o registro `pending_upload` n
   }
 }
 ```
-
 > Nota: `thumbnail_mime_type` e `thumbnail_size_bytes` são opcionais no request; quando omitidos, `thumbnail_upload` é retornado como `null`.
-
 - **Erros:** `403 EMAIL_NOT_VERIFIED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 VALIDATION_ERROR`.
 
 ---
 
 ### 7.2. `POST /api/v1/clips/{clip_id}/confirm-upload` (alias: `/confirm`)
-
 Confirma que o upload direto ao Cloudflare R2 foi concluído, executa `HeadObject` no R2 e altera o `status` do clipe de `pending_upload` para `ready`.
-
 - **Auth:** Bearer JWT obrigatório (apenas o autor do clipe)
 - **Request Body:** Nenhum
 - **Response `200 OK`:** Objeto `ClipDetailResponse` (ver `GET /api/v1/clips/{slug}`).
@@ -961,9 +822,7 @@ Confirma que o upload direto ao Cloudflare R2 foi concluído, executa `HeadObjec
 ---
 
 ### 7.2.1. `POST /api/v1/clips/{clip_id}/cancel-upload`
-
 Cancela um upload ainda não finalizado (`status` `pending_upload` ou `failed`), remove o registro do PostgreSQL (liberando a cota de envios pendentes) e exclui eventuais objetos órfãos de vídeo e thumbnail no Cloudflare R2.
-
 - **Auth:** Bearer JWT obrigatório (`is_email_verified = true`, apenas o autor do clipe)
 - **Request Body:** Nenhum
 - **Response `204 No Content`**
@@ -972,9 +831,7 @@ Cancela um upload ainda não finalizado (`status` `pending_upload` ou `failed`),
 ---
 
 ### 7.3. `GET /api/v1/clips`
-
 Lista paginada de clipes (`status = 'ready'`) com suporte a busca, filtros e regras de visibilidade:
-
 - **Anônimo:** retorna apenas `privacy = 'public'`.
 - **Autenticado:** retorna `public`, clipes `friends` apenas de autores com amizade aceita (`friendships.status = 'accepted'`) e os próprios clipes (`public`, `friends`, `unlisted`).
 - **Com `mine=true` (autenticado obrigatório):** retorna todos os clipes `ready` do usuário autenticado (`public`, `friends` e `unlisted`).
@@ -990,10 +847,9 @@ Lista paginada de clipes (`status = 'ready'`) com suporte a busca, filtros e reg
   - `favorited` (opcional, default `false`): Lista apenas clipes favoritados pelo usuário autenticado (requer auth)
   - `collection_id` (opcional): Filtra clipes pertencentes à coleção informada
   - `sort` (opcional): `recent` (default), `popular`, `featured` (destaques ranqueados por `favorites * 2 + likes`, exigindo ao menos 1 interação) ou `most_viewed` (mais vistos com `views > 0`)
-  - `period` (opcional): `7d`, `30d` ou `all` (default `all`) — janela temporal de engajamento (`clip_likes`, `clip_favorites`, `clip_views`) para `featured` e `most_viewed`, ou criação em `recent`
+  - `period` (opcional): `7d`, `30d` ou `all` (default `all`) — janela temporal de engajamento (`clip_likes`, `clip_favorites`, `clip_views`) para `featured` e `most_viewed`, ou data de criação (`clips.created_at`) para `recent` e `popular`
   - `page` (default: `1`), `page_size` (default: `20`, máx: `50`)
 - **Response `200 OK`:**
-
 ```json
 {
   "items": [
@@ -1052,21 +908,28 @@ Lista paginada de clipes (`status = 'ready'`) com suporte a busca, filtros e reg
   "total_pages": 1
 }
 ```
-
 > **Restrição de Privacidade de Metadados Técnicos:** Os campos `file_size_bytes` e `technical_metadata` são retornados **exclusivamente para o proprietário do clipe** (`current_user.id == clip.user_id`). Para terceiros autenticados e visitantes anônimos, ambos os campos são retornados como `null` (mantendo `duration_seconds` disponível para player e cards).
 
 ---
 
+### 7.3.1. `GET /api/v1/clips/random`
+Sorteia aleatoriamente **1 clipe** público e pronto (`status = 'ready'` e `privacy = 'public'`) no PostgreSQL (`ORDER BY RANDOM() LIMIT 1`).
+- **Auth:** Opcional (visitantes anônimos acessam normalmente; Bearer JWT calcula apenas `is_liked_by_me`, `is_favorited_by_me` e exibe `file_size_bytes`/`technical_metadata` se for o próprio autor)
+- **Query Params:**
+  - `game` (opcional): Filtra por `slug`, nome parcial (case-insensitive) ou UUID do jogo
+  - `exclude_id` (opcional): UUID de um clipe a excluir do sorteio (evita repetição em sequência)
+- **Response `200 OK`:** Objeto `ClipDetailResponse` (ver `GET /api/v1/clips/{slug}`).
+- **Erros:** `404 RESOURCE_NOT_FOUND` (`"Nenhum clipe público disponível foi encontrado."`), `422 VALIDATION_ERROR`.
+
+---
+
 ### 7.4. `GET /api/v1/clips/{slug}` (também aceita `clip_id` UUID)
-
 Retorna os detalhes completos de um clipe (`status = 'ready'`), respeitando sua configuração de `privacy`:
-
 - `public` e `unlisted`: acessíveis por qualquer pessoa com o link.
 - `friends`: acessível apenas para o **dono** ou usuários com amizade aceita (`friendships.status = 'accepted'`). Anônimos recebem `401 INVALID_TOKEN`; usuários logados não-amigos recebem `403 FORBIDDEN` (`"Este conteúdo é visível apenas para amigos."`).
 - Clipes `pending_upload` ou `failed` nunca são expostos para terceiros (`404 RESOURCE_NOT_FOUND`).
 - **Auth:** Opcional (obrigatório para visualizar clipes `friends`)
 - **Response `200 OK` (`ClipDetailResponse`):**
-
 ```json
 {
   "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -1113,18 +976,14 @@ Retorna os detalhes completos de um clipe (`status = 'ready'`), respeitando sua 
   "updated_at": "2026-11-21T22:06:10Z"
 }
 ```
-
 > **Restrição de Privacidade de Metadados Técnicos:** Os campos `file_size_bytes` e `technical_metadata` são retornados **apenas para o proprietário do clipe** (usuário autenticado cujo `id` seja igual ao `user_id` do clipe). Para terceiros autenticados e visitantes anônimos, ambos os campos são retornados como `null` (mantendo `duration_seconds` disponível para o player).
 
 ---
 
 ### 7.5. `PATCH /api/v1/clips/{clip_id}`
-
 Atualiza título, descrição, jogo, privacidade ou tags de um clipe pertencente ao usuário.
-
 - **Auth:** Bearer JWT obrigatório (apenas o autor do clipe)
 - **Request Body:**
-
 ```json
 {
   "title": "Clutch 1v4 de AWP na Mirage (OT)",
@@ -1134,27 +993,21 @@ Atualiza título, descrição, jogo, privacidade ou tags de um clipe pertencente
   "tags": ["clutch", "awp", "cs2"]
 }
 ```
-
 - **Response `200 OK`:** `ClipDetailResponse` atualizado.
 
 ---
 
 ### 7.6. `DELETE /api/v1/clips/{clip_id}`
-
 Remove o clipe do banco de dados e exclui os objetos de vídeo e thumbnail correspondentes no Cloudflare R2.
-
 - **Auth:** Bearer JWT obrigatório (apenas o autor do clipe)
 - **Response `204 No Content`**
 
 ---
 
 ### 7.7. `POST /api/v1/clips/{clip_id}/views` (alias: `/view`)
-
 Registra uma visualização no clipe e incrementa `views_count` atomicamente.
-
 - **Auth:** Opcional (Rate limit: 1 incremento por IP/usuário por `clip_id` a cada 10 minutos)
 - **Response `200 OK`:**
-
 ```json
 {
   "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -1165,11 +1018,9 @@ Registra uma visualização no clipe e incrementa `views_count` atomicamente.
 ---
 
 ### 7.8. Curtidas e Favoritos em Clipes
-
 - **`POST /api/v1/clips/{clip_id}/like`** — Curte o clipe (idempotente). Auth: Bearer JWT (`is_email_verified = true`).
 - **`DELETE /api/v1/clips/{clip_id}/like`** — Remove a curtida (idempotente). Auth: Bearer JWT.
   - **Response `200 OK` (ambos):**
-
 ```json
 {
   "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -1178,11 +1029,9 @@ Registra uma visualização no clipe e incrementa `views_count` atomicamente.
   "likes_count": 25
 }
 ```
-
 - **`POST /api/v1/clips/{clip_id}/favorite`** — Favorita o clipe (idempotente). Auth: Bearer JWT (`is_email_verified = true`).
 - **`DELETE /api/v1/clips/{clip_id}/favorite`** — Remove dos favoritos (idempotente). Auth: Bearer JWT.
   - **Response `200 OK` (ambos):**
-
 ```json
 {
   "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -1195,12 +1044,9 @@ Registra uma visualização no clipe e incrementa `views_count` atomicamente.
 ---
 
 ### 7.9. `POST /api/v1/clips/{clip_id}/telemetry`
-
 Registra ou atualiza de forma idempotente (upsert por `(clip_id, session_token)`) uma sessão de visualização e seus checkpoints de retenção em múltiplos de 10%. Aceita apenas clipes com `status = 'ready'` e respeita a privacidade do clipe (`friends` exige autenticação).
-
 - **Auth:** Opcional (Rate limit: 30 req/min por `(user_id ou IP) + clip_id`)
 - **Request Body:**
-
 ```json
 {
   "session_token": "8d7a6f30-5a4c-4c3b-9b7a-1c2d3e4f5a6b",
@@ -1209,16 +1055,12 @@ Registra ou atualiza de forma idempotente (upsert por `(clip_id, session_token)`
   "reached_buckets": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
 }
 ```
-
 > Regras de validação e merge:
->
 > - `session_token` deve ser um UUID válido gerado no cliente.
 > - `watched_seconds` (`>= 0`) é limitado com segurança no servidor a `duration_seconds * 3`.
 > - `reached_buckets` aceita exclusivamente múltiplos de 10 entre `0` e `100`.
 > - Em envios subsequentes para o mesmo `(clip_id, session_token)`, faz a união ordenada de `reached_buckets`, mantém `max(watched_seconds)` e `max(max_progress_pct)`, e recalcula `completed = (max_progress_pct >= 90)`.
-
 - **Response `200 OK`:**
-
 ```json
 {
   "session_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
@@ -1234,23 +1076,17 @@ Registra ou atualiza de forma idempotente (upsert por `(clip_id, session_token)`
 ---
 
 ### 7.10. `POST /api/v1/clips/{clip_id}/report`
-
-Registra uma denúncia contra um clipe (`status = 'ready'`) para análise da moderação. Impede autodenúncia (`400 BAD_REQUEST`) e denúncias duplicadas enquanto existir uma denúncia `pending` do mesmo usuário para o mesmo clipe (`409 CONFLICT`).
-
-- **Auth:** Bearer JWT obrigatório
+Registra uma denúncia contra um clipe pronto (`status = 'ready'`). Impede auto-denúncia e bloqueia duplicidade enquanto já existir uma denúncia `pending` do mesmo usuário para o mesmo clipe.
+- **Auth:** Bearer JWT obrigatório (`is_email_verified = true`, Rate limit: `5 req / 15 minutos` por `user_id`)
 - **Request Body:**
-
 ```json
 {
   "reason": "inappropriate_content",
-  "description": "Conteúdo fora das diretrizes da comunidade."
+  "description": "Conteúdo ofensivo no áudio do clipe."
 }
 ```
-
-> Valores aceitos para `reason`: `"spam"` | `"inappropriate_content"` | `"harassment"` | `"copyright"` | `"other"`. `description` é opcional (máx. 500 caracteres).
-
+> Valores aceitos em `reason`: `"spam"`, `"inappropriate_content"`, `"harassment"`, `"copyright"` ou `"other"`. `description` é opcional (máx. 500 caracteres).
 - **Response `201 Created` (`ClipReportCreateResponse`):**
-
 ```json
 {
   "id": "d4e5f6a7-1111-2222-3333-444455556666",
@@ -1258,14 +1094,13 @@ Registra uma denúncia contra um clipe (`status = 'ready'`) para análise da mod
   "clip_title_snapshot": "Clutch 1v4 de AWP na Mirage",
   "clip_slug_snapshot": "xK9mP2qR7zA",
   "reason": "inappropriate_content",
-  "description": "Conteúdo fora das diretrizes da comunidade.",
+  "description": "Conteúdo ofensivo no áudio do clipe.",
   "status": "pending",
-  "created_at": "2026-12-03T16:00:00Z",
-  "message": "Denúncia enviada para análise da moderação."
+  "created_at": "2026-12-03T15:30:00Z",
+  "message": "Denúncia enviada com sucesso. Nossa equipe analisará o conteúdo."
 }
 ```
-
-- **Erros:** `400 BAD_REQUEST` (autodenúncia), `404 RESOURCE_NOT_FOUND`, `409 CONFLICT` (denúncia pendente duplicada), `422 VALIDATION_ERROR`.
+- **Erros:** `400 BAD_REQUEST` (auto-denúncia), `403 EMAIL_NOT_VERIFIED`, `404 RESOURCE_NOT_FOUND` (clipe inexistente ou não pronto), `409 CONFLICT` (já existe denúncia pendente deste usuário para o clipe), `422 VALIDATION_ERROR`, `429 RATE_LIMIT_EXCEEDED`.
 
 ---
 
@@ -1274,26 +1109,20 @@ Registra uma denúncia contra um clipe (`status = 'ready'`) para análise da mod
 > **Regra de Privacidade em Dois Níveis (Teto Global / Master Switch):**
 > A visibilidade efetiva de uma coleção é sempre a opção mais restritiva entre o teto global do dono (`users.collections_visibility`) e a privacidade individual da coleção (`collections.privacy`), seguindo o ranking `private (0) < friends (1) < public (2)`:
 > `effective_privacy = min(user.collections_visibility, collection.privacy)`.
->
 > - Além do teto global, apenas coleções com `show_on_profile = true` (e `privacy != 'unlisted'`) aparecem na vitrine do perfil `GET /api/v1/users/{username}/collections`.
 > - O dono autenticado sempre visualiza suas próprias coleções (inclusive `private`).
 
 ### 8.1. `GET /api/v1/collections`
-
 Lista coleções acessíveis ao usuário (com `mine=true` para gerenciar as próprias), respeitando o Teto Global de cada dono e incluindo contagem de clipes visíveis, `cover_thumbnail_url` e até 4 thumbnails de preview.
-
 - **Auth:** Opcional (obrigatório quando `mine=true`)
 - **Query Params:** `mine` (default `false`), `author` (opcional), `q` (opcional — busca case-insensitive por título da coleção), `page`, `page_size`
 - **Response `200 OK`:** Envelope paginado de `CollectionSummaryResponse`.
 
 ### 8.2. `POST /api/v1/collections`
-
 Cria uma nova coleção (playlist) de clipes. Aceita `title` (ou alias `name`), `description`, `privacy` (`public`, `friends` ou `private`; `unlisted` mantido apenas para compatibilidade legada), `show_on_profile` (`boolean`, padrão `false`) e `accent_color` (`#RRGGBB` opcional). Cada usuário pode possuir no máximo **20 coleções**.
-
 - **Auth:** Bearer JWT obrigatório (`is_email_verified = true`)
 - **Erros:** `409 COLLECTION_LIMIT_REACHED` (quando o usuário já possui 20 coleções), `403 EMAIL_NOT_VERIFIED`, `422 VALIDATION_ERROR`.
 - **Request Body:**
-
 ```json
 {
   "title": "Melhores Clutches de CS2",
@@ -1303,9 +1132,7 @@ Cria uma nova coleção (playlist) de clipes. Aceita `title` (ou alias `name`), 
   "accent_color": "#2EB886"
 }
 ```
-
 - **Response `201 Created`:**
-
 ```json
 {
   "id": "c3d4e5f6-1111-2222-3333-444455556666",
@@ -1330,9 +1157,7 @@ Cria uma nova coleção (playlist) de clipes. Aceita `title` (ou alias `name`), 
 ```
 
 ### 8.3. `GET /api/v1/users/{username}/collections`
-
 Retorna a vitrine paginada de coleções de um usuário no perfil `/u/[username]` marcadas com `show_on_profile = true` (nunca lista registros legados `unlisted`), filtradas pela regra do **Teto Global** (`effective_privacy = min(owner.collections_visibility, collection.privacy)`) conforme o `current_user`:
-
 - **Visitante anônimo ou usuário logado não-amigo:** vê apenas coleções com `effective_privacy = 'public'`.
 - **Amigo aceito (`friendships.status = 'accepted'`):** vê coleções com `effective_privacy IN ('public', 'friends')`.
 - **Dono do perfil autenticado:** vê todas as suas coleções marcadas com `show_on_profile = true` (incluindo `private`).
@@ -1340,7 +1165,6 @@ Retorna a vitrine paginada de coleções de um usuário no perfil `/u/[username]
 - **Auth:** Opcional
 - **Query Params:** `page` (default `1`), `page_size` (default `20`, máx `50`)
 - **Response `200 OK`:** Envelope paginado de `CollectionSummaryResponse`:
-
 ```json
 {
   "items": [
@@ -1355,7 +1179,9 @@ Retorna a vitrine paginada de coleções de um usuário no perfil `/u/[username]
       "accent_color": "#2EB886",
       "clips_count": 4,
       "cover_thumbnail_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../thumb.webp",
-      "preview_thumbnails": ["https://cdn.clipai.com.br/clips/550e.../9b1d.../thumb.webp"],
+      "preview_thumbnails": [
+        "https://cdn.clipai.com.br/clips/550e.../9b1d.../thumb.webp"
+      ],
       "owner": {
         "id": "550e8400-e29b-41d4-a716-446655440000",
         "username": "fallen_br",
@@ -1374,22 +1200,17 @@ Retorna a vitrine paginada de coleções de um usuário no perfil `/u/[username]
   "total_pages": 1
 }
 ```
-
 > Nota: `clips_count` contabiliza apenas clipes `status = 'ready'` visíveis ao solicitante, e `cover_thumbnail_url` corresponde à thumbnail do primeiro clipe visível (ordenado por `position ASC, added_at ASC`), ambos carregados em lote sem consultas N+1.
-
 - **Erros:** `404 RESOURCE_NOT_FOUND` (usuário inexistente ou inativo).
 
 ### 8.4. `GET /api/v1/collections/{collection_id}`
-
 Retorna os metadados da coleção e a lista paginada e ordenada de clipes `status = 'ready'` visíveis para o solicitante, aplicando a regra de acesso combinada (`effective_privacy`):
-
 - `private` (individual ou via Teto Global): retorna `403 FORBIDDEN` para qualquer solicitante que não seja o dono.
 - `friends` (individual ou via Teto Global): exige dono ou amizade aceita (`friendships.status = 'accepted'`). Anônimos recebem `401 INVALID_TOKEN`; usuários logados não-amigos recebem `403 FORBIDDEN` (`"Este conteúdo é visível apenas para amigos."`).
 - `public`: acessível a todos.
 - **Auth:** Opcional
 - **Query Params:** `page` (default `1`), `page_size` (default `20`, máx `50`)
 - **Response `200 OK`:**
-
 ```json
 {
   "id": "c3d4e5f6-1111-2222-3333-444455556666",
@@ -1435,40 +1256,30 @@ Retorna os metadados da coleção e a lista paginada e ordenada de clipes `statu
   "updated_at": "2026-11-21T22:12:00Z"
 }
 ```
-
 > **Restrição de Privacidade de Metadados Técnicos:** Assim como nos demais endpoints de clipes, `file_size_bytes` e `technical_metadata` em `clips[].clip` são preenchidos apenas para o proprietário de cada clipe e retornados como `null` para terceiros e visitantes anônimos.
 
 ### 8.5. `PATCH /api/v1/collections/{collection_id}`
-
 Atualiza título (`title`/`name`), descrição, cor de destaque (`accent_color`), privacidade (`public`, `friends` ou `private`) ou exibição na vitrine do perfil (`show_on_profile`).
-
 - **Auth:** Bearer JWT obrigatório (apenas o dono da coleção)
 - **Request Body:** `{ "title": "...", "description": "...", "privacy": "private", "show_on_profile": true, "accent_color": "#E8B04B" }`
 - **Response `200 OK`:** `CollectionSummaryResponse` atualizado.
 
 ### 8.6. `DELETE /api/v1/collections/{collection_id}`
-
 Exclui a coleção (não exclui os clipes originais, apenas os vínculos em `collection_clips`).
-
 - **Auth:** Bearer JWT obrigatório (apenas o dono da coleção)
 - **Response `204 No Content`**
 
 ### 8.7. `POST /api/v1/collections/{collection_id}/clips`
-
 Adiciona um clipe (`status = 'ready'`) a uma coleção do usuário de forma idempotente.
-
 - **Auth:** Bearer JWT obrigatório (apenas o dono da coleção)
 - **Request Body:**
-
 ```json
 {
   "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
   "position": 0
 }
 ```
-
 - **Response `201 Created`:**
-
 ```json
 {
   "collection_id": "c3d4e5f6-1111-2222-3333-444455556666",
@@ -1479,9 +1290,7 @@ Adiciona um clipe (`status = 'ready'`) a uma coleção do usuário de forma idem
 ```
 
 ### 8.8. `DELETE /api/v1/collections/{collection_id}/clips/{clip_id}`
-
 Remove um clipe específico da coleção (idempotente).
-
 - **Auth:** Bearer JWT obrigatório (apenas o dono da coleção)
 - **Response `204 No Content`**
 
@@ -1492,13 +1301,10 @@ Remove um clipe específico da coleção (idempotente).
 Todas as rotas abaixo são **100% autenticadas** e restritas exclusivamente aos clipes pertencentes ao `current_user`. Todas aceitam o query param `period` (`7d` | `30d` | `90d` | `all`, padrão `30d`).
 
 ### 9.1. `GET /api/v1/analytics/overview`
-
 Retorna os KPIs consolidados do criador, série diária contínua (`views_by_day` preenchendo dias sem atividade com `0`), resumo agrupado por jogo (`by_game`) e o top 5 de clipes (`top_clips`) no período.
-
 - **Auth:** Bearer JWT obrigatório
 - **Query Params:** `period` (`7d` | `30d` | `90d` | `all`, default: `30d`)
 - **Response `200 OK` (`AnalyticsOverviewResponse`):**
-
 ```json
 {
   "period": "30d",
@@ -1550,9 +1356,7 @@ Retorna os KPIs consolidados do criador, série diária contínua (`views_by_day
 ---
 
 ### 9.2. `GET /api/v1/analytics/clips`
-
 Lista paginada de **todos os clipes prontos do criador** (`public`, `friends` e `unlisted`), enriquecidos com métricas de engajamento e retenção do período sem consultas N+1.
-
 - **Auth:** Bearer JWT obrigatório
 - **Query Params:**
   - `q` (opcional): busca textual por título
@@ -1562,7 +1366,6 @@ Lista paginada de **todos os clipes prontos do criador** (`public`, `friends` e 
   - `sort` (`views` | `retention` | `likes` | `recent`, default: `recent`)
   - `page` (default: `1`), `page_size` (default: `20`, máx: `50`)
 - **Response `200 OK` (`PaginatedResponse[CreatorClipAnalyticsItem]`):**
-
 ```json
 {
   "items": [
@@ -1595,13 +1398,10 @@ Lista paginada de **todos os clipes prontos do criador** (`public`, `friends` e 
 ---
 
 ### 9.3. `GET /api/v1/analytics/clips/{clip_id}/retention`
-
 Retorna a curva de retenção completa de 11 pontos (`0%` a `100%`), o ponto de maior queda entre faixas consecutivas (`biggest_drop_bucket_pct`) e a série diária de sessões do clipe. Retorna `403 FORBIDDEN` caso o clipe pertença a outro usuário.
-
 - **Auth:** Bearer JWT obrigatório (somente dono do clipe)
 - **Query Params:** `period` (`7d` | `30d` | `90d` | `all`, default: `30d`)
 - **Response `200 OK` (`ClipRetentionResponse`):**
-
 ```json
 {
   "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -1636,7 +1436,6 @@ Retorna a curva de retenção completa de 11 pontos (`0%` a `100%`), o ponto de 
   ]
 }
 ```
-
 > Quando `total_sessions == 0`, os 11 pontos de `curve` são retornados com `retention_pct: 0.0` e `sessions: 0`, e `biggest_drop_bucket_pct` é `null`.
 
 ---
@@ -1644,13 +1443,10 @@ Retorna a curva de retenção completa de 11 pontos (`0%` a `100%`), o ponto de 
 ## 10. Endpoints — Amizades (`/api/v1/friends`)
 
 ### 10.1. `GET /api/v1/friends`
-
 Lista paginada dos amigos aceitos (`status = 'accepted'`) do usuário autenticado.
-
 - **Auth:** Bearer JWT obrigatório
 - **Query Params:** `page` (default `1`), `page_size` (default `20`, máx `50`)
 - **Response `200 OK`:** Envelope paginado de `FriendItemResponse`:
-
 ```json
 {
   "items": [
@@ -1675,12 +1471,9 @@ Lista paginada dos amigos aceitos (`status = 'accepted'`) do usuário autenticad
 ```
 
 ### 10.2. `GET /api/v1/friends/requests`
-
 Lista todos os pedidos de amizade pendentes do usuário autenticado, separados em `received` (recebidos) e `sent` (enviados).
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK` (`FriendRequestsResponse`):**
-
 ```json
 {
   "received": [
@@ -1703,12 +1496,9 @@ Lista todos os pedidos de amizade pendentes do usuário autenticado, separados e
 ```
 
 ### 10.3. `POST /api/v1/friends/request/{user_id}`
-
 Envia um pedido de amizade para `{user_id}` e cria notificação `friend_request` para o destinatário. Caso o destinatário já tenha enviado um pedido pendente para o usuário autenticado, aceita automaticamente (`status = "accepted"`, `auto_accepted = true`), marca a notificação original como lida e cria notificação `friend_accepted`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `201 Created` (`FriendshipActionResponse`):**
-
 ```json
 {
   "friendship_id": "a1b2c3d4-1111-2222-3333-444455556666",
@@ -1725,21 +1515,16 @@ Envia um pedido de amizade para `{user_id}` e cria notificação `friend_request
   }
 }
 ```
-
 - **Erros:** `400 BAD_REQUEST` (auto-pedido), `404 RESOURCE_NOT_FOUND` (usuário inexistente/inativo), `409 CONFLICT` (já são amigos ou pedido já enviado).
 
 ### 10.4. `POST /api/v1/friends/{friendship_id}/accept`
-
 Aceita um pedido de amizade pendente (permitido apenas ao `addressee`), marca a notificação original `friend_request` como lida e cria notificação `friend_accepted` para o `requester`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK` (`FriendshipActionResponse`):** `status: "accepted"`, `message: "Pedido de amizade aceito com sucesso."`.
 - **Erros:** `403 FORBIDDEN` (não é o destinatário), `404 RESOURCE_NOT_FOUND`, `409 CONFLICT` (já aceito).
 
 ### 10.5. `DELETE /api/v1/friends/{friendship_id}`
-
 Recusa pedido recebido, cancela pedido enviado ou desfaz amizade existente (permitido apenas ao `requester` ou `addressee`). Marca eventuais notificações `friend_request` vinculadas como lidas.
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `204 No Content`**
 - **Erros:** `403 FORBIDDEN`, `404 RESOURCE_NOT_FOUND`.
@@ -1749,13 +1534,10 @@ Recusa pedido recebido, cancela pedido enviado ou desfaz amizade existente (perm
 ## 11. Endpoints — Notificações (`/api/v1/notifications`)
 
 ### 11.1. `GET /api/v1/notifications`
-
 Lista paginada das notificações do usuário autenticado ordenadas da mais recente para a mais antiga, com dados do `actor` e contador global `unread_count`.
-
 - **Auth:** Bearer JWT obrigatório
 - **Query Params:** `unread_only` (opcional, default `false`), `page` (default `1`), `page_size` (default `20`, máx `50`)
 - **Response `200 OK` (`NotificationListResponse`):**
-
 ```json
 {
   "items": [
@@ -1782,20 +1564,15 @@ Lista paginada das notificações do usuário autenticado ordenadas da mais rece
 ```
 
 ### 11.2. `PATCH /api/v1/notifications/{notification_id}/read`
-
 Marca uma notificação específica do usuário autenticado como lida (`is_read = true`).
-
 - **Auth:** Bearer JWT obrigatório (somente destinatário)
 - **Response `200 OK`:** Objeto `NotificationItemResponse` atualizado.
 - **Erros:** `403 FORBIDDEN`, `404 RESOURCE_NOT_FOUND`.
 
 ### 11.3. `POST /api/v1/notifications/read-all`
-
 Marca todas as notificações não lidas do usuário autenticado como lidas em uma única operação.
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK` (`MarkAllNotificationsReadResponse`):**
-
 ```json
 {
   "updated_count": 3,
@@ -1808,12 +1585,9 @@ Marca todas as notificações não lidas do usuário autenticado como lidas em u
 ## 12. Endpoints — Links de Convite (`/api/v1/invites`)
 
 ### 12.1. `GET /api/v1/invites/me`
-
 Retorna o código pessoal de convite (`invite_code`) e a URL completa compartilhável (`{FRONTEND_URL}/invite/{invite_code}`).
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK` (`MyInviteResponse`):**
-
 ```json
 {
   "invite_code": "xK9mP2qR7zAb",
@@ -1822,12 +1596,9 @@ Retorna o código pessoal de convite (`invite_code`) e a URL completa compartilh
 ```
 
 ### 12.2. `GET /api/v1/invites/{code}`
-
 Retorna um preview público seguro de quem está convidando (sem e-mail ou dados sensíveis).
-
 - **Auth:** Público
 - **Response `200 OK` (`InvitePreviewResponse`):**
-
 ```json
 {
   "invite_code": "xK9mP2qR7zAb",
@@ -1837,16 +1608,12 @@ Retorna um preview público seguro de quem está convidando (sem e-mail ou dados
   "discord_username": "fallen_disc"
 }
 ```
-
 - **Erros:** `404 RESOURCE_NOT_FOUND` (código inválido ou usuário inativo).
 
 ### 12.3. `POST /api/v1/invites/{code}/accept`
-
 Aceita um link de convite e estabelece diretamente amizade com `status = "accepted"` entre o dono do convite e o usuário autenticado (ou atualiza pedido pendente existente para `accepted`), criando notificação `friend_accepted` para quem convidou. Idempotente caso já sejam amigos (`already_friends: true`).
-
 - **Auth:** Bearer JWT obrigatório
 - **Response `200 OK` (`InviteAcceptResponse`):**
-
 ```json
 {
   "friendship_id": "a1b2c3d4-1111-2222-3333-444455556666",
@@ -1863,22 +1630,18 @@ Aceita um link de convite e estabelece diretamente amizade com `status = "accept
   }
 }
 ```
-
 - **Erros:** `400 BAD_REQUEST` (auto-convite), `404 RESOURCE_NOT_FOUND` (código inválido ou usuário inativo).
 
 ---
 
 ## 13. Endpoints — Painel Administrativo e Moderação (`/api/v1/admin`)
 
-Todas as rotas sob `/api/v1/admin` exigem autenticação Bearer JWT com `is_active = true` e `is_admin = true`. Usuários autenticados sem permissão administrativa recebem HTTP `403 FORBIDDEN` (`"Acesso restrito a administradores."`).
+Todas as rotas sob `/api/v1/admin` exigem autenticação Bearer JWT com `is_active = true` e `is_admin = true` (`Depends(get_admin_user)`). Usuários autenticados sem permissão administrativa recebem HTTP `403 FORBIDDEN` (`"Acesso restrito a administradores."`).
 
 ### 13.1. `GET /api/v1/admin/overview`
-
 Retorna KPIs consolidados da plataforma em tempo real para o dashboard administrativo.
-
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
 - **Response `200 OK` (`AdminOverviewResponse`):**
-
 ```json
 {
   "users": {
@@ -1908,14 +1671,13 @@ Retorna KPIs consolidados da plataforma em tempo real para o dashboard administr
 }
 ```
 
+---
+
 ### 13.2. `GET /api/v1/admin/analytics`
-
 Retorna métricas globais da plataforma no período selecionado, série diária contínua, ranking por jogo e top 10 criadores.
-
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
 - **Query Params:** `period` (`7d` | `30d` | `90d` | `all`, default: `30d`)
 - **Response `200 OK` (`AdminAnalyticsResponse`):**
-
 ```json
 {
   "period": "30d",
@@ -1959,65 +1721,250 @@ Retorna métricas globais da plataforma no período selecionado, série diária 
 }
 ```
 
+---
+
 ### 13.3. `GET /api/v1/admin/reports`
-
-Lista paginada da fila de denúncias com snapshots preservados (`clip_title_snapshot`, `clip_slug_snapshot`), dados atuais do clipe (`clip` ou `null` quando excluído), denunciante e revisor (`reviewed_by`).
-
+Lista paginada da fila de denúncias com snapshots preservados, dados atuais do clipe (quando ainda existir), denunciante e revisor.
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
-- **Query Params:** `status` (`pending` | `resolved` | `dismissed` | `all`, default: `pending`), `page` (default `1`), `page_size` (default `20`, máx `50`)
-- **Response `200 OK`:** Envelope paginado de `AdminReportItemResponse`.
+- **Query Params:**
+  - `status` (`pending` | `resolved` | `dismissed` | `all`, default: `pending`)
+  - `page` (default: `1`), `page_size` (default: `20`, máx: `50`)
+- **Response `200 OK` (`PaginatedResponse[AdminReportItemResponse]`):**
+```json
+{
+  "items": [
+    {
+      "id": "d4e5f6a7-1111-2222-3333-444455556666",
+      "clip_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+      "clip_title_snapshot": "Clutch 1v4 de AWP na Mirage",
+      "clip_slug_snapshot": "xK9mP2qR7zA",
+      "reason": "inappropriate_content",
+      "description": "Conteúdo ofensivo no áudio do clipe.",
+      "status": "pending",
+      "resolution_note": null,
+      "resolved_at": null,
+      "created_at": "2026-12-03T15:30:00Z",
+      "updated_at": "2026-12-03T15:30:00Z",
+      "clip": {
+        "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+        "slug": "xK9mP2qR7zA",
+        "title": "Clutch 1v4 de AWP na Mirage",
+        "video_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../video.mp4",
+        "thumbnail_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../thumb.webp",
+        "privacy": "public",
+        "author": {
+          "id": "550e8400-e29b-41d4-a716-446655440000",
+          "username": "fallen_br",
+          "display_name": "FalleN",
+          "avatar_url": "https://cdn.clipai.com.br/avatars/550e8400.webp"
+        }
+      },
+      "reporter": {
+        "id": "660e8400-e29b-41d4-a716-446655440111",
+        "username": "fer_br",
+        "display_name": "fer",
+        "avatar_url": null
+      },
+      "reviewed_by": null
+    }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 1,
+  "total_pages": 1
+}
+```
+
+---
 
 ### 13.4. `PATCH /api/v1/admin/reports/{report_id}`
-
-Julga uma denúncia pendente aplicando a ação de moderação solicitada (`"dismiss"`, `"resolve_hide_clip"` ou `"resolve_delete_clip"`).
-
+Julga uma denúncia pendente aplicando a ação de moderação solicitada.
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
 - **Request Body:**
-
 ```json
 {
   "action": "resolve_hide_clip",
   "resolution_note": "Clipe movido para não listado por violar diretrizes de áudio."
 }
 ```
-
+> Valores aceitos em `action`:
+> - `"dismiss"`: marca apenas esta denúncia como `dismissed`.
+> - `"resolve_hide_clip"`: altera `clip.privacy = "unlisted"` (se existir) e marca esta e demais denúncias `pending` do mesmo clipe como `resolved`.
+> - `"resolve_delete_clip"`: marca esta e demais denúncias `pending` do mesmo clipe como `resolved`, exclui o clipe do banco e remove vídeo e thumbnail do Cloudflare R2.
 - **Response `200 OK`:** `AdminReportItemResponse` atualizado.
+- **Erros:** `400 BAD_REQUEST` (denúncia já analisada), `403 FORBIDDEN`, `404 RESOURCE_NOT_FOUND`.
+
+---
 
 ### 13.5. `GET /api/v1/admin/clips`
-
-Lista paginada global de clipes (todos os status e privacidades) com contagem de denúncias pendentes (`pending_reports_count`).
-
+Lista paginada global de clipes (todos os status e privacidades) com contagem de denúncias pendentes.
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
 - **Query Params:** `q` (opcional), `privacy` (`public` | `friends` | `unlisted`), `status` (`pending_upload` | `ready` | `failed`), `page`, `page_size`
-- **Response `200 OK`:** Envelope paginado de `AdminClipItemResponse`.
+- **Response `200 OK` (`PaginatedResponse[AdminClipItemResponse]`):**
+```json
+{
+  "items": [
+    {
+      "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+      "slug": "xK9mP2qR7zA",
+      "title": "Clutch 1v4 de AWP na Mirage",
+      "status": "ready",
+      "privacy": "public",
+      "video_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../video.mp4",
+      "thumbnail_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../thumb.webp",
+      "file_size_bytes": 48234496,
+      "duration_seconds": 34.5,
+      "views_count": 128,
+      "likes_count": 24,
+      "favorites_count": 7,
+      "pending_reports_count": 2,
+      "author": {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "username": "fallen_br",
+        "display_name": "FalleN",
+        "avatar_url": "https://cdn.clipai.com.br/avatars/550e8400.webp"
+      },
+      "game": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "name": "CS2",
+        "slug": "cs2"
+      },
+      "created_at": "2026-11-21T22:05:00Z",
+      "updated_at": "2026-11-21T22:06:10Z"
+    }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 1,
+  "total_pages": 1
+}
+```
+
+---
 
 ### 13.6. `PATCH /api/v1/admin/clips/{clip_id}/privacy`
-
 Altera forçadamente a privacidade de qualquer clipe pela moderação.
-
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
-- **Request Body:** `{ "privacy": "unlisted" }`
+- **Request Body:**
+```json
+{
+  "privacy": "unlisted"
+}
+```
 - **Response `200 OK`:** `AdminClipItemResponse` atualizado.
+- **Erros:** `403 FORBIDDEN`, `404 RESOURCE_NOT_FOUND`.
+
+---
 
 ### 13.7. `DELETE /api/v1/admin/clips/{clip_id}`
-
 Exclui definitivamente o clipe do banco de dados, marca denúncias pendentes associadas como `resolved` e remove os arquivos de vídeo e thumbnail do Cloudflare R2.
-
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
 - **Response `204 No Content`**
+- **Erros:** `403 FORBIDDEN`, `404 RESOURCE_NOT_FOUND`.
+
+---
 
 ### 13.8. `GET /api/v1/admin/users`
-
-Lista paginada global de contas de usuários com busca por `username`, `display_name` ou `email`, filtro por `is_active` (`boolean`) e contagens de clipes (`clips_count`) e denúncias (`reports_count`).
-
+Lista paginada global de contas de usuários com busca por `username`, `display_name` ou `email`, filtro por `is_active` e contagens de clipes e denúncias.
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
 - **Query Params:** `q` (opcional), `is_active` (`boolean`, opcional), `page`, `page_size`
-- **Response `200 OK`:** Envelope paginado de `AdminUserItemResponse`.
+- **Response `200 OK` (`PaginatedResponse[AdminUserItemResponse]`):**
+```json
+{
+  "items": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "username": "fallen_br",
+      "email": "gabriel@exemplo.com.br",
+      "display_name": "FalleN",
+      "avatar_url": "https://cdn.clipai.com.br/avatars/550e8400.webp",
+      "is_active": true,
+      "is_email_verified": true,
+      "is_2fa_enabled": true,
+      "is_admin": false,
+      "discord_linked": true,
+      "discord_username": "fallen_disc",
+      "clips_count": 12,
+      "reports_count": 1,
+      "created_at": "2026-11-21T22:00:00Z"
+    }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 1,
+  "total_pages": 1
+}
+```
+
+---
 
 ### 13.9. `PATCH /api/v1/admin/users/{user_id}/status`
-
-Suspende (`is_active: false`) ou reativa (`is_active: true`) uma conta de usuário, revogando `refresh_tokens` ativos ao suspender. Impede auto-suspensão (`400 BAD_REQUEST`) e suspensão de outro administrador (`403 FORBIDDEN`).
-
+Suspende (`is_active: false`) ou reativa (`is_active: true`) uma conta de usuário. Ao suspender, revoga imediatamente todos os `refresh_tokens` ativos desse usuário. Impede auto-suspensão (`400 BAD_REQUEST`) e suspensão de outro administrador (`403 FORBIDDEN`).
 - **Auth:** Bearer JWT obrigatório (`is_admin = true`)
-- **Request Body:** `{ "is_active": false }`
+- **Request Body:**
+```json
+{
+  "is_active": false
+}
+```
 - **Response `200 OK`:** `AdminUserItemResponse` atualizado.
+- **Erros:** `400 BAD_REQUEST` (auto-suspensão), `403 FORBIDDEN` (tentativa de suspender outro admin), `404 RESOURCE_NOT_FOUND`.
+
+---
+
+## 14. Endpoints — Integração Bot Discord (`/api/v1/bot`)
+
+Rotas de serviço protegidas exclusivamente pelo header `X-Bot-Api-Key` validado contra a variável de ambiente `BOT_API_KEY` (em tempo constante via `secrets.compare_digest`).
+
+### 14.1. `GET /api/v1/bot/users/{discord_id}/recent-views`
+Busca a conta ativa vinculada ao `discord_id` informado e retorna os últimos clipes distintos (`status = 'ready'`, visíveis ao usuário) assistidos por ele em `clip_watch_sessions`, ordenados pela sessão mais recente (`MAX(updated_at) DESC`).
+- **Auth:** Header `X-Bot-Api-Key` obrigatório
+- **Query Params:**
+  - `limit` (opcional, `1..10`, default `10`): Quantidade máxima de clipes distintos retornados
+- **Response `200 OK` (`BotRecentViewsResponse`):**
+```json
+{
+  "discord_id": "112233445566778899",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "username": "fallen_br",
+    "display_name": "FalleN",
+    "avatar_url": "https://cdn.clipai.com.br/avatars/550e8400.webp",
+    "discord_username": "fallen_disc"
+  },
+  "items": [
+    {
+      "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+      "slug": "xK9mP2qR7zA",
+      "title": "Clutch 1v4 de AWP na Mirage",
+      "privacy": "public",
+      "video_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../video.mp4",
+      "thumbnail_url": "https://cdn.clipai.com.br/clips/550e.../9b1d.../thumb.webp",
+      "duration_seconds": 34.5,
+      "views_count": 128,
+      "likes_count": 24,
+      "favorites_count": 7,
+      "author": {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "username": "fallen_br",
+        "display_name": "FalleN",
+        "avatar_url": "https://cdn.clipai.com.br/avatars/550e8400.webp",
+        "discord_linked": true,
+        "discord_username": "fallen_disc",
+        "is_2fa_enabled": false,
+        "has_password": true
+      },
+      "game": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "name": "CS2",
+        "slug": "cs2"
+      },
+      "tags": ["clutch", "awp"],
+      "created_at": "2026-11-21T22:05:00Z",
+      "watched_at": "2026-12-07T14:50:00Z"
+    }
+  ],
+  "total": 1
+}
+```
+- **Erros:** `401 INVALID_TOKEN` (header ausente ou inválido), `403 FORBIDDEN` (`BOT_API_KEY` não configurada no ambiente), `404 RESOURCE_NOT_FOUND` (`"Nenhuma conta CLIPAÍ vinculada a este usuário do Discord foi encontrada."`), `422 VALIDATION_ERROR`.
