@@ -58,6 +58,9 @@ export function ProfileHeaderCard({
 }: Readonly<ProfileHeaderCardProps>) {
   const displayName = getUserDisplayName(profile);
   const bioText = profile.bio || 'Jogador da comunidade CLIPAÍ.';
+  const friendshipStatus = profile.friendship_status ?? 'none';
+  const showInlineAcceptedControl = !isOwnProfile && friendshipStatus === 'accepted';
+  const showDedicatedFriendshipSlot = !isOwnProfile && friendshipStatus !== 'accepted';
 
   return (
     <section
@@ -76,10 +79,26 @@ export function ProfileHeaderCard({
               />
             </div>
 
-            <div className="min-w-0 space-y-1.5">
-              <h1 className="break-words font-display text-display-lg uppercase leading-none text-text-primary sm:text-display-hero">
-                {displayName}
-              </h1>
+            <div data-testid="public-profile-identity-header" className="min-w-0 space-y-1.5">
+              <div
+                data-testid="public-profile-name-row"
+                className="flex flex-wrap items-center gap-2"
+              >
+                <h1 className="break-words font-display text-display-lg uppercase leading-none text-text-primary sm:text-display-hero">
+                  {displayName}
+                </h1>
+                {showInlineAcceptedControl && (
+                  <FriendshipActionButton
+                    targetUserId={profile.id}
+                    targetUsername={profile.username}
+                    targetDisplayName={displayName}
+                    isAuthenticated={isAuthenticated}
+                    status={friendshipStatus}
+                    friendshipId={profile.friendship_id ?? null}
+                    onStatusChange={onFriendshipStatusChange}
+                  />
+                )}
+              </div>
 
               <div
                 data-testid="public-profile-identity-badges"
@@ -98,7 +117,7 @@ export function ProfileHeaderCard({
               {bioText}
             </p>
 
-            {!isOwnProfile && (
+            {showDedicatedFriendshipSlot && (
               <div
                 data-testid="public-profile-friendship-slot"
                 className="col-span-2 w-full sm:col-span-1 sm:col-start-2 sm:w-auto"
@@ -108,7 +127,7 @@ export function ProfileHeaderCard({
                   targetUsername={profile.username}
                   targetDisplayName={displayName}
                   isAuthenticated={isAuthenticated}
-                  status={profile.friendship_status ?? 'none'}
+                  status={friendshipStatus}
                   friendshipId={profile.friendship_id ?? null}
                   onStatusChange={onFriendshipStatusChange}
                 />
