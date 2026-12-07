@@ -38,7 +38,6 @@ export type ApiErrorCode =
   | 'INVALID_2FA_CODE'
   | 'INVALID_DESKTOP_CODE'
   | 'DISCORD_OAUTH_FAILED'
-  | 'DISCORD_WEBHOOK_FAILED'
   | 'PASSWORD_REQUIRED_BEFORE_UNLINK'
   | 'INVALID_CREDENTIALS'
   | 'TOKEN_EXPIRED'
@@ -104,7 +103,6 @@ export interface User {
   discord_username?: string | null;
   discord_avatar_url?: string | null;
   discord_linked_at?: string | null;
-  discord_webhook_url?: string | null;
   is_email_verified: boolean;
   is_2fa_enabled: boolean;
   is_admin?: boolean;
@@ -157,16 +155,6 @@ export interface UserUpdateRequest {
   bio?: string | null;
   avatar_source?: AvatarSource;
   collections_visibility?: CollectionVisibility;
-  discord_webhook_url?: string | null;
-}
-
-export interface DiscordWebhookTestRequest {
-  webhook_url?: string | null;
-}
-
-export interface DiscordWebhookTestResponse {
-  ok: boolean;
-  message: string;
 }
 
 export interface AvatarUploadUrlRequest {
@@ -455,7 +443,6 @@ export interface Collection {
   effective_privacy?: CollectionVisibility;
   show_on_profile?: boolean;
   accent_color?: string | null;
-  discord_webhook_url?: string | null;
   clips_count: number;
   cover_thumbnail_url?: string | null;
   preview_thumbnails?: string[];

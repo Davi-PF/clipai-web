@@ -9,7 +9,6 @@ import type {
   Collection,
   CollectionVisibility,
   DiscordAuthUrlResponse,
-  DiscordWebhookTestResponse,
   PaginatedResponse,
   PublicUserProfile,
   User,
@@ -50,14 +49,6 @@ export const userService = {
 
   async updateCollectionsVisibility(collectionsVisibility: CollectionVisibility): Promise<User> {
     return this.updateProfile({ collections_visibility: collectionsVisibility });
-  },
-
-  async testDiscordWebhook(webhookUrl?: string): Promise<DiscordWebhookTestResponse> {
-    const trimmed = webhookUrl?.trim();
-    return apiClient.post<DiscordWebhookTestResponse>(
-      '/api/v1/users/me/webhook/test',
-      trimmed ? { webhook_url: trimmed } : undefined,
-    );
   },
 
   async createAvatarUploadUrl(payload: AvatarUploadUrlRequest): Promise<AvatarUploadUrlResponse> {
