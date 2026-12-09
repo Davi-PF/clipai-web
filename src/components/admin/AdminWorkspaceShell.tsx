@@ -15,14 +15,14 @@ import { useSidebarState } from '@/contexts/sidebar-context';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 
-interface MobileAdminTab {
+interface AdminTabItem {
   id: AdminSection;
   href: string;
   label: string;
   Icon: typeof LayoutDashboard;
 }
 
-const MOBILE_ADMIN_TABS: readonly MobileAdminTab[] = [
+const ADMIN_TABS: readonly AdminTabItem[] = [
   { id: 'admin_dashboard', href: '/admin/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'admin_analytics', href: '/admin/analytics', label: 'Analytics', Icon: LineChart },
   { id: 'admin_moderation', href: '/admin/moderation', label: 'Moderação', Icon: ShieldAlert },
@@ -149,30 +149,38 @@ export function AdminWorkspaceShell({ children }: Readonly<{ children: ReactNode
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Navegação rápida das sub-abas Admin no Mobile (< 768px) */}
+        {/* Navegação interna horizontal entre as visões administrativas (mobile e desktop) */}
         <nav
           aria-label="Sub-abas do painel administrativo"
-          data-testid="admin-mobile-subtabs"
-          className="flex items-center gap-1.5 overflow-x-auto border-b border-border-muted bg-bg-surface px-3 py-2 md:hidden"
+          data-testid="admin-subtabs-nav"
+          className="border-b border-border-muted bg-bg-surface px-4 py-2.5 md:px-6 lg:px-8"
         >
-          {MOBILE_ADMIN_TABS.map(({ id, href, label, Icon }) => {
-            const isActive = activeAdminSection === id;
-            return (
-              <Link
-                key={id}
-                href={href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-control px-3 py-2 font-mono text-mono-meta transition-colors ${
-                  isActive
-                    ? 'bg-bg-deep font-semibold text-success ring-1 ring-success'
-                    : 'bg-bg-elevated text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
+          <div className="mx-auto grid max-w-6xl grid-cols-3 gap-1.5 sm:inline-grid sm:w-auto sm:gap-2">
+            {ADMIN_TABS.map(({ id, href, label, Icon }) => {
+              const isActive = activeAdminSection === id;
+              return (
+                <Link
+                  key={id}
+                  href={href}
+                  data-testid={`admin-subtab-${id}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-control border px-3 py-1.5 font-mono text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${
+                    isActive
+                      ? 'border-[#2EB886]/60 bg-[#2EB886]/15 font-semibold text-text-primary'
+                      : 'border-transparent bg-[#061C2C]/60 text-text-secondary hover:border-border-muted hover:bg-[#334B60]/60 hover:text-text-primary'
+                  }`}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      isActive ? 'text-[#2EB886]' : 'text-text-muted'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
 
         <main className="min-w-0 flex-1 p-4 pb-24 md:p-6 lg:p-8">{children}</main>

@@ -1,25 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import {
   BarChart3,
   Bookmark,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
   Eye,
   Flame,
   FolderKanban,
-  LayoutDashboard,
-  LineChart,
   LogOut,
   Settings,
-  Shield,
-  ShieldAlert,
   Sparkles,
   Users,
 } from 'lucide-react';
+import { AdminShortcutLink } from '@/components/dashboard/AdminShortcutLink';
 import { MobileFloatingDock } from '@/components/dashboard/MobileFloatingDock';
 import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import { BrandLogo } from '@/components/ui/BrandLogo';
@@ -57,149 +52,6 @@ export function resolveAdminSectionPath(section: AdminSection): string {
     default:
       return '/admin/dashboard';
   }
-}
-
-interface AdminSubItemConfig {
-  id: AdminSection;
-  testId: string;
-  label: string;
-  Icon: typeof LayoutDashboard;
-}
-
-const ADMIN_SUB_ITEMS: readonly AdminSubItemConfig[] = [
-  {
-    id: 'admin_dashboard',
-    testId: 'sidebar-admin-subtab-dashboard',
-    label: 'Dashboard',
-    Icon: LayoutDashboard,
-  },
-  {
-    id: 'admin_analytics',
-    testId: 'sidebar-admin-subtab-analytics',
-    label: 'Analytics',
-    Icon: LineChart,
-  },
-  {
-    id: 'admin_moderation',
-    testId: 'sidebar-admin-subtab-moderation',
-    label: 'Moderação',
-    Icon: ShieldAlert,
-  },
-] as const;
-
-interface SidebarAdminNavItemProps {
-  activeSection: DashboardSection;
-  isCollapsed: boolean;
-  onSelectSection: (section: DashboardSection) => void;
-}
-
-function SidebarAdminNavItem({
-  activeSection,
-  isCollapsed,
-  onSelectSection,
-}: Readonly<SidebarAdminNavItemProps>) {
-  const isActiveAdmin = isAdminSection(activeSection);
-  const [isExpanded, setIsExpanded] = useState(isActiveAdmin);
-
-  useEffect(() => {
-    if (isActiveAdmin) {
-      setIsExpanded(true);
-    }
-  }, [isActiveAdmin]);
-
-  if (isCollapsed) {
-    return (
-      <button
-        type="button"
-        data-testid="sidebar-admin-trigger"
-        aria-label="Admin"
-        aria-current={isActiveAdmin ? 'page' : undefined}
-        title="Admin"
-        onClick={() => onSelectSection('admin_dashboard')}
-        className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-          isActiveAdmin
-            ? 'bg-bg-deep text-text-primary ring-[1.5px] ring-success'
-            : 'bg-bg-elevated/60 text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-        }`}
-      >
-        <Shield
-          className={`h-5 w-5 ${isActiveAdmin ? 'text-success' : 'text-text-secondary'}`}
-          aria-hidden="true"
-        />
-      </button>
-    );
-  }
-
-  return (
-    <div data-testid="sidebar-admin-group" className="space-y-1">
-      <button
-        type="button"
-        data-testid="sidebar-admin-trigger"
-        aria-expanded={isExpanded}
-        aria-controls="sidebar-admin-subtabs"
-        onClick={() => setIsExpanded((prev) => !prev)}
-        className={`relative mr-4 flex h-11 w-[calc(100%-1rem)] items-center justify-between gap-2 rounded-card border px-4 text-left font-mono text-mono-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
-          isActiveAdmin
-            ? 'border-[#2EB886]/45 bg-[#061C2C]/75 font-semibold text-text-primary'
-            : 'border-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-        }`}
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          <Shield
-            className={`h-4 w-4 shrink-0 ${isActiveAdmin ? 'text-success' : 'text-text-muted'}`}
-            aria-hidden="true"
-          />
-          <span className="truncate">Admin</span>
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 ${
-            isExpanded ? 'rotate-180 text-success' : ''
-          }`}
-          aria-hidden="true"
-        />
-      </button>
-
-      {isExpanded && (
-        <div
-          id="sidebar-admin-subtabs"
-          data-testid="sidebar-admin-subtabs"
-          className="space-y-1 pl-4"
-        >
-          {ADMIN_SUB_ITEMS.map(({ id, testId, label, Icon }) => {
-            const isSubActive = activeSection === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                data-testid={testId}
-                aria-current={isSubActive ? 'page' : undefined}
-                onClick={() => onSelectSection(id)}
-                className={`relative flex h-9 items-center gap-2.5 pl-4 pr-3 text-left font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
-                  isSubActive
-                    ? 'liquid-nav-active z-30 w-full rounded-l-[12px] bg-bg-deep font-semibold text-text-primary'
-                    : 'mr-4 w-[calc(100%-1rem)] rounded-control text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
-                }`}
-              >
-                {isSubActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-1.5 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-full bg-success"
-                  />
-                )}
-                <Icon
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isSubActive ? 'text-success' : 'text-text-muted'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
 }
 
 interface NavItemConfig {
@@ -310,8 +162,8 @@ function SidebarProfileButton({
       onClick={() => onSelectSection('settings')}
       aria-label="Abrir configurações do usuário"
       title="Configurações do perfil"
-      className={`group flex items-center gap-2.5 transition-colors hover:bg-[#334B60]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
-        isCollapsed ? 'justify-center rounded-card p-1' : 'w-full rounded-lg p-1 text-left'
+      className={`group flex items-center gap-2.5 border-0 bg-transparent transition-colors hover:bg-[#334B60]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
+        isCollapsed ? 'justify-center rounded-card p-1' : 'w-full min-w-0 rounded-lg p-1 text-left'
       }`}
     >
       <UserAvatar
@@ -323,7 +175,7 @@ function SidebarProfileButton({
       />
 
       {!isCollapsed && (
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-col justify-center leading-tight">
           <p className="truncate font-mono text-mono-body font-semibold text-text-primary group-hover:text-success">
             {displayName}
           </p>
@@ -396,6 +248,12 @@ function SidebarFooter({
         />
 
         <div className="flex w-full flex-col items-center gap-3 border-t border-border-muted pt-4">
+          {user.is_admin === true && (
+            <AdminShortcutLink
+              isActive={isAdminSection(activeSection)}
+              testId="sidebar-admin-shortcut"
+            />
+          )}
           <SidebarProfileButton
             user={user}
             displayName={displayName}
@@ -414,12 +272,27 @@ function SidebarFooter({
         data-testid="sidebar-profile-card"
         className="rounded-xl border border-[#4F6478]/40 bg-[#061C2C]/55 p-2.5"
       >
-        <SidebarProfileButton
-          user={user}
-          displayName={displayName}
-          isCollapsed={false}
-          onSelectSection={onSelectSection}
-        />
+        <div data-testid="sidebar-profile-header" className="grid grid-cols-4 items-center gap-1">
+          <div className={user.is_admin === true ? 'col-span-3 min-w-0' : 'col-span-4 min-w-0'}>
+            <SidebarProfileButton
+              user={user}
+              displayName={displayName}
+              isCollapsed={false}
+              onSelectSection={onSelectSection}
+            />
+          </div>
+          {user.is_admin === true && (
+            <div
+              data-testid="sidebar-admin-shortcut-slot"
+              className="flex items-center justify-center"
+            >
+              <AdminShortcutLink
+                isActive={isAdminSection(activeSection)}
+                testId="sidebar-admin-shortcut"
+              />
+            </div>
+          )}
+        </div>
 
         <div
           data-testid="sidebar-profile-card-divider"
@@ -483,22 +356,6 @@ export function LiquidSidebar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {user.is_admin === true && (
-            <button
-              type="button"
-              data-testid="mobile-admin-trigger"
-              onClick={() => onSelectSection('admin_dashboard')}
-              aria-label="Abrir painel administrativo"
-              aria-current={isAdminSection(activeSection) ? 'page' : undefined}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-control border transition-colors ${
-                isAdminSection(activeSection)
-                  ? 'border-success bg-bg-deep text-success'
-                  : 'border-border-muted bg-bg-elevated text-text-secondary hover:border-success hover:text-text-primary'
-              }`}
-            >
-              <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-          )}
           <button
             type="button"
             onClick={() => onSelectSection('friends')}
@@ -531,6 +388,13 @@ export function LiquidSidebar({
               @{user.username}
             </span>
           </button>
+          {user.is_admin === true && (
+            <AdminShortcutLink
+              isActive={isAdminSection(activeSection)}
+              testId="mobile-admin-trigger"
+              tooltipPlacement="bottom"
+            />
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -658,14 +522,6 @@ export function LiquidSidebar({
                 </button>
               );
             })}
-
-            {user.is_admin === true && (
-              <SidebarAdminNavItem
-                activeSection={activeSection}
-                isCollapsed={isCollapsed}
-                onSelectSection={onSelectSection}
-              />
-            )}
           </nav>
         </div>
 
