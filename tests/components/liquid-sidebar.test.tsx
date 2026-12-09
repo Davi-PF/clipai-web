@@ -30,9 +30,15 @@ const SAMPLE_USER: User = {
   is_2fa_enabled: false,
 };
 
+const ADMIN_SAMPLE_USER: User = {
+  ...SAMPLE_USER,
+  is_admin: true,
+};
+
 function renderSidebar(overrides?: {
   activeSection?: DashboardSection;
   isCollapsed?: boolean;
+  user?: User;
   onSelectSection?: (section: DashboardSection) => void;
   onOpenUpload?: () => void;
   onToggleCollapse?: () => void;
@@ -50,7 +56,7 @@ function renderSidebar(overrides?: {
       isCollapsed={overrides?.isCollapsed ?? false}
       onToggleCollapse={onToggleCollapse}
       showInlineCollapseToggle
-      user={SAMPLE_USER}
+      user={overrides?.user ?? SAMPLE_USER}
       isLoggingOut={false}
       onLogout={onLogout}
     />,
@@ -563,5 +569,144 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     );
     expect(fab).not.toHaveClass('bg-success');
     expect(document.activeElement).not.toBe(fab);
+  });
+
+  it('positions the compact shield-user admin shortcut beside the user profile block exclusively for admins without adding an Admin accordion to main nav', () => {
+    // Regular user: no admin shortcut in sidebar footer or mobile header
+    const { rerender } = renderSidebar({ activeSection: 'home', user: SAMPLE_USER });
+
+    const desktopSidebar = screen.getByLabelText('Sidebar Líquida de navegação');
+    const mobileHeader = screen.getByTestId('mobile-top-header');
+
+    expect(within(desktopSidebar).queryByTestId('sidebar-admin-shortcut')).not.toBeInTheDocument();
+    expect(within(mobileHeader).queryByTestId('mobile-admin-trigger')).not.toBeInTheDocument();
+
+    // Admin user: main nav stays strictly the 7 primary items (no Admin accordion)
+    rerender(
+      <LiquidSidebar
+        activeSection="home"
+        onSelectSection={vi.fn()}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+        showInlineCollapseToggle
+        user={ADMIN_SAMPLE_USER}
+        isLoggingOut={false}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const desktopNav = within(desktopSidebar).getByRole('navigation', {
+      name: 'Navegação do dashboard',
+    });
+    expect(within(desktopNav).getAllByRole('button')).toHaveLength(7);
+    expect(within(desktopNav).queryByText('Admin')).not.toBeInTheDocument();
+
+    // Borderless 36x36 shield-user link sits centered inside column 4 matching the bottom 4-column utility grid
+    const profileCard = within(desktopSidebar).getByTestId('sidebar-profile-card');
+    const profileHeader = within(profileCard).getByTestId('sidebar-profile-header');
+    expect(profileHeader).toHaveClass('grid', 'grid-cols-4', 'items-center', 'gap-1');
+
+    const profileBtn = within(profileHeader).getByRole('button', {
+      name: 'Abrir configurações do usuário',
+    });
+    expect(profileBtn.parentElement).toHaveClass('col-span-3', 'min-w-0');
+    expect(profileBtn).toHaveClass(
+      'w-full',
+      'min-w-0',
+      'items-center',
+      'gap-2.5',
+      'border-0',
+      'bg-transparent',
+    );
+    expect(profileBtn).not.toHaveClass('border');
+    expect(within(profileBtn).getByText('Gabriel Toledo').parentElement).toHaveClass(
+      'flex',
+      'min-w-0',
+      'flex-col',
+      'justify-center',
+      'leading-tight',
+    );
+
+    const adminShortcutSlot = within(profileHeader).getByTestId('sidebar-admin-shortcut-slot');
+    expect(adminShortcutSlot).toHaveClass('flex', 'items-center', 'justify-center');
+
+    const desktopAdminLink = within(adminShortcutSlot).getByTestId('sidebar-admin-shortcut');
+    expect(desktopAdminLink).toHaveAttribute('href', '/admin/dashboard');
+    expect(desktopAdminLink).toHaveAttribute('aria-label', 'Painel Admin');
+    expect(desktopAdminLink).toHaveAttribute('title', 'Painel Admin');
+    expect(desktopAdminLink).not.toHaveAttribute('aria-current');
+    expect(desktopAdminLink).toHaveClass(
+      'h-9',
+      'w-9',
+      'shrink-0',
+      'rounded-control',
+      'border-0',
+      'bg-transparent',
+      'text-[#2EB886]',
+    );
+    expect(desktopAdminLink).not.toHaveClass(
+      'ml-auto',
+      'border',
+      'border-border-muted',
+      'bg-[#193347]/80',
+    );
+    expect(desktopAdminLink.querySelector('svg')).toHaveClass('h-5', 'w-5', 'shrink-0');
+    expect(within(desktopAdminLink).getByRole('tooltip')).toHaveTextContent('Painel Admin');
+
+    // Mobile header renders the compact admin icon right beside the user profile trigger
+    const mobileAdminLink = within(mobileHeader).getByTestId('mobile-admin-trigger');
+    expect(mobileAdminLink).toHaveAttribute('href', '/admin/dashboard');
+    expect(mobileAdminLink).toHaveAttribute('aria-label', 'Painel Admin');
+    expect(mobileAdminLink).toHaveClass(
+      'h-9',
+      'w-9',
+      'rounded-control',
+      'border-0',
+      'bg-transparent',
+    );
+
+    // Active /admin/* section highlights only icon color in #2EB886 with no border or filled box
+    rerender(
+      <LiquidSidebar
+        activeSection="admin_moderation"
+        onSelectSection={vi.fn()}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+        showInlineCollapseToggle
+        user={ADMIN_SAMPLE_USER}
+        isLoggingOut={false}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const activeDesktopLink = within(desktopSidebar).getByTestId('sidebar-admin-shortcut');
+    expect(activeDesktopLink).toHaveAttribute('aria-current', 'page');
+    expect(activeDesktopLink).toHaveClass('border-0', 'bg-transparent', 'text-[#2EB886]');
+    expect(activeDesktopLink).not.toHaveClass('border', 'bg-[#2EB886]/15', 'bg-[#2EB886]/10');
+
+    const activeMobileLink = within(mobileHeader).getByTestId('mobile-admin-trigger');
+    expect(activeMobileLink).toHaveAttribute('aria-current', 'page');
+    expect(activeMobileLink).toHaveClass('border-0', 'bg-transparent', 'text-[#2EB886]');
+    expect(activeMobileLink).not.toHaveClass('border', 'bg-[#2EB886]/15');
+
+    // Collapsed sidebar keeps the compact shortcut accessible and highlighted
+    rerender(
+      <LiquidSidebar
+        activeSection="admin_dashboard"
+        onSelectSection={vi.fn()}
+        isCollapsed
+        onToggleCollapse={vi.fn()}
+        showInlineCollapseToggle
+        user={ADMIN_SAMPLE_USER}
+        isLoggingOut={false}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const collapsedAdminLink = within(desktopSidebar).getByTestId('sidebar-admin-shortcut');
+    expect(collapsedAdminLink).toHaveAttribute('href', '/admin/dashboard');
+    expect(collapsedAdminLink).toHaveAttribute('aria-current', 'page');
+    expect(collapsedAdminLink).toHaveClass('h-9', 'w-9', 'text-[#2EB886]');
+    expect(collapsedAdminLink).not.toHaveClass('ml-auto');
   });
 });

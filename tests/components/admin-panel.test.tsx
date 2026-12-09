@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminIndexPage from '@/app/admin/page';
@@ -290,8 +290,7 @@ afterEach(() => {
 });
 
 describe('Admin Sidebar Navigation & Route Protection', () => {
-  it('hides Admin section for non-admin users and displays expandable sub-tabs for admins', async () => {
-    const user = userEvent.setup();
+  it('hides Admin shortcut for non-admin users and displays compact user-side shield icon for admins without sidebar accordion', () => {
     const onSelectSection = vi.fn();
 
     const { rerender } = render(
@@ -306,8 +305,10 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
       />,
     );
 
-    expect(screen.queryByTestId('sidebar-admin-trigger')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar-admin-shortcut')).not.toBeInTheDocument();
     expect(screen.queryByTestId('mobile-admin-trigger')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar-admin-trigger')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar-admin-subtabs')).not.toBeInTheDocument();
 
     rerender(
       <LiquidSidebar
@@ -321,21 +322,42 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
       />,
     );
 
-    const adminTrigger = screen.getByTestId('sidebar-admin-trigger');
-    expect(adminTrigger).toBeInTheDocument();
-    expect(screen.getByTestId('mobile-admin-trigger')).toBeInTheDocument();
+    const desktopShortcut = screen.getByTestId('sidebar-admin-shortcut');
+    expect(desktopShortcut).toBeInTheDocument();
+    expect(desktopShortcut).toHaveAttribute('href', '/admin/dashboard');
+    expect(desktopShortcut).toHaveAttribute('aria-label', 'Painel Admin');
+    expect(desktopShortcut).toHaveAttribute('title', 'Painel Admin');
+    expect(desktopShortcut).not.toHaveAttribute('aria-current');
+    expect(desktopShortcut).toHaveClass('h-9', 'w-9', 'border-0', 'text-[#2EB886]');
+    expect(desktopShortcut.querySelector('svg')).toHaveClass('h-5', 'w-5', 'shrink-0');
+    expect(within(desktopShortcut).getByRole('tooltip')).toHaveTextContent('Painel Admin');
+
+    const mobileShortcut = screen.getByTestId('mobile-admin-trigger');
+    expect(mobileShortcut).toBeInTheDocument();
+    expect(mobileShortcut).toHaveAttribute('href', '/admin/dashboard');
+    expect(mobileShortcut).toHaveAttribute('aria-label', 'Painel Admin');
+
+    expect(screen.queryByTestId('sidebar-admin-trigger')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sidebar-admin-subtabs')).not.toBeInTheDocument();
 
-    await user.click(adminTrigger);
-    expect(screen.getByTestId('sidebar-admin-subtabs')).toBeInTheDocument();
-    expect(screen.getByTestId('sidebar-admin-subtab-dashboard')).toHaveTextContent('Dashboard');
-    expect(screen.getByTestId('sidebar-admin-subtab-analytics')).toHaveTextContent('Analytics');
-    expect(screen.getByTestId('sidebar-admin-subtab-moderation')).toHaveTextContent('Moderação');
+    // Active /admin/* state highlights the shortcut icon in #2EB886 on expanded and collapsed sidebar
+    rerender(
+      <LiquidSidebar
+        activeSection={'admin_analytics' as DashboardSection}
+        onSelectSection={onSelectSection}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+        user={ADMIN_USER}
+        isLoggingOut={false}
+        onLogout={vi.fn()}
+      />,
+    );
 
-    await user.click(screen.getByTestId('sidebar-admin-subtab-moderation'));
-    expect(onSelectSection).toHaveBeenCalledWith('admin_moderation');
+    const activeExpandedShortcut = screen.getByTestId('sidebar-admin-shortcut');
+    expect(activeExpandedShortcut).toHaveAttribute('aria-current', 'page');
+    expect(activeExpandedShortcut).toHaveClass('border-0', 'bg-transparent', 'text-[#2EB886]');
+    expect(activeExpandedShortcut).not.toHaveClass('border', 'bg-[#2EB886]/15');
 
-    // Collapsed mode navigates straight to admin_dashboard
     rerender(
       <LiquidSidebar
         activeSection={'admin_analytics' as DashboardSection}
@@ -347,8 +369,11 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
         onLogout={vi.fn()}
       />,
     );
-    await user.click(screen.getByTestId('sidebar-admin-trigger'));
-    expect(onSelectSection).toHaveBeenCalledWith('admin_dashboard');
+
+    const activeCollapsedShortcut = screen.getByTestId('sidebar-admin-shortcut');
+    expect(activeCollapsedShortcut).toHaveAttribute('href', '/admin/dashboard');
+    expect(activeCollapsedShortcut).toHaveAttribute('aria-current', 'page');
+    expect(activeCollapsedShortcut).toHaveClass('border-0', 'bg-transparent', 'text-[#2EB886]');
   });
 
   it('protects /admin routes: shows skeleton while loading, redirects non-admins to /dashboard, and redirects /admin index', () => {
@@ -391,7 +416,7 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
     expect(replaceMock).toHaveBeenCalledWith('/login');
     expect(screen.queryByText('Conteúdo secreto admin')).not.toBeInTheDocument();
 
-    // 4. Authorized admin renders content and mobile sub-tabs
+    // 4. Authorized admin renders content and internal horizontal admin tabs (mobile & desktop)
     replaceMock.mockReset();
     mockAuthState.user = ADMIN_USER;
     mockPathname = '/admin/moderation';
@@ -404,7 +429,21 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
     );
     expect(replaceMock).not.toHaveBeenCalled();
     expect(screen.getByText('Conteúdo secreto admin')).toBeInTheDocument();
-    expect(screen.getByTestId('admin-mobile-subtabs')).toBeInTheDocument();
+
+    const adminSubtabsNav = screen.getByTestId('admin-subtabs-nav');
+    expect(adminSubtabsNav).toBeInTheDocument();
+    expect(adminSubtabsNav).not.toHaveClass('md:hidden');
+
+    const dashboardTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_dashboard');
+    const analyticsTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_analytics');
+    const moderationTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_moderation');
+
+    expect(dashboardTab).toHaveAttribute('href', '/admin/dashboard');
+    expect(analyticsTab).toHaveAttribute('href', '/admin/analytics');
+    expect(moderationTab).toHaveAttribute('href', '/admin/moderation');
+    expect(moderationTab).toHaveAttribute('aria-current', 'page');
+    expect(dashboardTab).not.toHaveAttribute('aria-current');
+    expect(analyticsTab).not.toHaveAttribute('aria-current');
 
     // 5. /admin index redirects to /admin/dashboard
     render(<AdminIndexPage />);
