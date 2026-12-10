@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { AdminStepUpProvider } from '@/contexts/admin-step-up-context';
 import { AuthProvider } from '@/contexts/auth-context';
 import { NotificationsProvider } from '@/contexts/notifications-context';
 import { SidebarProvider } from '@/contexts/sidebar-context';
@@ -11,12 +12,14 @@ export function AppProviders({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <ToastProvider>
       <AuthProvider>
-        <NotificationsProvider>
-          <SidebarProvider>
-            {children}
-            <ToastViewport />
-          </SidebarProvider>
-        </NotificationsProvider>
+        <AdminStepUpProvider>
+          <NotificationsProvider>
+            <SidebarProvider>
+              {children}
+              <ToastViewport />
+            </SidebarProvider>
+          </NotificationsProvider>
+        </AdminStepUpProvider>
       </AuthProvider>
     </ToastProvider>
   );

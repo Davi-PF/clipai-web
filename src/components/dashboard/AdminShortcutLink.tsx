@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useOptionalAdminStepUp } from '@/hooks/useAdminStepUp';
 
 const TOOLTIP_BASE_CLASS =
   'pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-[6px] border border-border-muted bg-bg-deep px-2 py-0.5 font-mono text-[11px] text-text-primary opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100';
@@ -35,12 +36,29 @@ export function AdminShortcutLink({
   testId = 'sidebar-admin-shortcut',
   tooltipPlacement = 'top',
 }: Readonly<AdminShortcutLinkProps>) {
+  const router = useRouter();
+  const adminStepUp = useOptionalAdminStepUp();
   const tooltipOffsetClass =
     tooltipPlacement === 'bottom' ? 'top-full mt-1.5' : 'bottom-full mb-1.5';
 
+  const handleClick = () => {
+    if (!adminStepUp) {
+      router.push('/admin/dashboard');
+      return;
+    }
+
+    if (adminStepUp.getValidStepUpToken()) {
+      router.push('/admin/dashboard');
+      return;
+    }
+
+    adminStepUp.openStepUpModal({ targetPath: '/admin/dashboard' });
+  };
+
   return (
-    <Link
-      href="/admin/dashboard"
+    <button
+      type="button"
+      onClick={handleClick}
       data-testid={testId}
       aria-label="Painel Admin"
       title="Painel Admin"
@@ -51,6 +69,6 @@ export function AdminShortcutLink({
       <span role="tooltip" className={`${TOOLTIP_BASE_CLASS} ${tooltipOffsetClass}`}>
         Painel Admin
       </span>
-    </Link>
+    </button>
   );
 }
