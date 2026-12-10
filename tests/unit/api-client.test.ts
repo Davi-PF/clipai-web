@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ADMIN_STEP_UP_HEADER,
   ApiClientError,
   apiClient,
   clearAccessToken,
+  clearAdminStepUpSession,
   getAccessToken,
+  getAdminStepUpToken,
   getApiBaseUrl,
   isApiErrorPayload,
   resolveApiUrl,
   setAccessToken,
+  setAdminStepUpRequiredHandler,
+  setAdminStepUpSession,
   setUnauthorizedHandler,
 } from '@/lib/api-client';
 
@@ -24,7 +29,9 @@ describe('api-client', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     clearAccessToken();
+    clearAdminStepUpSession();
     setUnauthorizedHandler(null);
+    setAdminStepUpRequiredHandler(null);
     process.env.NEXT_PUBLIC_API_URL = originalEnv;
   });
 
@@ -286,5 +293,63 @@ describe('api-client', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('attaches X-Admin-Step-Up header on protected /api/v1/admin/* requests and clears session on 403 ADMIN_STEP_UP_REQUIRED', async () => {
+    setAccessToken('admin_access_jwt');
+    setAdminStepUpSession('step_up_jwt_active', Date.now() + 30_000);
+    expect(getAdminStepUpToken()).toBe('step_up_jwt_active');
+
+    const onStepUpRequired = vi.fn();
+    setAdminStepUpRequiredHandler(onStepUpRequired);
+
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'ADMIN_STEP_UP_REQUIRED',
+              message: 'Sessão administrativa expirada.',
+              request_id: 'req_step_up_403',
+            },
+          }),
+          { status: 403 },
+        ),
+      );
+
+    await apiClient.get('/api/v1/admin/overview');
+    const overviewHeaders = (fetchMock.mock.calls[0]?.[1] as RequestInit).headers as Headers;
+    expect(overviewHeaders.get(ADMIN_STEP_UP_HEADER)).toBe('step_up_jwt_active');
+
+    await apiClient.post('/api/v1/admin/step-up', { code: '123456' });
+    const stepUpHeaders = (fetchMock.mock.calls[1]?.[1] as RequestInit).headers as Headers;
+    expect(stepUpHeaders.get(ADMIN_STEP_UP_HEADER)).toBeNull();
+
+    await apiClient.get('/api/v1/clips');
+    const clipsHeaders = (fetchMock.mock.calls[2]?.[1] as RequestInit).headers as Headers;
+    expect(clipsHeaders.get(ADMIN_STEP_UP_HEADER)).toBeNull();
+
+    await expect(apiClient.get('/api/v1/admin/users')).rejects.toMatchObject({
+      status: 403,
+      code: 'ADMIN_STEP_UP_REQUIRED',
+    });
+
+    expect(getAdminStepUpToken()).toBeNull();
+    expect(onStepUpRequired).toHaveBeenCalledWith('Sessão administrativa expirada.');
+  });
+
+  it('expires in-memory step-up tokens automatically and clears them when access token is cleared', () => {
+    setAdminStepUpSession('expired_step_up', Date.now() - 1_000);
+    expect(getAdminStepUpToken()).toBeNull();
+
+    setAccessToken('active_access');
+    setAdminStepUpSession('fresh_step_up', Date.now() + 30_000);
+    expect(getAdminStepUpToken()).toBe('fresh_step_up');
+
+    clearAccessToken();
+    expect(getAdminStepUpToken()).toBeNull();
   });
 });

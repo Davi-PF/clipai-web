@@ -631,7 +631,8 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     expect(adminShortcutSlot).toHaveClass('flex', 'items-center', 'justify-center');
 
     const desktopAdminLink = within(adminShortcutSlot).getByTestId('sidebar-admin-shortcut');
-    expect(desktopAdminLink).toHaveAttribute('href', '/admin/dashboard');
+    expect(desktopAdminLink.tagName).toBe('BUTTON');
+    expect(desktopAdminLink).toHaveAttribute('type', 'button');
     expect(desktopAdminLink).toHaveAttribute('aria-label', 'Painel Admin');
     expect(desktopAdminLink).toHaveAttribute('title', 'Painel Admin');
     expect(desktopAdminLink).not.toHaveAttribute('aria-current');
@@ -655,7 +656,8 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
 
     // Mobile header renders the compact admin icon right beside the user profile trigger
     const mobileAdminLink = within(mobileHeader).getByTestId('mobile-admin-trigger');
-    expect(mobileAdminLink).toHaveAttribute('href', '/admin/dashboard');
+    expect(mobileAdminLink.tagName).toBe('BUTTON');
+    expect(mobileAdminLink).toHaveAttribute('type', 'button');
     expect(mobileAdminLink).toHaveAttribute('aria-label', 'Painel Admin');
     expect(mobileAdminLink).toHaveClass(
       'h-9',
@@ -704,7 +706,8 @@ describe('LiquidSidebar & MobileFloatingDock', () => {
     );
 
     const collapsedAdminLink = within(desktopSidebar).getByTestId('sidebar-admin-shortcut');
-    expect(collapsedAdminLink).toHaveAttribute('href', '/admin/dashboard');
+    expect(collapsedAdminLink.tagName).toBe('BUTTON');
+    expect(collapsedAdminLink).toHaveAttribute('type', 'button');
     expect(collapsedAdminLink).toHaveAttribute('aria-current', 'page');
     expect(collapsedAdminLink).toHaveClass('h-9', 'w-9', 'text-[#2EB886]');
     expect(collapsedAdminLink).not.toHaveClass('ml-auto');
