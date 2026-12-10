@@ -130,9 +130,25 @@ describe('Admin 2FA Step-Up Flow & 30s Inactivity Lock', () => {
     expect(screen.getByTestId('admin-step-up-modal')).toBeInTheDocument();
     expect(screen.getByText('VERIFICAÇÃO ADMIN 2FA')).toBeInTheDocument();
 
-    const codeInput = screen.getByTestId('admin-step-up-code-input');
-    // Strips non-numeric characters and auto-submits once 6 digits are entered
-    await user.type(codeInput, '12a34b56');
+    const digit0 = screen.getByTestId('admin-step-up-digit-0');
+    const digit1 = screen.getByTestId('admin-step-up-digit-1');
+    const digit5 = screen.getByTestId('admin-step-up-digit-5');
+
+    // Renders 6 accessible individual boxes and auto-focuses the first box
+    expect(digit0).toHaveFocus();
+    expect(digit0).toHaveAttribute('aria-label', 'Dígito 1 de 6');
+    expect(digit0).toHaveAttribute('autoComplete', 'one-time-code');
+    expect(digit0).toHaveAttribute('inputMode', 'numeric');
+    expect(digit0).toHaveAttribute('maxLength', '1');
+    expect(digit5).toHaveAttribute('aria-label', 'Dígito 6 de 6');
+    expect(screen.getByTestId('admin-step-up-confirm')).toBeDisabled();
+
+    // Sequential typing advances focus automatically across boxes and ignores letters
+    await user.keyboard('1');
+    expect(digit0).toHaveValue('1');
+    expect(digit1).toHaveFocus();
+
+    await user.keyboard('2a34b56');
 
     await waitFor(() => {
       expect(verifySpy).toHaveBeenCalledWith({ code: '123456' });
@@ -189,22 +205,28 @@ describe('Admin 2FA Step-Up Flow & 30s Inactivity Lock', () => {
     );
 
     await user.click(screen.getByTestId('sidebar-admin-shortcut'));
-    const codeInput = screen.getByTestId('admin-step-up-code-input');
+    const digit0 = screen.getByTestId('admin-step-up-digit-0');
 
-    // 1. Invalid code -> shows error, clears input, keeps modal open
-    await user.type(codeInput, '000000');
+    // 1. Invalid code -> shows error, clears all 6 boxes, returns focus to index 0, keeps modal open
+    await user.type(digit0, '000000');
 
     await waitFor(() => {
       expect(screen.getByTestId('admin-step-up-error')).toHaveTextContent(
         'Código 2FA inválido ou expirado.',
       );
     });
-    expect(codeInput).toHaveValue('');
+    for (let index = 0; index < 6; index += 1) {
+      expect(screen.getByTestId(`admin-step-up-digit-${index}`)).toHaveValue('');
+      expect(screen.getByTestId(`admin-step-up-digit-${index}`)).toHaveClass('border-danger');
+    }
+    await waitFor(() => {
+      expect(digit0).toHaveFocus();
+    });
     expect(screen.getByTestId('admin-step-up-modal')).toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
 
     // 2. 2FA not enabled -> shows warning and direct button to /settings?tab=security
-    await user.type(codeInput, '654321');
+    await user.type(digit0, '654321');
     await waitFor(() => {
       expect(verifySpy).toHaveBeenCalledTimes(2);
     });
@@ -223,6 +245,73 @@ describe('Admin 2FA Step-Up Flow & 30s Inactivity Lock', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('admin-step-up-modal')).not.toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('supports pasting a 6-digit code, ArrowLeft/ArrowRight navigation, and Backspace clearing across boxes', async () => {
+    const user = userEvent.setup();
+    const verifySpy = vi
+      .spyOn(adminService, 'verifyStepUp')
+      .mockResolvedValueOnce(makeStepUpResponse('step-up-paste-ok', 30));
+
+    render(
+      <ToastProvider>
+        <AdminStepUpProvider>
+          <LiquidSidebar
+            activeSection="home"
+            onSelectSection={vi.fn()}
+            isCollapsed={false}
+            onToggleCollapse={vi.fn()}
+            user={ADMIN_USER}
+            isLoggingOut={false}
+            onLogout={vi.fn()}
+          />
+        </AdminStepUpProvider>
+      </ToastProvider>,
+    );
+
+    await user.click(screen.getByTestId('sidebar-admin-shortcut'));
+
+    const boxes = Array.from({ length: 6 }, (_, index) =>
+      screen.getByTestId(`admin-step-up-digit-${index}`),
+    );
+
+    // Type 3 digits -> focus lands on box 3
+    await user.keyboard('123');
+    expect(boxes[0]).toHaveValue('1');
+    expect(boxes[1]).toHaveValue('2');
+    expect(boxes[2]).toHaveValue('3');
+    expect(boxes[3]).toHaveFocus();
+    expect(screen.getByTestId('admin-step-up-confirm')).toBeDisabled();
+
+    // ArrowLeft moves focus to box 2; ArrowRight moves back to box 3
+    fireEvent.keyDown(boxes[3]!, { key: 'ArrowLeft' });
+    expect(boxes[2]).toHaveFocus();
+    fireEvent.keyDown(boxes[2]!, { key: 'ArrowRight' });
+    expect(boxes[3]).toHaveFocus();
+
+    // Backspace on empty box 3 moves focus to box 2 and clears its digit
+    fireEvent.keyDown(boxes[3]!, { key: 'Backspace' });
+    expect(boxes[2]).toHaveFocus();
+    expect(boxes[2]).toHaveValue('');
+
+    // Move to filled box 1 -> Backspace clears box 1 in place
+    fireEvent.keyDown(boxes[2]!, { key: 'ArrowLeft' });
+    expect(boxes[1]).toHaveFocus();
+    fireEvent.keyDown(boxes[1]!, { key: 'Backspace' });
+    expect(boxes[1]).toHaveValue('');
+    expect(boxes[1]).toHaveFocus();
+
+    // Paste formatted 6-digit code -> fills all 6 boxes and triggers auto-submit
+    fireEvent.paste(boxes[0]!, {
+      clipboardData: {
+        getData: () => '123 456',
+      },
+    });
+
+    await waitFor(() => {
+      expect(verifySpy).toHaveBeenCalledWith({ code: '123456' });
+    });
+    expect(pushMock).toHaveBeenCalledWith('/admin/dashboard');
   });
 
   it('hides /admin menu and content until verified, cancels back to /dashboard, refreshes every 12s on visible activity, and redirects to /dashboard on 30s AFK expiration', async () => {
@@ -267,8 +356,8 @@ describe('Admin 2FA Step-Up Flow & 30s Inactivity Lock', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verificar 2FA' }));
     expect(screen.getByTestId('admin-step-up-modal')).toBeInTheDocument();
 
-    const codeInput = screen.getByTestId('admin-step-up-code-input');
-    fireEvent.change(codeInput, { target: { value: '123456' } });
+    const firstDigit = screen.getByTestId('admin-step-up-digit-0');
+    fireEvent.change(firstDigit, { target: { value: '123456' } });
 
     await act(async () => {
       await Promise.resolve();
@@ -366,7 +455,7 @@ describe('Admin 2FA Step-Up Flow & 30s Inactivity Lock', () => {
     );
 
     // Unlock via 2FA modal
-    fireEvent.change(screen.getByTestId('admin-step-up-code-input'), {
+    fireEvent.change(screen.getByTestId('admin-step-up-digit-0'), {
       target: { value: '246810' },
     });
     await act(async () => {
@@ -442,7 +531,7 @@ describe('Admin 2FA Step-Up Flow & 30s Inactivity Lock', () => {
 
     const { rerender } = render(renderView());
 
-    fireEvent.change(screen.getByTestId('admin-step-up-code-input'), {
+    fireEvent.change(screen.getByTestId('admin-step-up-digit-0'), {
       target: { value: '999888' },
     });
 

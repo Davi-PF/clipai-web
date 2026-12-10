@@ -430,7 +430,7 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
     expect(screen.getByTestId('admin-step-up-modal')).toBeInTheDocument();
 
     // 5. After verifying 6-digit 2FA code -> unlocks admin nav, session badge and content
-    await user.type(screen.getByTestId('admin-step-up-code-input'), '123456');
+    await user.type(screen.getByTestId('admin-step-up-digit-0'), '123456');
 
     await waitFor(() => {
       expect(screen.getByText('Conteúdo secreto admin')).toBeInTheDocument();
