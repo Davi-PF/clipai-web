@@ -1,12 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertTriangle, ShieldCheck, X } from 'lucide-react';
+import {
+  createEmptyOtpDigits,
+  isOtpDigitsComplete,
+  OTP_DIGIT_COUNT,
+  OtpDigitInputs,
+  type OtpDigitInputsHandle,
+} from '@/components/admin/OtpDigitInputs';
 import { Button } from '@/components/ui/Button';
 import { ApiClientError } from '@/lib/api-client';
 import type { ApiErrorCode } from '@/types/api';
 
-const CODE_LENGTH = 6;
 const DEFAULT_ERROR_MESSAGE = 'Não foi possível validar o código 2FA. Tente novamente.';
 const ADMIN_2FA_NOT_ENABLED_FALLBACK =
   'Ative a autenticação em duas etapas (2FA) na sua conta antes de acessar o painel administrativo.';
@@ -18,10 +24,6 @@ export interface AdminStepUpModalProps {
   onSubmitCode: (code: string) => Promise<void>;
   onCancel: () => void;
   onNavigateToSecuritySettings: () => void;
-}
-
-function sanitizeDigits(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, CODE_LENGTH);
 }
 
 interface ModalErrorState {
@@ -37,22 +39,22 @@ export function AdminStepUpModal({
   onCancel,
   onNavigateToSecuritySettings,
 }: Readonly<AdminStepUpModalProps>) {
-  const [code, setCode] = useState('');
+  const [digits, setDigits] = useState<string[]>(createEmptyOtpDigits);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorState, setErrorState] = useState<ModalErrorState | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const otpRef = useRef<OtpDigitInputsHandle | null>(null);
   const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) {
-      setCode('');
+      setDigits(createEmptyOtpDigits());
       setErrorState(null);
       setIsSubmitting(false);
       isSubmittingRef.current = false;
       return;
     }
 
-    inputRef.current?.focus();
+    otpRef.current?.focusIndex(0);
   }, [isOpen]);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export function AdminStepUpModal({
 
   const submitCode = useCallback(
     async (candidateCode: string) => {
-      if (candidateCode.length !== CODE_LENGTH || isSubmittingRef.current) {
+      if (candidateCode.length !== OTP_DIGIT_COUNT || isSubmittingRef.current) {
         return;
       }
 
@@ -99,9 +101,9 @@ export function AdminStepUpModal({
             message: DEFAULT_ERROR_MESSAGE,
           });
         }
-        setCode('');
+        setDigits(createEmptyOtpDigits());
         requestAnimationFrame(() => {
-          inputRef.current?.focus();
+          otpRef.current?.focusIndex(0);
         });
       } finally {
         isSubmittingRef.current = false;
@@ -111,28 +113,25 @@ export function AdminStepUpModal({
     [onSubmitCode],
   );
 
-  const handleCodeChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const nextCode = sanitizeDigits(event.target.value);
-    setCode(nextCode);
-
-    if (errorState && nextCode.length > 0) {
+  const handleDigitsChange = (nextDigits: string[]) => {
+    setDigits(nextDigits);
+    if (errorState && nextDigits.some((digit) => digit !== '')) {
       setErrorState(null);
-    }
-
-    if (nextCode.length === CODE_LENGTH) {
-      void submitCode(nextCode);
     }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void submitCode(code);
+    if (isOtpDigitsComplete(digits)) {
+      void submitCode(digits.join(''));
+    }
   };
 
   if (!isOpen) {
     return null;
   }
 
+  const isComplete = isOtpDigitsComplete(digits);
   const is2faNotEnabled = errorState?.code === 'ADMIN_2FA_NOT_ENABLED';
 
   return (
@@ -193,29 +192,24 @@ export function AdminStepUpModal({
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
+              id="admin-step-up-code-label"
               htmlFor="admin-step-up-code-input"
               className="block font-mono text-mono-badge text-text-secondary"
             >
               Código 2FA (6 dígitos)
             </label>
-            <input
-              ref={inputRef}
-              id="admin-step-up-code-input"
-              data-testid="admin-step-up-code-input"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={CODE_LENGTH}
-              autoFocus
-              value={code}
-              onChange={handleCodeChange}
+            <OtpDigitInputs
+              ref={otpRef}
+              digits={digits}
+              hasError={Boolean(errorState)}
               disabled={isSubmitting}
-              placeholder="000000"
-              aria-label="Código 2FA de 6 dígitos"
-              className="w-full rounded-control border border-border-muted bg-bg-deep px-4 py-3 text-center font-mono text-2xl font-semibold tracking-[0.45em] text-text-primary placeholder:text-text-muted/50 focus:border-[#2EB886] focus:outline-none focus:ring-2 focus:ring-[#2EB886]/40 disabled:opacity-50"
+              labelId="admin-step-up-code-label"
+              onDigitsChange={handleDigitsChange}
+              onComplete={(completedCode) => {
+                void submitCode(completedCode);
+              }}
             />
           </div>
 
@@ -255,7 +249,7 @@ export function AdminStepUpModal({
               variant="primary"
               size="sm"
               isLoading={isSubmitting}
-              disabled={code.length !== CODE_LENGTH || isSubmitting}
+              disabled={!isComplete || isSubmitting}
               data-testid="admin-step-up-confirm"
             >
               Confirmar
