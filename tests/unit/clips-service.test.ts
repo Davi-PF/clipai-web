@@ -176,7 +176,8 @@ describe('clips-service', () => {
             clip_id: 'clip-77',
             reactions: [
               { timestamp_seconds: 12, emoji: '🔥', count: 5, reacted_by_me: true },
-              { timestampSeconds: 24, emoji: '🎯', count: 2, reactedByMe: false },
+              { timestampSeconds: 24, emoji: '🤯', count: 2, reactedByMe: false },
+              { timestampSeconds: 28, emoji: '💯', count: 1, reactedByMe: false },
               { timestampSeconds: 30, emoji: 'invalid', count: 1 },
             ],
           }),
@@ -188,9 +189,9 @@ describe('clips-service', () => {
           JSON.stringify({
             clipId: 'clip-77',
             timestampSeconds: 12,
-            emoji: '🔥',
-            reacted: false,
-            count: 4,
+            emoji: '🤯',
+            reacted: true,
+            count: 3,
           }),
           { status: 200 },
         ),
@@ -200,24 +201,25 @@ describe('clips-service', () => {
     expect(fetched.clipId).toBe('clip-77');
     expect(fetched.reactions).toEqual([
       { timestampSeconds: 12, emoji: '🔥', count: 5, reactedByMe: true },
-      { timestampSeconds: 24, emoji: '🎯', count: 2, reactedByMe: false },
+      { timestampSeconds: 24, emoji: '🤯', count: 2, reactedByMe: false },
+      { timestampSeconds: 28, emoji: '💯', count: 1, reactedByMe: false },
     ]);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/clips/clip-77/timeline-reactions');
 
     const toggled = await toggleClipTimelineReaction('clip-77', {
       timestampSeconds: 12.9,
-      emoji: '🔥',
+      emoji: '🤯',
     });
     expect(toggled).toEqual({
       clipId: 'clip-77',
       timestampSeconds: 12,
-      emoji: '🔥',
-      reacted: false,
-      count: 4,
+      emoji: '🤯',
+      reacted: true,
+      count: 3,
     });
     expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
       method: 'POST',
-      body: JSON.stringify({ timestampSeconds: 12, emoji: '🔥' }),
+      body: JSON.stringify({ timestampSeconds: 12, emoji: '🤯' }),
     });
   });
 });
