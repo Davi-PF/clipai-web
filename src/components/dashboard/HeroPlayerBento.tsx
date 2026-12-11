@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   BookmarkPlus,
@@ -16,9 +16,12 @@ import {
   Star,
 } from 'lucide-react';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
+import { TimelineSocialReactions } from '@/components/player/TimelineSocialReactions';
 import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
+import { useOptionalAuth } from '@/contexts/auth-context';
+import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { useLShapePath } from '@/hooks/useLShapePath';
 import { getClipShareSlug, isClipFavorited, isClipLiked, type ClipSummary } from '@/types/clip';
 import { getUserDisplayName } from '@/types/user';
@@ -235,9 +238,27 @@ function HeroActiveClipContent({
   onOpenSaveCollection,
   onCopyLink,
 }: Readonly<HeroActiveClipContentProps>) {
+  const auth = useOptionalAuth();
+  const [currentSecond, setCurrentSecond] = useState(0);
+  const timelineReactions = useClipTimelineReactions({
+    clipId: clip.id,
+    enabled: true,
+    isAuthenticated: Boolean(auth?.isAuthenticated),
+  });
+
+  useEffect(() => {
+    setCurrentSecond(0);
+  }, [clip.id]);
+
+  const handlePlayerTimeChange = useCallback((nextTime: number) => {
+    const floored = Math.floor(Math.max(0, nextTime));
+    setCurrentSecond((prev) => (prev === floored ? prev : floored));
+  }, []);
+
   const liked = isClipLiked(clip);
   const favorited = isClipFavorited(clip);
   const showFeaturedBadge = isFeaturedHighlight;
+  const activeEmojisAtSecond = timelineReactions.getActiveAtSecond(currentSecond);
 
   return (
     <div className="flex flex-col">
@@ -250,6 +271,8 @@ function HeroActiveClipContent({
           title={clip.title}
           initialDuration={clip.duration_seconds}
           borderless
+          timelineReactions={timelineReactions}
+          onTimeChange={handlePlayerTimeChange}
           onPlayStart={() => onPlayStart(clip)}
         />
       </div>
@@ -274,42 +297,52 @@ function HeroActiveClipContent({
 
           <div
             data-testid="hero-clip-meta-row"
-            className="order-2 flex flex-wrap items-center gap-2 sm:order-1"
+            className="order-2 flex flex-wrap items-center justify-between gap-2 sm:order-1"
           >
-            {showFeaturedBadge && (
-              <span
-                data-testid="hero-highlight-badge"
-                className="inline-flex h-6 shrink-0 items-center gap-1 rounded-control bg-warning px-2 font-mono text-mono-badge/none font-bold uppercase text-bg-deep"
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {showFeaturedBadge && (
+                <span
+                  data-testid="hero-highlight-badge"
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-control bg-warning px-2 font-mono text-mono-badge/none font-bold uppercase text-bg-deep"
+                >
+                  ★ DESTAQUE
+                </span>
+              )}
+              {clip.game && (
+                <span className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none uppercase text-success">
+                  <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{clip.game.name}</span>
+                </span>
+              )}
+              <Link
+                href={`/u/${clip.author.username}`}
+                className="inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none text-text-primary transition-colors hover:border-success"
               >
-                ★ DESTAQUE
-              </span>
-            )}
-            {clip.game && (
-              <span className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none uppercase text-success">
-                <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{clip.game.name}</span>
-              </span>
-            )}
-            <Link
-              href={`/u/${clip.author.username}`}
-              className="inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none text-text-primary transition-colors hover:border-success"
-            >
-              <UserAvatar
-                username={clip.author.username}
-                displayName={clip.author.display_name}
-                avatarUrl={clip.author.avatar_url}
-                size="xs"
-              />
-              <span className="hidden truncate sm:inline">{getUserDisplayName(clip.author)}</span>
-              <span className="shrink-0 text-text-secondary sm:text-text-muted">
-                @{clip.author.username}
-              </span>
-            </Link>
-            {clip.author.discord_linked && (
-              <span data-testid="hero-discord-badge-wrapper" className="hidden sm:inline-flex">
-                <DiscordBadge discordUsername={clip.author.discord_username} compact />
-              </span>
-            )}
+                <UserAvatar
+                  username={clip.author.username}
+                  displayName={clip.author.display_name}
+                  avatarUrl={clip.author.avatar_url}
+                  size="xs"
+                />
+                <span className="hidden truncate sm:inline">{getUserDisplayName(clip.author)}</span>
+                <span className="shrink-0 text-text-secondary sm:text-text-muted">
+                  @{clip.author.username}
+                </span>
+              </Link>
+              {clip.author.discord_linked && (
+                <span data-testid="hero-discord-badge-wrapper" className="hidden sm:inline-flex">
+                  <DiscordBadge discordUsername={clip.author.discord_username} compact />
+                </span>
+              )}
+            </div>
+
+            <TimelineSocialReactions
+              currentSecond={currentSecond}
+              topReactions={timelineReactions.topReactions}
+              activeEmojisAtSecond={activeEmojisAtSecond}
+              isPending={timelineReactions.isPending}
+              onReact={(emoji) => void timelineReactions.toggleReaction(currentSecond, emoji)}
+            />
           </div>
 
           <div className="order-3 flex flex-wrap items-center gap-2 font-mono text-mono-badge text-text-secondary">

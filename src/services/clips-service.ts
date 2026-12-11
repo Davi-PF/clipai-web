@@ -1,5 +1,14 @@
 import { apiClient } from '@/lib/api-client';
-import type { ClipReportResponse, CreateClipReportRequest } from '@/types/api';
+import {
+  TIMELINE_REACTION_EMOJIS,
+  type ClipReportResponse,
+  type CreateClipReportRequest,
+  type TimelineReactionEmoji,
+  type TimelineReactionItem,
+  type TimelineReactionsResponse,
+  type ToggleTimelineReactionRequest,
+  type ToggleTimelineReactionResponse,
+} from '@/types/api';
 import type {
   Clip,
   ClipFavoriteResponse,
@@ -27,6 +36,152 @@ function buildQueryString(params: Record<string, string | number | boolean | und
   }
   const serialized = searchParams.toString();
   return serialized ? `?${serialized}` : '';
+}
+
+function isTimelineReactionEmoji(value: unknown): value is TimelineReactionEmoji {
+  return (
+    typeof value === 'string' && (TIMELINE_REACTION_EMOJIS as readonly string[]).includes(value)
+  );
+}
+
+function readNumberField(record: Record<string, unknown>, ...keys: string[]): number {
+  for (const key of keys) {
+    const candidate = record[key];
+    if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+      return candidate;
+    }
+  }
+  return 0;
+}
+
+function readBooleanField(record: Record<string, unknown>, ...keys: string[]): boolean {
+  for (const key of keys) {
+    const candidate = record[key];
+    if (typeof candidate === 'boolean') {
+      return candidate;
+    }
+  }
+  return false;
+}
+
+function normalizeTimelineReactionItem(raw: unknown): TimelineReactionItem | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
+  const record = raw as Record<string, unknown>;
+  if (!isTimelineReactionEmoji(record.emoji)) {
+    return null;
+  }
+  const timestampSeconds = Math.max(
+    0,
+    Math.floor(readNumberField(record, 'timestampSeconds', 'timestamp_seconds')),
+  );
+  const count = Math.max(0, Math.floor(readNumberField(record, 'count')));
+  const reactedByMe = readBooleanField(record, 'reactedByMe', 'reacted_by_me', 'user_reacted');
+
+  return {
+    timestampSeconds,
+    emoji: record.emoji,
+    count,
+    reactedByMe,
+  };
+}
+
+function normalizeTimelineReactionsResponse(
+  raw: unknown,
+  clipId: string,
+): TimelineReactionsResponse {
+  if (typeof raw !== 'object' || raw === null) {
+    return { clipId, reactions: [] };
+  }
+  const record = raw as Record<string, unknown>;
+  const rawList = Array.isArray(record.reactions)
+    ? record.reactions
+    : Array.isArray(record.items)
+      ? record.items
+      : [];
+
+  const reactions: TimelineReactionItem[] = [];
+  for (const entry of rawList) {
+    const parsed = normalizeTimelineReactionItem(entry);
+    if (parsed && parsed.count > 0) {
+      reactions.push(parsed);
+    }
+  }
+
+  return {
+    clipId:
+      typeof record.clipId === 'string'
+        ? record.clipId
+        : typeof record.clip_id === 'string'
+          ? record.clip_id
+          : clipId,
+    reactions,
+  };
+}
+
+function normalizeToggleTimelineReactionResponse(
+  raw: unknown,
+  clipId: string,
+  fallback: ToggleTimelineReactionRequest,
+): ToggleTimelineReactionResponse {
+  if (typeof raw !== 'object' || raw === null) {
+    return {
+      clipId,
+      timestampSeconds: fallback.timestampSeconds,
+      emoji: fallback.emoji,
+      reacted: true,
+      count: 1,
+    };
+  }
+  const record = raw as Record<string, unknown>;
+  const emoji = isTimelineReactionEmoji(record.emoji) ? record.emoji : fallback.emoji;
+  const timestampSeconds = Math.max(
+    0,
+    Math.floor(
+      readNumberField(record, 'timestampSeconds', 'timestamp_seconds') || fallback.timestampSeconds,
+    ),
+  );
+  const reacted = readBooleanField(record, 'reacted', 'active', 'reactedByMe', 'reacted_by_me');
+  const count = Math.max(0, Math.floor(readNumberField(record, 'count')));
+
+  return {
+    clipId:
+      typeof record.clipId === 'string'
+        ? record.clipId
+        : typeof record.clip_id === 'string'
+          ? record.clip_id
+          : clipId,
+    timestampSeconds,
+    emoji,
+    reacted,
+    count,
+  };
+}
+
+export async function fetchClipTimelineReactions(
+  clipId: string,
+): Promise<TimelineReactionsResponse> {
+  const raw = await apiClient.get<unknown>(
+    `/api/v1/clips/${encodeURIComponent(clipId)}/timeline-reactions`,
+    { skipRefresh: true },
+  );
+  return normalizeTimelineReactionsResponse(raw, clipId);
+}
+
+export async function toggleClipTimelineReaction(
+  clipId: string,
+  payload: ToggleTimelineReactionRequest,
+): Promise<ToggleTimelineReactionResponse> {
+  const normalizedPayload: ToggleTimelineReactionRequest = {
+    timestampSeconds: Math.max(0, Math.floor(payload.timestampSeconds)),
+    emoji: payload.emoji,
+  };
+  const raw = await apiClient.post<unknown>(
+    `/api/v1/clips/${encodeURIComponent(clipId)}/timeline-reactions`,
+    normalizedPayload,
+  );
+  return normalizeToggleTimelineReactionResponse(raw, clipId, normalizedPayload);
 }
 
 export const clipsService = {
@@ -153,4 +308,7 @@ export const clipsService = {
       payload,
     );
   },
+
+  fetchClipTimelineReactions,
+  toggleClipTimelineReaction,
 };
