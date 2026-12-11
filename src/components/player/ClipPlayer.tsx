@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Loader2, Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Loader2, Maximize2, Minimize2, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react';
+import { PlaybackSpeedMenu, type PlaybackRate } from '@/components/player/PlaybackSpeedMenu';
 import { useClipTelemetry } from '@/hooks/useClipTelemetry';
+import { usePlayerKeyboardShortcuts } from '@/hooks/usePlayerKeyboardShortcuts';
 import { formatDurationBadge } from '@/lib/validators';
 
 export interface ClipPlayerProps {
@@ -13,8 +15,16 @@ export interface ClipPlayerProps {
   initialDuration?: number;
   resolutionLabel?: string;
   borderless?: boolean;
+  enableKeyboardShortcuts?: boolean;
   onPlayStart?: () => void;
   onQualifiedView?: () => void;
+}
+
+function resolveEffectiveDuration(video: HTMLVideoElement, fallbackDuration: number): number {
+  if (Number.isFinite(video.duration) && video.duration > 0) {
+    return video.duration;
+  }
+  return fallbackDuration > 0 ? fallbackDuration : 0;
 }
 
 export function ClipPlayer({
@@ -25,6 +35,7 @@ export function ClipPlayer({
   initialDuration = 0,
   resolutionLabel,
   borderless = false,
+  enableKeyboardShortcuts = true,
   onPlayStart,
   onQualifiedView,
 }: Readonly<ClipPlayerProps>) {
@@ -40,6 +51,9 @@ export function ClipPlayer({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(initialDuration);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState<PlaybackRate>(1);
+  const [isLooping, setIsLooping] = useState(false);
+  const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
 
   const telemetry = useClipTelemetry(clipId, duration);
 
@@ -53,6 +67,19 @@ export function ClipPlayer({
     setCurrentTime(0);
     setIsPlaying(false);
   }, [src]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.playbackRate = playbackRate;
+    video.defaultPlaybackRate = playbackRate;
+  }, [playbackRate, src]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.loop = isLooping;
+  }, [isLooping, src]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -106,24 +133,62 @@ export function ClipPlayer({
     telemetry.onSeek(nextTime);
   };
 
+  const seekRelative = (deltaSeconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const effectiveDuration = resolveEffectiveDuration(video, duration);
+    const nextTime = Math.max(0, Math.min(effectiveDuration, video.currentTime + deltaSeconds));
+    video.currentTime = nextTime;
+    setCurrentTime(nextTime);
+    telemetry.onSeek(nextTime);
+  };
+
+  const handleSelectPlaybackRate = (rate: PlaybackRate) => {
+    setPlaybackRate(rate);
+    const video = videoRef.current;
+    if (!video) return;
+    video.playbackRate = rate;
+    video.defaultPlaybackRate = rate;
+  };
+
+  const toggleLoop = () => {
+    const nextLoop = !isLooping;
+    setIsLooping(nextLoop);
+    const video = videoRef.current;
+    if (video) {
+      video.loop = nextLoop;
+    }
+  };
+
   const toggleFullscreen = async () => {
     const container = containerRef.current;
     if (!container) return;
 
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else if (typeof container.requestFullscreen === 'function') {
-      await container.requestFullscreen();
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (typeof container.requestFullscreen === 'function') {
+        await container.requestFullscreen();
+      }
+    } catch {
+      // Fallback seguro caso o navegador bloqueie tela cheia
     }
   };
+
+  const { markPlayerActive } = usePlayerKeyboardShortcuts({
+    enabled: enableKeyboardShortcuts,
+    onTogglePlay: togglePlay,
+    onToggleMute: toggleMute,
+    onToggleFullscreen: toggleFullscreen,
+    onSeekRelative: seekRelative,
+  });
 
   const handleTimeUpdate = () => {
     const video = videoRef.current;
     if (!video) return;
     setCurrentTime(video.currentTime);
 
-    const effectiveDuration =
-      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : duration;
+    const effectiveDuration = resolveEffectiveDuration(video, duration);
 
     telemetry.onTimeUpdate(video.currentTime, !video.paused && !video.ended, effectiveDuration);
 
@@ -140,17 +205,26 @@ export function ClipPlayer({
     ? 'group relative aspect-video w-full overflow-hidden bg-bg-deep'
     : 'group relative aspect-video w-full overflow-hidden rounded-bento border-[1.5px] border-border-muted bg-bg-deep';
 
+  const shouldHideControlBar = isPlaying && !isSpeedMenuOpen;
+
   return (
-    <div ref={containerRef} className={frameClasses}>
+    <div
+      ref={containerRef}
+      onMouseDown={markPlayerActive}
+      onFocus={markPlayerActive}
+      className={frameClasses}
+    >
       <video
         ref={videoRef}
         src={src}
         poster={poster ?? undefined}
+        loop={isLooping}
         playsInline
         preload="metadata"
         aria-label={`Player de vídeo: ${title}`}
         onClick={() => void togglePlay()}
         onPlay={() => {
+          markPlayerActive();
           setIsPlaying(true);
           telemetry.onPlay(videoRef.current?.currentTime ?? 0);
           if (!hasReportedPlayStartRef.current) {
@@ -171,7 +245,11 @@ export function ClipPlayer({
         onPlaying={() => setIsBuffering(false)}
         onLoadedMetadata={() => {
           const video = videoRef.current;
-          if (video && Number.isFinite(video.duration) && video.duration > 0) {
+          if (!video) return;
+          video.playbackRate = playbackRate;
+          video.defaultPlaybackRate = playbackRate;
+          video.loop = isLooping;
+          if (Number.isFinite(video.duration) && video.duration > 0) {
             setDuration(video.duration);
           }
         }}
@@ -210,7 +288,7 @@ export function ClipPlayer({
       {/* Barra de controles inferiores */}
       <div
         className={`absolute inset-x-0 bottom-0 space-y-1.5 bg-bg-deep/90 px-2.5 py-2 backdrop-blur-sm transition-opacity duration-200 sm:space-y-2 sm:px-4 sm:py-3 ${
-          isPlaying
+          shouldHideControlBar
             ? 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
             : 'opacity-100'
         }`}
@@ -278,18 +356,42 @@ export function ClipPlayer({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void toggleFullscreen()}
-            aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary sm:min-h-8 sm:min-w-8"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <PlaybackSpeedMenu
+              playbackRate={playbackRate}
+              onSelectRate={handleSelectPlaybackRate}
+              onOpenChange={setIsSpeedMenuOpen}
+            />
+
+            <button
+              type="button"
+              data-testid="player-loop-button"
+              onClick={toggleLoop}
+              aria-label="Loop"
+              aria-pressed={isLooping}
+              title={isLooping ? 'Desativar loop' : 'Loop'}
+              className={`inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 sm:min-h-8 sm:min-w-8 ${
+                isLooping
+                  ? 'bg-[#2EB886]/15 text-[#2EB886]'
+                  : 'text-text-secondary hover:bg-bg-surface hover:text-text-primary'
+              }`}
+            >
+              <Repeat className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary sm:min-h-8 sm:min-w-8"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>
