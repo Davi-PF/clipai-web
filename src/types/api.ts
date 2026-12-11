@@ -424,6 +424,35 @@ export interface ClipViewResponse {
   views_count: number;
 }
 
+export const TIMELINE_REACTION_EMOJIS = ['🔥', '💀', '😂', '🎯'] as const;
+
+export type TimelineReactionEmoji = (typeof TIMELINE_REACTION_EMOJIS)[number];
+
+export interface TimelineReactionItem {
+  timestampSeconds: number;
+  emoji: TimelineReactionEmoji;
+  count: number;
+  reactedByMe?: boolean;
+}
+
+export interface TimelineReactionsResponse {
+  clipId?: string;
+  reactions: TimelineReactionItem[];
+}
+
+export interface ToggleTimelineReactionRequest {
+  timestampSeconds: number;
+  emoji: TimelineReactionEmoji;
+}
+
+export interface ToggleTimelineReactionResponse {
+  clipId?: string;
+  timestampSeconds: number;
+  emoji: TimelineReactionEmoji;
+  reacted: boolean;
+  count: number;
+}
+
 // ============================================================================
 // 6. Coleções (Playlists)
 // ============================================================================
