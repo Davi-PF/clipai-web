@@ -27,6 +27,7 @@ import { ClipPlayer } from '@/components/player/ClipPlayer';
 import { DeleteClipDialog } from '@/components/player/DeleteClipDialog';
 import { EditClipModal } from '@/components/player/EditClipModal';
 import { ReportClipModal } from '@/components/player/ReportClipModal';
+import { TimelineSocialReactions } from '@/components/player/TimelineSocialReactions';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
@@ -34,6 +35,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
 import { useClipSocial, type SocialMutationPatch } from '@/hooks/useClipSocial';
+import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDurationBadge, formatFileSizeMb } from '@/lib/validators';
 import { clipsService } from '@/services/clips-service';
@@ -99,7 +101,19 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [currentSecond, setCurrentSecond] = useState(0);
   const hasRegisteredViewRef = useRef(false);
+
+  const timelineReactions = useClipTimelineReactions({
+    clipId: clip?.id,
+    enabled: Boolean(clip?.id),
+    isAuthenticated: Boolean(user),
+  });
+
+  const handlePlayerTimeChange = useCallback((nextTime: number) => {
+    const floored = Math.floor(Math.max(0, nextTime));
+    setCurrentSecond((prev) => (prev === floored ? prev : floored));
+  }, []);
 
   const patchClip = useCallback((clipId: string, patch: SocialMutationPatch) => {
     setClip((prev) => (prev?.id === clipId ? { ...prev, ...patch } : prev));
@@ -195,6 +209,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const favorited = clip ? isClipFavorited(clip) : false;
   const clipDetailPath = `/c/${slug}`;
   const loginRedirectHref = `/login?redirect=${encodeURIComponent(clipDetailPath)}`;
+  const activeEmojisAtSecond = timelineReactions.getActiveAtSecond(currentSecond);
 
   return (
     <main className="min-h-screen bg-bg-deep px-4 py-8 text-text-primary md:px-8">
@@ -288,16 +303,21 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
               resolutionLabel={
                 showTechnicalMetadata ? clip.technical_metadata?.resolution_label : undefined
               }
+              timelineReactions={timelineReactions}
+              onTimeChange={handlePlayerTimeChange}
               onPlayStart={handleRegisterView}
               onQualifiedView={handleRegisterView}
             />
 
             <section className="space-y-5 rounded-bento border-[1.5px] border-border-muted bg-bg-surface p-4 sm:p-6">
-              <div className="flex flex-col justify-between gap-4 border-b border-border-muted pb-5 lg:flex-row lg:items-start">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
+              <div className="space-y-3 border-b border-border-muted pb-5">
+                <div
+                  data-testid="clip-detail-meta-row"
+                  className="flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {clip.game && (
-                      <span className="inline-flex max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 py-1 font-mono text-mono-badge uppercase text-success">
+                      <span className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-2.5 font-mono text-mono-badge/none uppercase text-success">
                         <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{clip.game.name}</span>
                       </span>
@@ -307,7 +327,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                       const PrivacyMeta = PRIVACY_LABELS[clip.privacy];
                       const PrivacyIcon = PrivacyMeta.Icon;
                       return (
-                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-2.5 py-1 font-mono text-mono-badge uppercase text-text-primary">
+                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-badge/none uppercase text-text-primary">
                           <PrivacyIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           {PrivacyMeta.label}
                         </span>
@@ -315,105 +335,117 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                     })()}
                   </div>
 
-                  <h1 className="break-words font-display text-display-hero uppercase tracking-[0.06em] text-text-primary">
-                    {clip.title}
-                  </h1>
+                  <TimelineSocialReactions
+                    currentSecond={currentSecond}
+                    topReactions={timelineReactions.topReactions}
+                    activeEmojisAtSecond={activeEmojisAtSecond}
+                    isPending={timelineReactions.isPending}
+                    onReact={(emoji) => void timelineReactions.toggleReaction(currentSecond, emoji)}
+                  />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
-                  <button
-                    type="button"
-                    disabled={isLikePending(clip.id)}
-                    aria-pressed={liked}
-                    aria-label={liked ? 'Remover curtida' : 'Curtir clipe'}
-                    onClick={() => handleSocialAction(() => void toggleLike(clip))}
-                    className={`inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors ${
-                      liked
-                        ? 'border-danger bg-danger-surface text-text-primary'
-                        : 'border-border-muted bg-bg-elevated text-text-primary hover:border-danger'
-                    }`}
-                  >
-                    <Heart
-                      className={`h-4 w-4 ${liked ? 'fill-danger text-danger' : 'text-text-secondary'}`}
-                      aria-hidden="true"
-                    />
-                    <span>{clip.likes_count}</span>
-                  </button>
+                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                  <div className="min-w-0 flex-1">
+                    <h1 className="break-words font-display text-display-hero uppercase tracking-[0.06em] text-text-primary">
+                      {clip.title}
+                    </h1>
+                  </div>
 
-                  <button
-                    type="button"
-                    disabled={isFavoritePending(clip.id)}
-                    aria-pressed={favorited}
-                    aria-label={favorited ? 'Remover dos favoritos' : 'Favoritar clipe'}
-                    onClick={() => handleSocialAction(() => void toggleFavorite(clip))}
-                    className={`inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors ${
-                      favorited
-                        ? 'border-warning bg-bg-deep text-warning'
-                        : 'border-border-muted bg-bg-elevated text-text-primary hover:border-warning'
-                    }`}
-                  >
-                    <Star
-                      className={`h-4 w-4 ${favorited ? 'fill-warning text-warning' : 'text-text-secondary'}`}
-                      aria-hidden="true"
-                    />
-                    <span>{favorited ? 'Favorito' : 'Favoritar'}</span>
-                  </button>
-
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="md"
-                    leftIcon={<BookmarkPlus className="h-4 w-4" />}
-                    onClick={() => handleSocialAction(() => setIsCollectionModalOpen(true))}
-                  >
-                    Salvar em Coleção
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="md"
-                    leftIcon={<Copy className="h-4 w-4" />}
-                    onClick={() => void handleCopyLink()}
-                  >
-                    COPIAR LINK
-                  </Button>
-
-                  {Boolean(user && !isOwner) && (
+                  <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
                     <button
                       type="button"
-                      data-testid="report-clip-button"
-                      aria-label="Denunciar clipe"
-                      onClick={() => setIsReportOpen(true)}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+                      disabled={isLikePending(clip.id)}
+                      aria-pressed={liked}
+                      aria-label={liked ? 'Remover curtida' : 'Curtir clipe'}
+                      onClick={() => handleSocialAction(() => void toggleLike(clip))}
+                      className={`inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors ${
+                        liked
+                          ? 'border-danger bg-danger-surface text-text-primary'
+                          : 'border-border-muted bg-bg-elevated text-text-primary hover:border-danger'
+                      }`}
                     >
-                      <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Denunciar</span>
+                      <Heart
+                        className={`h-4 w-4 ${liked ? 'fill-danger text-danger' : 'text-text-secondary'}`}
+                        aria-hidden="true"
+                      />
+                      <span>{clip.likes_count}</span>
                     </button>
-                  )}
 
-                  {isOwner && (
-                    <>
-                      <Button
+                    <button
+                      type="button"
+                      disabled={isFavoritePending(clip.id)}
+                      aria-pressed={favorited}
+                      aria-label={favorited ? 'Remover dos favoritos' : 'Favoritar clipe'}
+                      onClick={() => handleSocialAction(() => void toggleFavorite(clip))}
+                      className={`inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors ${
+                        favorited
+                          ? 'border-warning bg-bg-deep text-warning'
+                          : 'border-border-muted bg-bg-elevated text-text-primary hover:border-warning'
+                      }`}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${favorited ? 'fill-warning text-warning' : 'text-text-secondary'}`}
+                        aria-hidden="true"
+                      />
+                      <span>{favorited ? 'Favorito' : 'Favoritar'}</span>
+                    </button>
+
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      leftIcon={<BookmarkPlus className="h-4 w-4" />}
+                      onClick={() => handleSocialAction(() => setIsCollectionModalOpen(true))}
+                    >
+                      Salvar em Coleção
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      leftIcon={<Copy className="h-4 w-4" />}
+                      onClick={() => void handleCopyLink()}
+                    >
+                      COPIAR LINK
+                    </Button>
+
+                    {Boolean(user && !isOwner) && (
+                      <button
                         type="button"
-                        variant="secondary"
-                        size="md"
-                        leftIcon={<Edit3 className="h-4 w-4" />}
-                        onClick={() => setIsEditOpen(true)}
+                        data-testid="report-clip-button"
+                        aria-label="Denunciar clipe"
+                        onClick={() => setIsReportOpen(true)}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                       >
-                        Editar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="danger"
-                        size="md"
-                        leftIcon={<Trash2 className="h-4 w-4" />}
-                        onClick={() => setIsDeleteOpen(true)}
-                      >
-                        EXCLUIR
-                      </Button>
-                    </>
-                  )}
+                        <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Denunciar</span>
+                      </button>
+                    )}
+
+                    {isOwner && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="md"
+                          leftIcon={<Edit3 className="h-4 w-4" />}
+                          onClick={() => setIsEditOpen(true)}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="md"
+                          leftIcon={<Trash2 className="h-4 w-4" />}
+                          onClick={() => setIsDeleteOpen(true)}
+                        >
+                          EXCLUIR
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 

@@ -29,6 +29,12 @@ export interface TimelineReactionMarker {
   items: TimelineReactionItem[];
 }
 
+export interface TimelineReactionSummary {
+  emoji: TimelineReactionEmoji;
+  count: number;
+  reactedByMe: boolean;
+}
+
 export function formatTimelineSecond(totalSeconds: number): string {
   const safeSeconds = Math.max(0, Math.floor(totalSeconds));
   const minutes = Math.floor(safeSeconds / 60);
@@ -74,18 +80,51 @@ export function groupReactionsBySecond(
 export function getEmojiTotals(
   reactions: readonly TimelineReactionItem[],
 ): Record<TimelineReactionEmoji, number> {
-  const totals: Record<TimelineReactionEmoji, number> = {
-    '🔥': 0,
-    '💀': 0,
-    '😂': 0,
-    '🎯': 0,
-  };
+  const totals = {} as Record<TimelineReactionEmoji, number>;
+  for (const emoji of TIMELINE_REACTION_EMOJIS) {
+    totals[emoji] = 0;
+  }
   for (const item of reactions) {
     if (item.count > 0) {
       totals[item.emoji] += item.count;
     }
   }
   return totals;
+}
+
+export function getTopClipReactions(
+  reactions: readonly TimelineReactionItem[],
+  maxItems = 4,
+): TimelineReactionSummary[] {
+  const summaryMap = new Map<TimelineReactionEmoji, TimelineReactionSummary>();
+
+  for (const item of reactions) {
+    if (item.count <= 0) {
+      continue;
+    }
+    const existing = summaryMap.get(item.emoji);
+    if (existing) {
+      existing.count += item.count;
+      if (item.reactedByMe === true) {
+        existing.reactedByMe = true;
+      }
+    } else {
+      summaryMap.set(item.emoji, {
+        emoji: item.emoji,
+        count: item.count,
+        reactedByMe: item.reactedByMe === true,
+      });
+    }
+  }
+
+  return Array.from(summaryMap.values())
+    .sort((a, b) => {
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return TIMELINE_REACTION_EMOJIS.indexOf(a.emoji) - TIMELINE_REACTION_EMOJIS.indexOf(b.emoji);
+    })
+    .slice(0, maxItems);
 }
 
 export function getActiveEmojisAtSecond(
@@ -166,6 +205,7 @@ export interface UseClipTimelineReactionsResult {
   reactions: TimelineReactionItem[];
   markers: TimelineReactionMarker[];
   emojiTotals: Record<TimelineReactionEmoji, number>;
+  topReactions: TimelineReactionSummary[];
   floatingBubbles: FloatingReactionBubble[];
   isPending: (timestampSeconds: number, emoji: TimelineReactionEmoji) => boolean;
   getActiveAtSecond: (second: number) => Set<TimelineReactionEmoji>;
@@ -356,6 +396,7 @@ export function useClipTimelineReactions({
 
   const markers = useMemo(() => groupReactionsBySecond(reactions), [reactions]);
   const emojiTotals = useMemo(() => getEmojiTotals(reactions), [reactions]);
+  const topReactions = useMemo(() => getTopClipReactions(reactions, 4), [reactions]);
 
   const isPending = useCallback(
     (timestampSeconds: number, emoji: TimelineReactionEmoji) =>
@@ -372,6 +413,7 @@ export function useClipTimelineReactions({
     reactions,
     markers,
     emojiTotals,
+    topReactions,
     floatingBubbles,
     isPending,
     getActiveAtSecond,

@@ -4,14 +4,15 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Loader2, Maximize2, Minimize2, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react';
 import { PlaybackSpeedMenu, type PlaybackRate } from '@/components/player/PlaybackSpeedMenu';
 import { TimelineFloatingReactions } from '@/components/player/TimelineFloatingReactions';
-import { TimelineReactionBar } from '@/components/player/TimelineReactionBar';
 import { TimelineReactionMarkers } from '@/components/player/TimelineReactionMarkers';
 import { useOptionalAuth } from '@/contexts/auth-context';
 import { useClipTelemetry } from '@/hooks/useClipTelemetry';
-import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
+import {
+  useClipTimelineReactions,
+  type UseClipTimelineReactionsResult,
+} from '@/hooks/useClipTimelineReactions';
 import { usePlayerKeyboardShortcuts } from '@/hooks/usePlayerKeyboardShortcuts';
 import { formatDurationBadge } from '@/lib/validators';
-import type { TimelineReactionEmoji } from '@/types/api';
 
 export interface ClipPlayerProps {
   clipId?: string;
@@ -23,6 +24,8 @@ export interface ClipPlayerProps {
   borderless?: boolean;
   enableKeyboardShortcuts?: boolean;
   showTimelineReactions?: boolean;
+  timelineReactions?: UseClipTimelineReactionsResult;
+  onTimeChange?: (currentTime: number) => void;
   onRequireAuth?: () => void;
   onPlayStart?: () => void;
   onQualifiedView?: () => void;
@@ -45,6 +48,8 @@ export function ClipPlayer({
   borderless = false,
   enableKeyboardShortcuts = true,
   showTimelineReactions,
+  timelineReactions: externalTimelineReactions,
+  onTimeChange,
   onRequireAuth,
   onPlayStart,
   onQualifiedView,
@@ -68,12 +73,13 @@ export function ClipPlayer({
 
   const shouldShowTimelineReactions = showTimelineReactions ?? Boolean(clipId);
   const telemetry = useClipTelemetry(clipId, duration);
-  const timelineReactions = useClipTimelineReactions({
+  const internalTimelineReactions = useClipTimelineReactions({
     clipId,
-    enabled: shouldShowTimelineReactions,
+    enabled: shouldShowTimelineReactions && !externalTimelineReactions,
     isAuthenticated: Boolean(auth?.isAuthenticated),
     onRequireAuth,
   });
+  const timelineReactions = externalTimelineReactions ?? internalTimelineReactions;
 
   useEffect(() => {
     setDuration(initialDuration);
@@ -84,7 +90,8 @@ export function ClipPlayer({
     hasReportedPlayStartRef.current = false;
     setCurrentTime(0);
     setIsPlaying(false);
-  }, [src]);
+    onTimeChange?.(0);
+  }, [src, onTimeChange]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -148,6 +155,7 @@ export function ClipPlayer({
     if (!video) return;
     video.currentTime = nextTime;
     setCurrentTime(nextTime);
+    onTimeChange?.(nextTime);
     timelineReactions.resetTriggeredSeconds();
     telemetry.onSeek(nextTime);
   };
@@ -159,6 +167,7 @@ export function ClipPlayer({
     const clamped = Math.max(0, Math.min(effectiveDuration || targetSecond, targetSecond));
     video.currentTime = clamped;
     setCurrentTime(clamped);
+    onTimeChange?.(clamped);
     timelineReactions.resetTriggeredSeconds();
     telemetry.onSeek(clamped);
   };
@@ -170,13 +179,9 @@ export function ClipPlayer({
     const nextTime = Math.max(0, Math.min(effectiveDuration, video.currentTime + deltaSeconds));
     video.currentTime = nextTime;
     setCurrentTime(nextTime);
+    onTimeChange?.(nextTime);
     timelineReactions.resetTriggeredSeconds();
     telemetry.onSeek(nextTime);
-  };
-
-  const handleReactAtCurrentSecond = (emoji: TimelineReactionEmoji) => {
-    const timestampSeconds = Math.floor(videoRef.current?.currentTime ?? currentTime);
-    void timelineReactions.toggleReaction(timestampSeconds, emoji);
   };
 
   const handleSelectPlaybackRate = (rate: PlaybackRate) => {
@@ -223,6 +228,7 @@ export function ClipPlayer({
     const video = videoRef.current;
     if (!video) return;
     setCurrentTime(video.currentTime);
+    onTimeChange?.(video.currentTime);
 
     const effectiveDuration = resolveEffectiveDuration(video, duration);
     const activelyPlaying = !video.paused && !video.ended;
@@ -238,8 +244,6 @@ export function ClipPlayer({
   };
 
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
-  const currentSecond = Math.floor(Math.max(0, currentTime));
-  const activeEmojisAtSecond = timelineReactions.getActiveAtSecond(currentSecond);
 
   const frameClasses = borderless
     ? 'group relative aspect-video w-full overflow-hidden bg-bg-deep'
@@ -247,7 +251,7 @@ export function ClipPlayer({
 
   const shouldHideControlBar = isPlaying && !isSpeedMenuOpen;
 
-  const playerFrame = (
+  return (
     <div
       ref={containerRef}
       onMouseDown={markPlayerActive}
@@ -448,25 +452,6 @@ export function ClipPlayer({
             </button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-
-  if (!shouldShowTimelineReactions) {
-    return playerFrame;
-  }
-
-  return (
-    <div className="w-full space-y-2.5">
-      {playerFrame}
-      <div className={borderless ? 'px-3 pb-1 sm:px-4' : ''}>
-        <TimelineReactionBar
-          currentSecond={currentSecond}
-          emojiTotals={timelineReactions.emojiTotals}
-          activeEmojisAtSecond={activeEmojisAtSecond}
-          isPending={timelineReactions.isPending}
-          onReact={handleReactAtCurrentSecond}
-        />
       </div>
     </div>
   );

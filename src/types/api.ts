@@ -424,7 +424,18 @@ export interface ClipViewResponse {
   views_count: number;
 }
 
-export const TIMELINE_REACTION_EMOJIS = ['🔥', '💀', '😂', '🎯'] as const;
+export const TIMELINE_REACTION_EMOJIS = [
+  '🔥',
+  '💀',
+  '😂',
+  '🎯',
+  '🤯',
+  '👏',
+  '👑',
+  '😱',
+  '😭',
+  '💯',
+] as const;
 
 export type TimelineReactionEmoji = (typeof TIMELINE_REACTION_EMOJIS)[number];
 
