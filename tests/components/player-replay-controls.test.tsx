@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
@@ -157,7 +157,9 @@ describe('ClipPlayer — Replay Analysis Controls & Keyboard Shortcuts', () => {
       cancelable: true,
       bubbles: true,
     });
-    window.dispatchEvent(spacePlayEvent);
+    act(() => {
+      window.dispatchEvent(spacePlayEvent);
+    });
     expect(spacePlayEvent.defaultPrevented).toBe(true);
     expect(playMock).toHaveBeenCalledTimes(1);
 
@@ -168,7 +170,9 @@ describe('ClipPlayer — Replay Analysis Controls & Keyboard Shortcuts', () => {
       cancelable: true,
       bubbles: true,
     });
-    window.dispatchEvent(spacePauseEvent);
+    act(() => {
+      window.dispatchEvent(spacePauseEvent);
+    });
     expect(spacePauseEvent.defaultPrevented).toBe(true);
     expect(pauseMock).toHaveBeenCalledTimes(1);
 
@@ -205,7 +209,9 @@ describe('ClipPlayer — Replay Analysis Controls & Keyboard Shortcuts', () => {
       cancelable: true,
       bubbles: true,
     });
-    window.dispatchEvent(rightEvent);
+    act(() => {
+      window.dispatchEvent(rightEvent);
+    });
     expect(rightEvent.defaultPrevented).toBe(true);
     expect(video.currentTime).toBe(24);
 
@@ -216,7 +222,9 @@ describe('ClipPlayer — Replay Analysis Controls & Keyboard Shortcuts', () => {
       cancelable: true,
       bubbles: true,
     });
-    window.dispatchEvent(leftEvent);
+    act(() => {
+      window.dispatchEvent(leftEvent);
+    });
     expect(leftEvent.defaultPrevented).toBe(true);
     expect(video.currentTime).toBe(7);
 
@@ -325,5 +333,48 @@ describe('ClipPlayer — Replay Analysis Controls & Keyboard Shortcuts', () => {
     fireEvent.keyDown(window, { key: 'm' });
     expect(videoOne.muted).toBe(true);
     expect(videoTwo.muted).toBe(false);
+  });
+
+  it('respects enableKeyboardShortcuts={false} and keeps playbackRate/loop synced across src changes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <ClipPlayer
+        src="https://cdn.clipai.com.br/first.mp4"
+        title="Primeiro Clipe"
+        initialDuration={20}
+        enableKeyboardShortcuts={false}
+      />,
+    );
+
+    const video = screen.getByLabelText('Player de vídeo: Primeiro Clipe') as HTMLVideoElement;
+    const { playMock } = setupVideoElement(video, 20);
+
+    // Shortcuts disabled -> Space and M do nothing
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(playMock).not.toHaveBeenCalled();
+    expect(video.muted).toBe(false);
+
+    // Enable 0.5x speed and loop, then switch src -> both stay synced
+    await user.click(screen.getByTestId('player-speed-button'));
+    await user.click(screen.getByTestId('player-speed-option-0.5'));
+    await user.click(screen.getByTestId('player-loop-button'));
+
+    rerender(
+      <ClipPlayer
+        src="https://cdn.clipai.com.br/second.mp4"
+        title="Segundo Clipe"
+        initialDuration={35}
+        enableKeyboardShortcuts={false}
+      />,
+    );
+
+    const updatedVideo = screen.getByLabelText(
+      'Player de vídeo: Segundo Clipe',
+    ) as HTMLVideoElement;
+    fireEvent.loadedMetadata(updatedVideo);
+    expect(updatedVideo.playbackRate).toBe(0.5);
+    expect(updatedVideo.defaultPlaybackRate).toBe(0.5);
+    expect(updatedVideo.loop).toBe(true);
   });
 });

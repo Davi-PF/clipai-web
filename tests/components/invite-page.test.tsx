@@ -158,9 +158,8 @@ describe('Invite Page (/invite/[code]), OpenGraph Metadata & Auto-Accept Flows',
 
     await waitFor(() => {
       expect(screen.getByTestId('invite-anonymous-actions')).toBeInTheDocument();
+      expect(getPendingInviteCode()).toBe('anonCode99');
     });
-
-    expect(getPendingInviteCode()).toBe('anonCode99');
     expect(
       screen.getByRole('button', { name: 'CRIAR CONTA E ACEITAR' }).closest('a'),
     ).toHaveAttribute('href', '/register?invite=anonCode99');
