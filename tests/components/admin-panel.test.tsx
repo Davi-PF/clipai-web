@@ -8,8 +8,9 @@ import { AdminModerationView } from '@/components/admin/AdminModerationView';
 import { AdminWorkspaceShell } from '@/components/admin/AdminWorkspaceShell';
 import { LiquidSidebar, type DashboardSection } from '@/components/dashboard/LiquidSidebar';
 import { ToastViewport } from '@/components/ui/Toast';
+import { AdminStepUpProvider } from '@/contexts/admin-step-up-context';
 import { ToastProvider } from '@/contexts/toast-context';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError, clearAdminStepUpSession } from '@/lib/api-client';
 import { adminService } from '@/services/admin-service';
 import type {
   AdminAnalyticsResponse,
@@ -286,6 +287,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clearAdminStepUpSession();
   vi.restoreAllMocks();
 });
 
@@ -324,7 +326,8 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
 
     const desktopShortcut = screen.getByTestId('sidebar-admin-shortcut');
     expect(desktopShortcut).toBeInTheDocument();
-    expect(desktopShortcut).toHaveAttribute('href', '/admin/dashboard');
+    expect(desktopShortcut.tagName).toBe('BUTTON');
+    expect(desktopShortcut).toHaveAttribute('type', 'button');
     expect(desktopShortcut).toHaveAttribute('aria-label', 'Painel Admin');
     expect(desktopShortcut).toHaveAttribute('title', 'Painel Admin');
     expect(desktopShortcut).not.toHaveAttribute('aria-current');
@@ -334,7 +337,8 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
 
     const mobileShortcut = screen.getByTestId('mobile-admin-trigger');
     expect(mobileShortcut).toBeInTheDocument();
-    expect(mobileShortcut).toHaveAttribute('href', '/admin/dashboard');
+    expect(mobileShortcut.tagName).toBe('BUTTON');
+    expect(mobileShortcut).toHaveAttribute('type', 'button');
     expect(mobileShortcut).toHaveAttribute('aria-label', 'Painel Admin');
 
     expect(screen.queryByTestId('sidebar-admin-trigger')).not.toBeInTheDocument();
@@ -371,68 +375,74 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
     );
 
     const activeCollapsedShortcut = screen.getByTestId('sidebar-admin-shortcut');
-    expect(activeCollapsedShortcut).toHaveAttribute('href', '/admin/dashboard');
+    expect(activeCollapsedShortcut.tagName).toBe('BUTTON');
     expect(activeCollapsedShortcut).toHaveAttribute('aria-current', 'page');
     expect(activeCollapsedShortcut).toHaveClass('border-0', 'bg-transparent', 'text-[#2EB886]');
   });
 
-  it('protects /admin routes: shows skeleton while loading, redirects non-admins to /dashboard, and redirects /admin index', () => {
+  it('protects /admin routes: shows skeleton while loading, redirects non-admins, locks without 2FA step-up, and unlocks after 2FA', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(adminService, 'verifyStepUp').mockResolvedValue({
+      stepUpToken: 'step-up-valid-token',
+      expiresInSeconds: 30,
+      expiresAt: new Date(Date.now() + 30_000).toISOString(),
+    });
+
+    const renderShell = () => (
+      <ToastProvider>
+        <AdminStepUpProvider>
+          <AdminWorkspaceShell>
+            <div>Conteúdo secreto admin</div>
+          </AdminWorkspaceShell>
+        </AdminStepUpProvider>
+      </ToastProvider>
+    );
+
     // 1. Loading skeleton
     mockAuthState.isLoading = true;
     mockAuthState.user = null;
-    const { rerender } = render(
-      <ToastProvider>
-        <AdminWorkspaceShell>
-          <div>Conteúdo secreto admin</div>
-        </AdminWorkspaceShell>
-      </ToastProvider>,
-    );
+    const { rerender } = render(renderShell());
     expect(screen.getByTestId('admin-loading-skeleton')).toBeInTheDocument();
     expect(screen.queryByText('Conteúdo secreto admin')).not.toBeInTheDocument();
 
     // 2. Non-admin authenticated -> redirects to /dashboard without rendering content
     mockAuthState.isLoading = false;
     mockAuthState.user = REGULAR_USER;
-    rerender(
-      <ToastProvider>
-        <AdminWorkspaceShell>
-          <div>Conteúdo secreto admin</div>
-        </AdminWorkspaceShell>
-      </ToastProvider>,
-    );
+    rerender(renderShell());
     expect(replaceMock).toHaveBeenCalledWith('/dashboard');
     expect(screen.queryByText('Conteúdo secreto admin')).not.toBeInTheDocument();
 
     // 3. Unauthenticated -> redirects to /login
     replaceMock.mockReset();
     mockAuthState.user = null;
-    rerender(
-      <ToastProvider>
-        <AdminWorkspaceShell>
-          <div>Conteúdo secreto admin</div>
-        </AdminWorkspaceShell>
-      </ToastProvider>,
-    );
+    rerender(renderShell());
     expect(replaceMock).toHaveBeenCalledWith('/login');
     expect(screen.queryByText('Conteúdo secreto admin')).not.toBeInTheDocument();
 
-    // 4. Authorized admin renders content and internal horizontal admin tabs (mobile & desktop)
+    // 4. Authorized admin WITHOUT step-up token -> hides admin nav & content and opens 2FA modal
     replaceMock.mockReset();
     mockAuthState.user = ADMIN_USER;
     mockPathname = '/admin/moderation';
-    rerender(
-      <ToastProvider>
-        <AdminWorkspaceShell>
-          <div>Conteúdo secreto admin</div>
-        </AdminWorkspaceShell>
-      </ToastProvider>,
-    );
+    rerender(renderShell());
     expect(replaceMock).not.toHaveBeenCalled();
-    expect(screen.getByText('Conteúdo secreto admin')).toBeInTheDocument();
+    expect(screen.queryByText('Conteúdo secreto admin')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-subtabs-nav')).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-step-up-modal')).toBeInTheDocument();
+
+    // 5. After verifying 6-digit 2FA code -> unlocks admin nav, session badge and content
+    await user.type(screen.getByTestId('admin-step-up-digit-0'), '123456');
+
+    await waitFor(() => {
+      expect(screen.getByText('Conteúdo secreto admin')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('admin-step-up-modal')).not.toBeInTheDocument();
 
     const adminSubtabsNav = screen.getByTestId('admin-subtabs-nav');
     expect(adminSubtabsNav).toBeInTheDocument();
     expect(adminSubtabsNav).not.toHaveClass('md:hidden');
+    expect(within(adminSubtabsNav).getByTestId('admin-session-timer-badge')).toHaveTextContent(
+      /Sessão:\s*\d+s/,
+    );
 
     const dashboardTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_dashboard');
     const analyticsTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_analytics');
@@ -445,7 +455,7 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
     expect(dashboardTab).not.toHaveAttribute('aria-current');
     expect(analyticsTab).not.toHaveAttribute('aria-current');
 
-    // 5. /admin index redirects to /admin/dashboard
+    // 6. /admin index redirects to /admin/dashboard
     render(<AdminIndexPage />);
     expect(replaceMock).toHaveBeenCalledWith('/admin/dashboard');
   });

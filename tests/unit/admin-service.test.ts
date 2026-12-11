@@ -19,6 +19,19 @@ describe('adminService & clipsService.reportClip', () => {
     const deleteSpy = vi.spyOn(apiClient, 'delete').mockResolvedValue(undefined);
     const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({});
 
+    await adminService.verifyStepUp({ code: '123456' });
+    expect(postSpy).toHaveBeenCalledWith('/api/v1/admin/step-up', { code: '123456' });
+
+    await adminService.refreshStepUp('step-up-token-abc');
+    expect(postSpy).toHaveBeenCalledWith('/api/v1/admin/step-up/refresh', undefined, {
+      headers: { 'X-Admin-Step-Up': 'step-up-token-abc' },
+    });
+
+    await adminService.refreshStepUp();
+    expect(postSpy).toHaveBeenCalledWith('/api/v1/admin/step-up/refresh', undefined, {
+      headers: undefined,
+    });
+
     await adminService.getOverview();
     expect(getSpy).toHaveBeenCalledWith('/api/v1/admin/overview');
 

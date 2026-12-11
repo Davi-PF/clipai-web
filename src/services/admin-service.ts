@@ -1,4 +1,4 @@
-import { apiClient } from '@/lib/api-client';
+import { ADMIN_STEP_UP_HEADER, apiClient } from '@/lib/api-client';
 import type { AnalyticsPeriod } from '@/types/analytics';
 import type {
   AdminAnalyticsResponse,
@@ -6,6 +6,8 @@ import type {
   AdminOverviewResponse,
   AdminReportItem,
   AdminReportStatusFilter,
+  AdminStepUpRequest,
+  AdminStepUpResponse,
   AdminUserItem,
   ClipStatus,
   PaginatedResponse,
@@ -48,6 +50,17 @@ function buildAdminQuery(params: Record<string, string | number | boolean | unde
 }
 
 export const adminService = {
+  async verifyStepUp(payload: AdminStepUpRequest): Promise<AdminStepUpResponse> {
+    return apiClient.post<AdminStepUpResponse>('/api/v1/admin/step-up', payload);
+  },
+
+  async refreshStepUp(stepUpToken?: string): Promise<AdminStepUpResponse> {
+    const headers = stepUpToken ? { [ADMIN_STEP_UP_HEADER]: stepUpToken } : undefined;
+    return apiClient.post<AdminStepUpResponse>('/api/v1/admin/step-up/refresh', undefined, {
+      headers,
+    });
+  },
+
   async getOverview(): Promise<AdminOverviewResponse> {
     return apiClient.get<AdminOverviewResponse>('/api/v1/admin/overview');
   },

@@ -36,6 +36,9 @@ export type ApiErrorCode =
   | 'BAD_REQUEST'
   | 'UPLOAD_VERIFICATION_FAILED'
   | 'INVALID_2FA_CODE'
+  | 'ADMIN_2FA_NOT_ENABLED'
+  | 'INVALID_ADMIN_2FA_CODE'
+  | 'ADMIN_STEP_UP_REQUIRED'
   | 'INVALID_DESKTOP_CODE'
   | 'DISCORD_OAUTH_FAILED'
   | 'PASSWORD_REQUIRED_BEFORE_UNLINK'
@@ -766,4 +769,14 @@ export interface UpdateAdminClipPrivacyRequest {
 
 export interface UpdateAdminUserStatusRequest {
   is_active: boolean;
+}
+
+export interface AdminStepUpRequest {
+  code: string;
+}
+
+export interface AdminStepUpResponse {
+  stepUpToken: string;
+  expiresInSeconds: number;
+  expiresAt: string;
 }

@@ -15,9 +15,14 @@ const NON_REFRESHABLE_AUTH_PATHS = [
   '/auth/2fa/verify',
 ] as const;
 
+export const ADMIN_STEP_UP_HEADER = 'X-Admin-Step-Up';
+
 let inMemoryAccessToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
 let unauthorizedHandler: (() => void) | null = null;
+let inMemoryAdminStepUpToken: string | null = null;
+let inMemoryAdminStepUpExpiresAt: number | null = null;
+let adminStepUpRequiredHandler: ((message?: string) => void) | null = null;
 
 export function getAccessToken(): string | null {
   return inMemoryAccessToken;
@@ -29,10 +34,36 @@ export function setAccessToken(token: string | null): void {
 
 export function clearAccessToken(): void {
   inMemoryAccessToken = null;
+  clearAdminStepUpSession();
 }
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
+}
+
+export function getAdminStepUpToken(): string | null {
+  if (!inMemoryAdminStepUpToken || inMemoryAdminStepUpExpiresAt === null) {
+    return null;
+  }
+  if (inMemoryAdminStepUpExpiresAt <= Date.now()) {
+    clearAdminStepUpSession();
+    return null;
+  }
+  return inMemoryAdminStepUpToken;
+}
+
+export function setAdminStepUpSession(token: string, expiresAtMs: number): void {
+  inMemoryAdminStepUpToken = token;
+  inMemoryAdminStepUpExpiresAt = expiresAtMs;
+}
+
+export function clearAdminStepUpSession(): void {
+  inMemoryAdminStepUpToken = null;
+  inMemoryAdminStepUpExpiresAt = null;
+}
+
+export function setAdminStepUpRequiredHandler(handler: ((message?: string) => void) | null): void {
+  adminStepUpRequiredHandler = handler;
 }
 
 export class ApiClientError extends Error {
@@ -103,7 +134,16 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   skipRefresh?: boolean;
 }
 
-function buildHeaders(options: ApiRequestOptions): Headers {
+function isProtectedAdminApiPath(path: string): boolean {
+  const pathWithoutQuery = path.split('?')[0] ?? path;
+  const normalized = stripTrailingSlashes(pathWithoutQuery);
+  if (normalized.endsWith('/admin/step-up')) {
+    return false;
+  }
+  return /(?:^|\/api\/v1)\/admin(?:\/|$)/.test(normalized);
+}
+
+function buildHeaders(path: string, options: ApiRequestOptions): Headers {
   const headers = new Headers(options.headers);
 
   if (options.body !== undefined && !headers.has('Content-Type')) {
@@ -116,6 +156,13 @@ function buildHeaders(options: ApiRequestOptions): Headers {
 
   if (!options.skipAuth && inMemoryAccessToken && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${inMemoryAccessToken}`);
+  }
+
+  if (!options.skipAuth && isProtectedAdminApiPath(path) && !headers.has(ADMIN_STEP_UP_HEADER)) {
+    const stepUpToken = getAdminStepUpToken();
+    if (stepUpToken) {
+      headers.set(ADMIN_STEP_UP_HEADER, stepUpToken);
+    }
   }
 
   return headers;
@@ -198,7 +245,7 @@ function shouldAttemptRefresh(
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const url = resolveApiUrl(path);
-  const headers = buildHeaders(options);
+  const headers = buildHeaders(path, options);
   const serializedBody =
     options.body !== undefined && typeof options.body !== 'string'
       ? JSON.stringify(options.body)
@@ -226,6 +273,11 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
   if (!response.ok) {
     const apiError = await parseErrorResponse(response);
+
+    if (apiError.status === 403 && apiError.code === 'ADMIN_STEP_UP_REQUIRED') {
+      clearAdminStepUpSession();
+      adminStepUpRequiredHandler?.(apiError.message);
+    }
 
     if (shouldAttemptRefresh(path, options, apiError)) {
       const newToken = await refreshAccessToken();
