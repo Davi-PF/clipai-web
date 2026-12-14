@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Loader2, Maximize2, Minimize2, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react';
+import { ClipWatermarkOverlay } from '@/components/player/ClipWatermarkOverlay';
 import { PlaybackSpeedMenu, type PlaybackRate } from '@/components/player/PlaybackSpeedMenu';
 import { TimelineFloatingReactions } from '@/components/player/TimelineFloatingReactions';
 import { TimelineReactionMarkers } from '@/components/player/TimelineReactionMarkers';
@@ -306,6 +307,8 @@ export function ClipPlayer({
       >
         <track kind="captions" srcLang="pt-BR" label="Português" />
       </video>
+
+      <ClipWatermarkOverlay controlsHidden={shouldHideControlBar} />
 
       {shouldShowTimelineReactions && (
         <TimelineFloatingReactions bubbles={timelineReactions.floatingBubbles} />
