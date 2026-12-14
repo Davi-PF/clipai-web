@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken, setAccessToken } from '@/lib/api-client';
 import {
+  buildClipDownloadFilename,
   clipsService,
+  downloadWatermarkedClip,
   fetchClipTimelineReactions,
   toggleClipTimelineReaction,
 } from '@/services/clips-service';
@@ -221,5 +223,40 @@ describe('clips-service', () => {
       method: 'POST',
       body: JSON.stringify({ timestampSeconds: 12, emoji: '🤯' }),
     });
+  });
+
+  it('downloads watermarked MP4 blob from /clips/{clipId}/download with Authorization header and revokes object URL', async () => {
+    setAccessToken('jwt_download_token');
+    const mp4Blob = new Blob(['fake-mp4-binary'], { type: 'video/mp4' });
+    fetchMock.mockResolvedValueOnce(
+      new Response(mp4Blob, {
+        status: 200,
+        headers: { 'Content-Type': 'video/mp4' },
+      }),
+    );
+
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:https://clipai.com.br/watermarked-123');
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    const filename = await downloadWatermarkedClip('clip-77', 'ace-ascent');
+
+    expect(filename).toBe('clipai-ace-ascent.mp4');
+    expect(buildClipDownloadFilename('  !!!  ')).toBe('clipai-clip.mp4');
+
+    const [requestedUrl, requestInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(requestedUrl).toContain('/clips/clip-77/download');
+    const headers = new Headers(requestInit.headers);
+    expect(headers.get('Authorization')).toBe('Bearer jwt_download_token');
+    expect(headers.get('Accept')).toContain('video/mp4');
+
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(createObjectUrlSpy.mock.calls[0]?.[0]).toBeInstanceOf(Blob);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:https://clipai.com.br/watermarked-123');
   });
 });
