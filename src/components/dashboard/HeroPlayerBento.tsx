@@ -7,11 +7,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   Film,
   Gamepad2,
   Heart,
+  Loader2,
   Plus,
   Star,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useOptionalAuth } from '@/contexts/auth-context';
+import { useClipDownload } from '@/hooks/useClipDownload';
 import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { useLShapePath } from '@/hooks/useLShapePath';
 import { getClipShareSlug, isClipFavorited, isClipLiked, type ClipSummary } from '@/types/clip';
@@ -119,9 +122,11 @@ interface HeroClipActionBarProps {
   favorited: boolean;
   isLikePending: boolean;
   isFavoritePending: boolean;
+  isDownloadPending: boolean;
   onToggleLike: (clip: ClipSummary) => void;
   onToggleFavorite: (clip: ClipSummary) => void;
   onOpenSaveCollection: (clip: ClipSummary) => void;
+  onDownloadClip: (clip: ClipSummary) => void;
   onCopyLink: (clip: ClipSummary) => void;
 }
 
@@ -131,9 +136,11 @@ function HeroClipActionBar({
   favorited,
   isLikePending,
   isFavoritePending,
+  isDownloadPending,
   onToggleLike,
   onToggleFavorite,
   onOpenSaveCollection,
+  onDownloadClip,
   onCopyLink,
 }: Readonly<HeroClipActionBarProps>) {
   return (
@@ -191,6 +198,24 @@ function HeroClipActionBar({
 
       <button
         type="button"
+        data-testid="hero-clip-download-button"
+        disabled={isDownloadPending}
+        aria-busy={isDownloadPending}
+        aria-label={isDownloadPending ? 'Preparando download do clipe' : 'Baixar clipe'}
+        title={isDownloadPending ? 'Preparando download...' : 'Baixar clipe'}
+        onClick={() => onDownloadClip(clip)}
+        className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-9 sm:px-3.5"
+      >
+        {isDownloadPending ? (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-success" aria-hidden="true" />
+        ) : (
+          <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
+        <span className="hidden sm:inline">{isDownloadPending ? 'Preparando...' : 'Baixar'}</span>
+      </button>
+
+      <button
+        type="button"
         aria-label="Copiar link do clipe"
         onClick={() => onCopyLink(clip)}
         className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-3 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:bg-success-surface sm:min-h-9 sm:px-3.5"
@@ -239,6 +264,7 @@ function HeroActiveClipContent({
   onCopyLink,
 }: Readonly<HeroActiveClipContentProps>) {
   const auth = useOptionalAuth();
+  const { isDownloading, downloadClip } = useClipDownload();
   const [currentSecond, setCurrentSecond] = useState(0);
   const timelineReactions = useClipTimelineReactions({
     clipId: clip.id,
@@ -368,9 +394,11 @@ function HeroActiveClipContent({
           favorited={favorited}
           isLikePending={isLikePending}
           isFavoritePending={isFavoritePending}
+          isDownloadPending={isDownloading(clip.id)}
           onToggleLike={onToggleLike}
           onToggleFavorite={onToggleFavorite}
           onOpenSaveCollection={onOpenSaveCollection}
+          onDownloadClip={(target) => void downloadClip(target)}
           onCopyLink={onCopyLink}
         />
       </div>

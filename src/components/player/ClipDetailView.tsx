@@ -8,6 +8,7 @@ import {
   BookmarkPlus,
   Calendar,
   Copy,
+  Download,
   Edit3,
   Eye,
   Film,
@@ -16,6 +17,7 @@ import {
   Globe,
   Heart,
   Link2,
+  Loader2,
   Lock,
   Star,
   Trash2,
@@ -34,6 +36,7 @@ import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
+import { useClipDownload } from '@/hooks/useClipDownload';
 import { useClipSocial, type SocialMutationPatch } from '@/hooks/useClipSocial';
 import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { ApiClientError } from '@/lib/api-client';
@@ -120,6 +123,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   }, []);
 
   const { toggleLike, toggleFavorite, isLikePending, isFavoritePending } = useClipSocial(patchClip);
+  const { isDownloading, downloadClip } = useClipDownload();
 
   const fetchClip = useCallback(async () => {
     setLoadState('loading');
@@ -207,6 +211,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const showTechnicalMetadata = Boolean(technicalMetadataSummary);
   const liked = clip ? isClipLiked(clip) : false;
   const favorited = clip ? isClipFavorited(clip) : false;
+  const isClipDownloading = clip ? isDownloading(clip.id) : false;
   const clipDetailPath = `/c/${slug}`;
   const loginRedirectHref = `/login?redirect=${encodeURIComponent(clipDetailPath)}`;
   const activeEmojisAtSecond = timelineReactions.getActiveAtSecond(currentSecond);
@@ -399,6 +404,25 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                     >
                       Salvar em Coleção
                     </Button>
+
+                    <button
+                      type="button"
+                      data-testid="clip-download-button"
+                      disabled={isClipDownloading}
+                      aria-busy={isClipDownloading}
+                      aria-label={
+                        isClipDownloading ? 'Preparando download do clipe' : 'Baixar clipe'
+                      }
+                      onClick={() => void downloadClip(clip)}
+                      className="inline-flex h-11 items-center gap-2 rounded-control border border-border-muted bg-bg-elevated px-3.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isClipDownloading ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-success" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-4 w-4 text-text-secondary" aria-hidden="true" />
+                      )}
+                      <span>{isClipDownloading ? 'Preparando...' : 'Baixar'}</span>
+                    </button>
 
                     <Button
                       type="button"
