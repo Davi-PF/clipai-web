@@ -243,13 +243,19 @@ describe('clips-service', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
 
-    const filename = await downloadWatermarkedClip('clip-77', 'ace-ascent');
+    const filename = await downloadWatermarkedClip('clip-77', 'ace-ascent', {
+      position: 'top-left',
+      variant: 'icon',
+      includeUsername: true,
+    });
 
     expect(filename).toBe('clipai-ace-ascent.mp4');
     expect(buildClipDownloadFilename('  !!!  ')).toBe('clipai-clip.mp4');
 
     const [requestedUrl, requestInit] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(requestedUrl).toContain('/clips/clip-77/download');
+    expect(requestedUrl).toContain(
+      '/clips/clip-77/download?position=top-left&variant=icon&include_username=true',
+    );
     const headers = new Headers(requestInit.headers);
     expect(headers.get('Authorization')).toBe('Bearer jwt_download_token');
     expect(headers.get('Accept')).toContain('video/mp4');

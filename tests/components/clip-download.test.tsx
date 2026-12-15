@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeroPlayerBento } from '@/components/dashboard/HeroPlayerBento';
@@ -56,7 +56,7 @@ const SAMPLE_CLIP_DETAIL: Clip = {
   updated_at: '2026-12-10T20:05:00Z',
 };
 
-describe('Watermarked Clip Download Flow (HeroPlayerBento & ClipDetailView)', () => {
+describe('Watermarked Clip Download Popover & Live Preview (HeroPlayerBento & ClipDetailView)', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
@@ -70,7 +70,7 @@ describe('Watermarked Clip Download Flow (HeroPlayerBento & ClipDetailView)', ()
     clearAccessToken();
   });
 
-  it('calls /api/v1/clips/{clipId}/download (not raw video_url), shows loading state, downloads MP4 blob, and preserves original video in player', async () => {
+  it('opens customization popover, updates ClipWatermarkOverlay live preview, sends query params on download, and closes on Escape/outside/completion', async () => {
     const user = userEvent.setup();
     setAccessToken('jwt_hero_download');
 
@@ -116,30 +116,64 @@ describe('Watermarked Clip Download Flow (HeroPlayerBento & ClipDetailView)', ()
       </ToastProvider>,
     );
 
-    // Player keeps playing raw original video_url alongside ClipWatermarkOverlay
     const videoEl = screen.getByLabelText('Player de vídeo: Clutch Mirage AWP') as HTMLVideoElement;
     expect(videoEl).toHaveAttribute('src', SAMPLE_CLIP_SUMMARY.video_url);
-    expect(screen.getByTestId('clip-watermark-overlay')).toBeInTheDocument();
 
-    const downloadBtn = screen.getByTestId('hero-clip-download-button');
-    expect(downloadBtn).toHaveTextContent('Baixar');
-    expect(downloadBtn).not.toBeDisabled();
+    const watermark = screen.getByTestId('clip-watermark-overlay');
+    expect(watermark).toHaveAttribute('data-position', 'bottom-left');
+    expect(watermark).toHaveAttribute('data-variant', 'full');
 
-    // First click starts download and enters loading state; duplicate click is ignored
-    await user.click(downloadBtn);
-    expect(downloadBtn).toBeDisabled();
-    expect(downloadBtn).toHaveAttribute('aria-busy', 'true');
-    expect(downloadBtn).toHaveTextContent('Preparando...');
+    const triggerBtn = screen.getByTestId('hero-clip-download-button');
+    expect(triggerBtn).toHaveTextContent('Baixar');
+    expect(triggerBtn).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(downloadBtn);
+    // Open popover and verify Escape + click-outside dismissal
+    await user.click(triggerBtn);
+    expect(screen.getByTestId('clip-download-popover')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('clip-download-popover')).not.toBeInTheDocument();
+
+    await user.click(triggerBtn);
+    expect(screen.getByTestId('clip-download-popover')).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByTestId('clip-download-popover')).not.toBeInTheDocument();
+
+    // Re-open popover and customize watermark options with live preview in player
+    await user.click(triggerBtn);
+
+    await user.click(screen.getByTestId('watermark-position-top-right'));
+    expect(watermark).toHaveAttribute('data-position', 'top-right');
+    expect(watermark).toHaveClass('right-4', 'top-4');
+
+    await user.click(screen.getByTestId('watermark-variant-icon'));
+    expect(watermark).toHaveAttribute('data-variant', 'icon');
+    expect(screen.queryByTestId('clip-watermark-wordmark')).not.toBeInTheDocument();
+
+    const usernameSwitch = screen.getByTestId('watermark-include-username-switch');
+    expect(usernameSwitch).toHaveTextContent('Incluir @lgods');
+    expect(usernameSwitch).toHaveAttribute('aria-checked', 'false');
+    await user.click(usernameSwitch);
+    expect(usernameSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@lgods');
+
+    // Confirm download inside popover -> loading state + duplicate click guard
+    const confirmBtn = screen.getByTestId('clip-download-confirm-button');
+    await user.click(confirmBtn);
+    expect(confirmBtn).toBeDisabled();
+    expect(confirmBtn).toHaveAttribute('aria-busy', 'true');
+    expect(confirmBtn).toHaveTextContent('BAIXANDO...');
+
+    await user.click(confirmBtn);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const [requestedUrl, requestInit] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(requestedUrl).toContain('/clips/clip-dl-1/download');
+    expect(requestedUrl).toContain(
+      '/clips/clip-dl-1/download?position=top-right&variant=icon&include_username=true',
+    );
     expect(requestedUrl).not.toContain('raw-original.mp4');
     expect(new Headers(requestInit.headers).get('Authorization')).toBe('Bearer jwt_hero_download');
 
-    // Finish download response
+    // Complete download -> popover closes automatically and blob download executes
     resolveDownload(
       new Response(new Blob(['watermarked-video'], { type: 'video/mp4' }), {
         status: 200,
@@ -148,9 +182,9 @@ describe('Watermarked Clip Download Flow (HeroPlayerBento & ClipDetailView)', ()
     );
 
     await waitFor(() => {
-      expect(downloadBtn).not.toBeDisabled();
+      expect(screen.queryByTestId('clip-download-popover')).not.toBeInTheDocument();
     });
-    expect(downloadBtn).toHaveTextContent('Baixar');
+    expect(triggerBtn).toHaveTextContent('Baixar');
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:https://clipai.com.br/clip-dl-1');
@@ -194,11 +228,22 @@ describe('Watermarked Clip Download Flow (HeroPlayerBento & ClipDetailView)', ()
       </ToastProvider>,
     );
 
-    const downloadBtn = await screen.findByTestId('clip-download-button');
-    await user.click(downloadBtn);
+    const triggerBtn = await screen.findByTestId('clip-download-button');
+    await user.click(triggerBtn);
+
+    await user.click(screen.getByTestId('watermark-position-bottom-right'));
+    const confirmBtn = screen.getByTestId('clip-download-confirm-button');
+    await user.click(confirmBtn);
 
     expect(await screen.findByText('Erro ao gerar vídeo com marca d’água.')).toBeInTheDocument();
-    expect(downloadBtn).not.toBeDisabled();
-    expect(downloadBtn).toHaveTextContent('Baixar');
+    expect(confirmBtn).not.toBeDisabled();
+    expect(confirmBtn).toHaveTextContent('BAIXAR MP4');
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).includes(
+          '/clips/clip-dl-1/download?position=bottom-right&variant=full&include_username=false',
+        ),
+      ),
+    ).toBe(true);
   });
 });

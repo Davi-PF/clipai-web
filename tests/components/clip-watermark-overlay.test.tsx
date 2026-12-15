@@ -33,36 +33,58 @@ afterEach(() => {
 });
 
 describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
-  it('renders the ClipAI SVG emblem and Bebas Neue wordmark with non-intrusive accessibility attributes', () => {
+  it('renders subtle opacity-40 default watermark with emblem, wordmark, and non-intrusive accessibility attributes', () => {
     render(<ClipWatermarkOverlay />);
 
     const watermark = screen.getByTestId('clip-watermark-overlay');
     const emblem = screen.getByTestId('clip-watermark-emblem');
+    const wordmark = screen.getByTestId('clip-watermark-wordmark');
 
     expect(watermark).toBeInTheDocument();
     expect(emblem).toBeInTheDocument();
-    expect(watermark).toHaveTextContent('CLIPAÍ');
+    expect(wordmark).toHaveTextContent('CLIPAÍ');
+    expect(screen.queryByTestId('clip-watermark-username')).not.toBeInTheDocument();
     expect(watermark).toHaveAttribute('aria-hidden', 'true');
+    expect(watermark).toHaveAttribute('data-position', 'bottom-left');
+    expect(watermark).toHaveAttribute('data-variant', 'full');
     expect(watermark).toHaveClass(
       'pointer-events-none',
       'select-none',
-      'left-6',
-      'sm:left-8',
-      'bottom-16',
-      'sm:bottom-20',
-      'gap-2',
-      'text-white/85',
-      'drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]',
+      'opacity-40',
+      'left-4',
+      'sm:left-6',
+      'bottom-14',
+      'sm:bottom-16',
       'transition-all',
       'duration-200',
     );
-    expect(emblem).toHaveClass('h-6', 'w-6', 'sm:h-7', 'sm:w-7');
-    expect(watermark.querySelector('span')).toHaveClass(
-      'font-display',
-      'text-lg',
-      'sm:text-xl',
-      'tracking-wider',
+    expect(wordmark).toHaveClass('font-display', 'tracking-wider');
+  });
+
+  it('supports all 4 corner positions, icon-only variant, and @username display', () => {
+    const { rerender } = render(
+      <ClipWatermarkOverlay position="top-left" variant="icon" username="@lgods" />,
     );
+
+    const watermark = screen.getByTestId('clip-watermark-overlay');
+    expect(watermark).toHaveAttribute('data-position', 'top-left');
+    expect(watermark).toHaveAttribute('data-variant', 'icon');
+    expect(watermark).toHaveClass('left-4', 'sm:left-6', 'top-4', 'sm:top-5');
+    expect(screen.queryByTestId('clip-watermark-wordmark')).not.toBeInTheDocument();
+    expect(screen.getByTestId('clip-watermark-emblem')).toBeInTheDocument();
+    expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@lgods');
+
+    rerender(<ClipWatermarkOverlay position="top-right" variant="full" username="fallen_br" />);
+    expect(watermark).toHaveClass('right-4', 'sm:right-6', 'top-4', 'sm:top-5');
+    expect(screen.getByTestId('clip-watermark-wordmark')).toHaveTextContent('CLIPAÍ');
+    expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@fallen_br');
+
+    rerender(<ClipWatermarkOverlay position="bottom-right" controlsHidden username="   " />);
+    expect(watermark).toHaveClass('right-4', 'sm:right-6', 'bottom-4', 'sm:bottom-5');
+    expect(screen.queryByTestId('clip-watermark-username')).not.toBeInTheDocument();
+
+    rerender(<ClipWatermarkOverlay position="bottom-right" controlsHidden={false} />);
+    expect(watermark).toHaveClass('right-4', 'sm:right-6', 'bottom-14', 'sm:bottom-16');
   });
 
   it('mounts inside ClipPlayer fullscreen container and adjusts vertical offset as controls hide and reappear', async () => {
@@ -82,35 +104,34 @@ describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
 
     const watermark = screen.getByTestId('clip-watermark-overlay');
 
-    // Mounted directly inside the player's relative container (fullscreen target)
     expect(watermark.parentElement).toBe(video.parentElement);
     expect(watermark).toHaveAttribute('aria-hidden', 'true');
-    expect(watermark).toHaveClass('pointer-events-none', 'select-none');
+    expect(watermark).toHaveClass('pointer-events-none', 'select-none', 'opacity-40');
 
-    // Initial paused state: controls visible -> watermark sits above the control bar
+    // Initial paused state: controls visible -> watermark sits above control bar
     expect(watermark).toHaveAttribute('data-controls-hidden', 'false');
-    expect(watermark).toHaveClass('bottom-16', 'sm:bottom-20');
+    expect(watermark).toHaveClass('bottom-14', 'sm:bottom-16');
 
-    // Start playback: control bar auto-hides -> watermark settles into inset lower-left position
+    // Start playback: control bar auto-hides -> watermark drops to bottom-4
     await user.click(video);
     expect(video.play).toHaveBeenCalledTimes(1);
     expect(watermark).toHaveAttribute('data-controls-hidden', 'true');
-    expect(watermark).toHaveClass('bottom-7', 'sm:bottom-9');
+    expect(watermark).toHaveClass('bottom-4', 'sm:bottom-5');
 
-    // Opening the playback speed menu keeps controls visible -> watermark rises back above controls
+    // Opening playback speed menu keeps controls visible -> watermark rises back
     await user.click(screen.getByTestId('player-speed-button'));
     expect(watermark).toHaveAttribute('data-controls-hidden', 'false');
-    expect(watermark).toHaveClass('bottom-16', 'sm:bottom-20');
+    expect(watermark).toHaveClass('bottom-14', 'sm:bottom-16');
 
-    // Closing speed menu via Escape returns watermark to lower position while still playing
+    // Closing speed menu via Escape returns watermark to lower position
     await user.keyboard('{Escape}');
     expect(watermark).toHaveAttribute('data-controls-hidden', 'true');
-    expect(watermark).toHaveClass('bottom-7', 'sm:bottom-9');
+    expect(watermark).toHaveClass('bottom-4', 'sm:bottom-5');
 
-    // Pausing video keeps controls visible again -> watermark stays above control bar
+    // Pausing video keeps controls visible again
     await user.click(video);
     expect(video.pause).toHaveBeenCalledTimes(1);
     expect(watermark).toHaveAttribute('data-controls-hidden', 'false');
-    expect(watermark).toHaveClass('bottom-16', 'sm:bottom-20');
+    expect(watermark).toHaveClass('bottom-14', 'sm:bottom-16');
   });
 });
