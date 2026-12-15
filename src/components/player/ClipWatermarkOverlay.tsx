@@ -7,6 +7,27 @@ export interface ClipWatermarkOverlayProps {
   username?: string | null;
 }
 
+const HORIZONTAL_POSITION_CLASSES: Record<WatermarkPosition, string> = {
+  'top-left': 'left-4 sm:left-6 items-start text-left',
+  'middle-left': 'left-4 sm:left-6 items-start text-left',
+  'bottom-left': 'left-4 sm:left-6 items-start text-left',
+  'top-center': 'left-1/2 -translate-x-1/2 items-center text-center',
+  center: 'left-1/2 -translate-x-1/2 items-center text-center',
+  'bottom-center': 'left-1/2 -translate-x-1/2 items-center text-center',
+  'top-right': 'right-4 sm:right-6 items-end text-right',
+  'middle-right': 'right-4 sm:right-6 items-end text-right',
+  'bottom-right': 'right-4 sm:right-6 items-end text-right',
+};
+
+const STATIC_VERTICAL_CLASSES: Partial<Record<WatermarkPosition, string>> = {
+  'top-left': 'top-4 sm:top-5',
+  'top-center': 'top-4 sm:top-5',
+  'top-right': 'top-4 sm:top-5',
+  'middle-left': 'top-1/2 -translate-y-1/2',
+  center: 'top-1/2 -translate-y-1/2',
+  'middle-right': 'top-1/2 -translate-y-1/2',
+};
+
 function normalizeWatermarkUsername(username?: string | null): string | null {
   if (!username) {
     return null;
@@ -16,19 +37,18 @@ function normalizeWatermarkUsername(username?: string | null): string | null {
 }
 
 function getWatermarkPositionClasses(position: WatermarkPosition, controlsHidden: boolean): string {
-  const isRight = position === 'bottom-right' || position === 'top-right';
-  const isTop = position === 'top-left' || position === 'top-right';
-  const horizontal = isRight ? 'right-4 sm:right-6' : 'left-4 sm:left-6';
+  const horizontal = HORIZONTAL_POSITION_CLASSES[position];
+  const staticVertical = STATIC_VERTICAL_CLASSES[position];
 
-  if (isTop) {
-    return `${horizontal} top-4 sm:top-5`;
+  if (staticVertical) {
+    return `${horizontal} ${staticVertical}`;
   }
 
-  const vertical = controlsHidden
+  const bottomVertical = controlsHidden
     ? 'bottom-4 sm:bottom-5 group-hover:bottom-14 sm:group-hover:bottom-16 group-focus-within:bottom-14 sm:group-focus-within:bottom-16'
     : 'bottom-14 sm:bottom-16';
 
-  return `${horizontal} ${vertical}`;
+  return `${horizontal} ${bottomVertical}`;
 }
 
 export interface WatermarkBrandEmblemProps {
@@ -82,11 +102,6 @@ export function WatermarkBrandEmblem({
   );
 }
 
-function getWatermarkAlignmentClasses(position: WatermarkPosition): string {
-  const isRight = position === 'bottom-right' || position === 'top-right';
-  return isRight ? 'items-end text-right' : 'items-start text-left';
-}
-
 export function ClipWatermarkOverlay({
   controlsHidden = false,
   position = 'bottom-left',
@@ -94,7 +109,6 @@ export function ClipWatermarkOverlay({
   username = null,
 }: Readonly<ClipWatermarkOverlayProps>) {
   const positionClasses = getWatermarkPositionClasses(position, controlsHidden);
-  const alignmentClasses = getWatermarkAlignmentClasses(position);
   const normalizedUsername = normalizeWatermarkUsername(username);
 
   return (
@@ -104,7 +118,7 @@ export function ClipWatermarkOverlay({
       data-controls-hidden={controlsHidden ? 'true' : 'false'}
       data-position={position}
       data-variant={variant}
-      className={`pointer-events-none absolute z-10 flex select-none flex-col gap-0.5 text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-all duration-200 ${alignmentClasses} ${positionClasses}`}
+      className={`pointer-events-none absolute z-10 flex select-none flex-col gap-0.5 text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-all duration-200 ${positionClasses}`}
     >
       <div data-testid="clip-watermark-brand-row" className="inline-flex items-center gap-1.5">
         <WatermarkBrandEmblem testId="clip-watermark-emblem" />

@@ -424,7 +424,16 @@ export interface ClipViewResponse {
   views_count: number;
 }
 
-export type WatermarkPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+export type WatermarkPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'middle-left'
+  | 'center'
+  | 'middle-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
 
 export type WatermarkVariant = 'full' | 'icon';
 

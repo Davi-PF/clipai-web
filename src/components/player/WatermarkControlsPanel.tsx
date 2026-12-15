@@ -2,22 +2,15 @@
 
 import { AtSign, Download, Loader2 } from 'lucide-react';
 import { WatermarkBrandEmblem } from '@/components/player/ClipWatermarkOverlay';
-import type { WatermarkDownloadOptions, WatermarkPosition, WatermarkVariant } from '@/types/api';
-
-const POSITION_OPTIONS: readonly { value: WatermarkPosition; label: string }[] = [
-  { value: 'top-left', label: 'Sup. Esq.' },
-  { value: 'top-right', label: 'Sup. Dir.' },
-  { value: 'bottom-left', label: 'Inf. Esq.' },
-  { value: 'bottom-right', label: 'Inf. Dir.' },
-];
+import { WATERMARK_GRID_CELLS } from '@/components/player/WatermarkPreviewStage';
+import type { WatermarkDownloadOptions, WatermarkVariant } from '@/types/api';
 
 const VARIANT_OPTIONS: readonly {
   value: WatermarkVariant;
   label: string;
-  showWordmark: boolean;
 }[] = [
-  { value: 'full', label: 'Logo completa', showWordmark: true },
-  { value: 'icon', label: 'Só ícone', showWordmark: false },
+  { value: 'full', label: 'Logo completa' },
+  { value: 'icon', label: 'Só ícone' },
 ];
 
 export interface WatermarkControlsPanelProps {
@@ -40,30 +33,34 @@ export function WatermarkControlsPanel({
   return (
     <div className="flex flex-col justify-between gap-5 bg-bg-surface p-4 sm:p-6 lg:w-[40%] lg:border-l lg:border-border-muted">
       <div className="space-y-4 rounded-card bg-[#061C2C]/65 p-3.5">
-        {/* Posição no vídeo */}
+        {/* Posição no vídeo — mini-grade 3×3 */}
         <fieldset className="space-y-1.5" disabled={isDownloading}>
           <legend className="font-mono text-mono-badge font-medium text-text-secondary">
             Posição no vídeo
           </legend>
 
-          <div className="grid grid-cols-2 gap-1 rounded-control bg-[#193347]/80 p-1">
-            {POSITION_OPTIONS.map((item) => {
-              const isSelected = options.position === item.value;
+          <div
+            data-testid="watermark-position-grid-controls"
+            className="grid grid-cols-3 gap-1 rounded-control bg-[#193347]/80 p-1"
+          >
+            {WATERMARK_GRID_CELLS.map((cell) => {
+              const isSelected = options.position === cell.value;
               return (
                 <button
-                  key={item.value}
+                  key={cell.value}
                   type="button"
                   disabled={isDownloading}
                   aria-pressed={isSelected}
-                  data-testid={`watermark-position-${item.value}`}
-                  onClick={() => onChangeOptions({ ...options, position: item.value })}
-                  className={`inline-flex min-h-9 items-center justify-center rounded-control px-2 font-mono text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-55 ${
+                  aria-label={cell.ariaLabel}
+                  data-testid={`watermark-position-${cell.value}`}
+                  onClick={() => onChangeOptions({ ...options, position: cell.value })}
+                  className={`inline-flex min-h-8 items-center justify-center rounded-control px-1 font-mono text-[10px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-55 ${
                     isSelected
-                      ? 'bg-bg-elevated text-success shadow-sm'
+                      ? 'bg-bg-elevated text-[#2EB886] shadow-sm'
                       : 'bg-transparent text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  {item.label}
+                  {cell.shortLabel}
                 </button>
               );
             })}
