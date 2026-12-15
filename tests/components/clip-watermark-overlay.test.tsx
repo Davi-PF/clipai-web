@@ -50,6 +50,11 @@ describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
     expect(watermark).toHaveClass(
       'pointer-events-none',
       'select-none',
+      'flex',
+      'flex-col',
+      'gap-0.5',
+      'items-start',
+      'text-left',
       'opacity-40',
       'left-4',
       'sm:left-6',
@@ -61,30 +66,70 @@ describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
     expect(wordmark).toHaveClass('font-display', 'tracking-wider');
   });
 
-  it('supports all 4 corner positions, icon-only variant, and @username display', () => {
+  it('supports all 4 corner positions with corner alignment, icon-only variant, and stacked @username below the logo', () => {
     const { rerender } = render(
       <ClipWatermarkOverlay position="top-left" variant="icon" username="@lgods" />,
     );
 
     const watermark = screen.getByTestId('clip-watermark-overlay');
+    const brandRow = screen.getByTestId('clip-watermark-brand-row');
+    const usernameEl = screen.getByTestId('clip-watermark-username');
+
     expect(watermark).toHaveAttribute('data-position', 'top-left');
     expect(watermark).toHaveAttribute('data-variant', 'icon');
-    expect(watermark).toHaveClass('left-4', 'sm:left-6', 'top-4', 'sm:top-5');
+    expect(watermark).toHaveClass(
+      'flex-col',
+      'items-start',
+      'text-left',
+      'left-4',
+      'sm:left-6',
+      'top-4',
+      'sm:top-5',
+    );
     expect(screen.queryByTestId('clip-watermark-wordmark')).not.toBeInTheDocument();
     expect(screen.getByTestId('clip-watermark-emblem')).toBeInTheDocument();
-    expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@lgods');
+    expect(brandRow.nextElementSibling).toBe(usernameEl);
+    expect(usernameEl).toHaveTextContent('@lgods');
+    expect(usernameEl).toHaveClass(
+      'font-mono',
+      'text-[11px]',
+      'sm:text-xs',
+      'leading-none',
+      'tracking-normal',
+    );
 
     rerender(<ClipWatermarkOverlay position="top-right" variant="full" username="fallen_br" />);
-    expect(watermark).toHaveClass('right-4', 'sm:right-6', 'top-4', 'sm:top-5');
+    expect(watermark).toHaveClass(
+      'items-end',
+      'text-right',
+      'right-4',
+      'sm:right-6',
+      'top-4',
+      'sm:top-5',
+    );
     expect(screen.getByTestId('clip-watermark-wordmark')).toHaveTextContent('CLIPAÍ');
     expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@fallen_br');
 
     rerender(<ClipWatermarkOverlay position="bottom-right" controlsHidden username="   " />);
-    expect(watermark).toHaveClass('right-4', 'sm:right-6', 'bottom-4', 'sm:bottom-5');
+    expect(watermark).toHaveClass(
+      'items-end',
+      'text-right',
+      'right-4',
+      'sm:right-6',
+      'bottom-4',
+      'sm:bottom-5',
+    );
     expect(screen.queryByTestId('clip-watermark-username')).not.toBeInTheDocument();
 
     rerender(<ClipWatermarkOverlay position="bottom-right" controlsHidden={false} />);
-    expect(watermark).toHaveClass('right-4', 'sm:right-6', 'bottom-14', 'sm:bottom-16');
+    expect(watermark).toHaveClass(
+      'items-end',
+      'text-right',
+      'right-4',
+      'sm:right-6',
+      'bottom-14',
+      'sm:bottom-16',
+    );
   });
 
   it('mounts inside ClipPlayer fullscreen container and adjusts vertical offset as controls hide and reappear', async () => {

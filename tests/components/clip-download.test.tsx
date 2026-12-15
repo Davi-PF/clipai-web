@@ -174,7 +174,9 @@ describe('Watermarked Clip Download HUD Popover & Live Preview (HeroPlayerBento 
     expect(usernameSwitch).toHaveAttribute('aria-checked', 'false');
     await user.click(usernameSwitch);
     expect(usernameSwitch).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByTestId('watermark-hud-preview')).toHaveTextContent('@lgods');
+    const hudPreview = screen.getByTestId('watermark-hud-preview');
+    expect(hudPreview).toHaveClass('flex-col', 'items-end', 'text-right');
+    expect(hudPreview).toHaveTextContent('@lgods');
     expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@lgods');
 
     // Confirm download inside popover -> PREPARANDO MP4... loading state + duplicate click guard
