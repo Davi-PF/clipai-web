@@ -419,6 +419,8 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
 
                     <ClipDownloadPopover
                       creatorUsername={clip.author.username}
+                      thumbnailUrl={clip.thumbnail_url}
+                      clipTitle={clip.title}
                       options={watermarkOptions}
                       isDownloading={isClipDownloading}
                       triggerVariant="detail"

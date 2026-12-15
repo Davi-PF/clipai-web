@@ -202,6 +202,8 @@ function HeroClipActionBar({
 
       <ClipDownloadPopover
         creatorUsername={clip.author.username}
+        thumbnailUrl={clip.thumbnail_url}
+        clipTitle={clip.title}
         options={watermarkOptions}
         isDownloading={isDownloadPending}
         triggerVariant="hero"

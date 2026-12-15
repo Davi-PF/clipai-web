@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { AtSign, Download, Loader2, SlidersHorizontal, X } from 'lucide-react';
-import { WatermarkPositionHud } from '@/components/player/WatermarkPositionHud';
-import { WatermarkStyleSelector } from '@/components/player/WatermarkStyleSelector';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Download, Loader2, SlidersHorizontal, X } from 'lucide-react';
+import { WatermarkControlsPanel } from '@/components/player/WatermarkControlsPanel';
+import { WatermarkPreviewStage } from '@/components/player/WatermarkPreviewStage';
 import type { WatermarkDownloadOptions } from '@/types/api';
 
 export interface ClipDownloadPopoverProps {
   creatorUsername?: string | null;
+  thumbnailUrl?: string | null;
+  clipTitle?: string | null;
   options: WatermarkDownloadOptions;
   isDownloading: boolean;
   triggerVariant?: 'detail' | 'hero';
@@ -17,71 +20,22 @@ export interface ClipDownloadPopoverProps {
   onOpenChange?: (isOpen: boolean) => void;
 }
 
-function CreatorSignatureSwitch({
-  username,
-  checked,
-  onToggle,
-}: Readonly<{
-  username: string;
-  checked: boolean;
-  onToggle: () => void;
-}>) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={`Assinatura do criador @${username}`}
-      data-testid="watermark-include-username-switch"
-      onClick={onToggle}
-      className={`flex w-full items-center justify-between gap-2.5 rounded-control border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${
-        checked
-          ? 'border-[#2EB886]/60 bg-[#2EB886]/10'
-          : 'border-border-muted/50 bg-bg-surface/40 hover:border-border-muted'
-      }`}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <AtSign className="h-4 w-4 shrink-0 text-[#2EB886]" aria-hidden="true" />
-        <div className="min-w-0">
-          <span className="block font-mono text-xs font-medium leading-tight text-text-primary">
-            Assinatura do criador
-          </span>
-          <span className="mt-0.5 inline-block max-w-full truncate rounded-[4px] border border-border-muted/50 bg-bg-deep px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
-            @{username}
-          </span>
-        </div>
-      </div>
-
-      <span
-        aria-hidden="true"
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-[#2EB886]' : 'bg-bg-elevated'
-        }`}
-      >
-        <span
-          className={`inline-block h-3.5 w-3.5 rounded-full bg-bg-deep transition-transform ${
-            checked ? 'translate-x-4' : 'translate-x-1'
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
-
 function getTriggerClasses(triggerVariant: 'detail' | 'hero', isOpen: boolean): string {
   const activeClasses = isOpen
-    ? 'border-[#2EB886] bg-[#2EB886]/15 text-[#2EB886]'
-    : 'border-border-muted bg-bg-elevated text-text-primary hover:border-[#2EB886] hover:text-[#2EB886]';
+    ? 'border-success bg-success/15 text-success'
+    : 'border-border-muted bg-bg-elevated text-text-primary hover:border-success hover:text-success';
 
   if (triggerVariant === 'hero') {
-    return `inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 sm:min-h-9 sm:px-3.5 ${activeClasses}`;
+    return `inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success/60 sm:min-h-9 sm:px-3.5 ${activeClasses}`;
   }
 
-  return `inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${activeClasses}`;
+  return `inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success/60 ${activeClasses}`;
 }
 
 export function ClipDownloadPopover({
   creatorUsername,
+  thumbnailUrl,
+  clipTitle,
   options,
   isDownloading,
   triggerVariant = 'detail',
@@ -91,7 +45,6 @@ export function ClipDownloadPopover({
   onOpenChange,
 }: Readonly<ClipDownloadPopoverProps>) {
   const [isOpen, setIsOpen] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   const updateOpen = (nextOpen: boolean) => {
     setIsOpen(nextOpen);
@@ -103,27 +56,25 @@ export function ClipDownloadPopover({
       return;
     }
 
-    const handleMouseDown = (event: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-        onOpenChange?.(false);
-      }
-    };
-
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isDownloading) {
         setIsOpen(false);
         onOpenChange?.(false);
       }
     };
 
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onOpenChange]);
+  }, [isOpen, isDownloading, onOpenChange]);
+
+  const handleClose = () => {
+    if (isDownloading) {
+      return;
+    }
+    updateOpen(false);
+  };
 
   const handleConfirmDownload = async () => {
     const succeeded = await onDownload(options);
@@ -135,8 +86,81 @@ export function ClipDownloadPopover({
   const cleanCreatorUsername = creatorUsername?.trim().replace(/^@+/, '') || null;
   const previewUsername = options.includeUsername ? cleanCreatorUsername : null;
 
+  const modalNode = isOpen ? (
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="watermark-download-modal-title"
+      data-testid="clip-download-modal"
+      className="fixed inset-0 z-50 !m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-transparent p-0 text-text-primary backdrop-blur-sm sm:items-center sm:p-4"
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        data-testid="clip-download-modal-backdrop"
+        aria-label="Fechar modal de marca d'água ao clicar fora"
+        disabled={isDownloading}
+        onClick={handleClose}
+        style={{ background: 'rgba(6, 28, 44, 0.78)' }}
+        className="fixed inset-0"
+      />
+
+      <div
+        data-testid="clip-download-modal-surface"
+        className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-bento border border-border-muted bg-bg-surface text-text-primary shadow-2xl sm:rounded-bento"
+      >
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border-muted px-4 py-3.5 sm:px-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <h2
+              id="watermark-download-modal-title"
+              className="font-display text-display-md uppercase leading-none tracking-[0.06em] text-text-primary"
+            >
+              CONFIGURAR MARCA D&apos;ÁGUA
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-success">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />
+              PREVIEW AO VIVO
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="clip-download-modal-close"
+            disabled={isDownloading}
+            aria-label="Fechar modal de marca d'água"
+            onClick={handleClose}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="custom-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible">
+          <WatermarkPreviewStage
+            thumbnailUrl={thumbnailUrl}
+            clipTitle={clipTitle}
+            position={options.position}
+            variant={options.variant}
+            username={previewUsername}
+            onSelectPosition={(position) => onChangeOptions({ ...options, position })}
+          />
+
+          <WatermarkControlsPanel
+            creatorUsername={cleanCreatorUsername}
+            options={options}
+            isDownloading={isDownloading}
+            onChangeOptions={onChangeOptions}
+            onCancel={handleClose}
+            onConfirmDownload={() => void handleConfirmDownload()}
+          />
+        </div>
+      </div>
+    </dialog>
+  ) : null;
+
   return (
-    <div ref={wrapperRef} className="relative inline-flex shrink-0">
+    <>
       <button
         type="button"
         data-testid={triggerTestId}
@@ -145,11 +169,11 @@ export function ClipDownloadPopover({
         aria-busy={isDownloading}
         aria-label={isDownloading ? 'Baixando clipe' : 'Baixar clipe'}
         title={isDownloading ? 'Baixando clipe...' : 'Baixar clipe'}
-        onClick={() => updateOpen(!isOpen)}
+        onClick={() => updateOpen(true)}
         className={getTriggerClasses(triggerVariant, isOpen)}
       >
         {isDownloading ? (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2EB886]" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-success" aria-hidden="true" />
         ) : (
           <Download
             className={`h-4 w-4 shrink-0 ${triggerVariant === 'detail' && !isOpen ? 'text-text-secondary' : ''}`}
@@ -161,84 +185,7 @@ export function ClipDownloadPopover({
         </span>
       </button>
 
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-label="Personalizar marca d'água para download"
-          data-testid="clip-download-popover"
-          className="timeline-popover-enter absolute bottom-full left-1/2 z-30 mb-2.5 w-[320px] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 rounded-card border border-border-muted/60 border-t-[#2EB886]/50 bg-bg-deep/95 p-3.5 shadow-2xl backdrop-blur-md sm:left-auto sm:right-0 sm:w-[340px] sm:translate-x-0"
-        >
-          {/* Cabeçalho tático */}
-          <div className="flex items-center justify-between gap-2 border-b border-border-muted/40 pb-2.5">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#2EB886]" aria-hidden="true" />
-              <span className="font-display text-lg uppercase leading-none tracking-wider text-text-primary">
-                MARCA D&apos;ÁGUA
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#2EB886]/25 bg-[#2EB886]/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#2EB886]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2EB886]" />
-                PREVIEW AO VIVO
-              </span>
-
-              <button
-                type="button"
-                data-testid="clip-download-popover-close"
-                aria-label="Fechar opções de marca d'água"
-                onClick={() => updateOpen(false)}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <WatermarkPositionHud
-            selected={options.position}
-            variant={options.variant}
-            username={previewUsername}
-            onSelect={(position) => onChangeOptions({ ...options, position })}
-          />
-
-          <WatermarkStyleSelector
-            selected={options.variant}
-            onSelect={(variant) => onChangeOptions({ ...options, variant })}
-          />
-
-          {cleanCreatorUsername && (
-            <CreatorSignatureSwitch
-              username={cleanCreatorUsername}
-              checked={options.includeUsername}
-              onToggle={() =>
-                onChangeOptions({ ...options, includeUsername: !options.includeUsername })
-              }
-            />
-          )}
-
-          <button
-            type="button"
-            data-testid="clip-download-confirm-button"
-            disabled={isDownloading}
-            aria-busy={isDownloading}
-            onClick={() => void handleConfirmDownload()}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-[#2EB886] px-3 font-display text-display-cta font-bold uppercase tracking-[0.06em] text-bg-deep shadow-[0_0_20px_rgba(46,184,134,0.25)] transition-all hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
-          >
-            {isDownloading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>PREPARANDO MP4...</span>
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>BAIXAR MP4</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-    </div>
+      {modalNode && typeof document !== 'undefined' ? createPortal(modalNode, document.body) : null}
+    </>
   );
 }
