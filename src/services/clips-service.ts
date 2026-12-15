@@ -1,5 +1,6 @@
 import { apiClient, getAccessToken } from '@/lib/api-client';
 import {
+  DEFAULT_WATERMARK_DOWNLOAD_OPTIONS,
   TIMELINE_REACTION_EMOJIS,
   type ClipReportResponse,
   type CreateClipReportRequest,
@@ -8,6 +9,7 @@ import {
   type TimelineReactionsResponse,
   type ToggleTimelineReactionRequest,
   type ToggleTimelineReactionResponse,
+  type WatermarkDownloadOptions,
 } from '@/types/api';
 import type {
   Clip,
@@ -209,11 +211,28 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
   }
 }
 
-export async function downloadWatermarkedClip(clipId: string, slugOrId?: string): Promise<string> {
-  const blob = await apiClient.getBlob(`/api/v1/clips/${encodeURIComponent(clipId)}/download`, {
-    headers: { Accept: 'video/mp4, application/octet-stream, */*' },
-    skipRefresh: !getAccessToken(),
+export async function downloadWatermarkedClip(
+  clipId: string,
+  slugOrId?: string,
+  options?: Partial<WatermarkDownloadOptions>,
+): Promise<string> {
+  const position = options?.position ?? DEFAULT_WATERMARK_DOWNLOAD_OPTIONS.position;
+  const variant = options?.variant ?? DEFAULT_WATERMARK_DOWNLOAD_OPTIONS.variant;
+  const includeUsername =
+    options?.includeUsername ?? DEFAULT_WATERMARK_DOWNLOAD_OPTIONS.includeUsername;
+  const query = buildQueryString({
+    position,
+    variant,
+    include_username: includeUsername,
   });
+
+  const blob = await apiClient.getBlob(
+    `/api/v1/clips/${encodeURIComponent(clipId)}/download${query}`,
+    {
+      headers: { Accept: 'video/mp4, application/octet-stream, */*' },
+      skipRefresh: !getAccessToken(),
+    },
+  );
   const filename = buildClipDownloadFilename(slugOrId || clipId);
   triggerBlobDownload(blob, filename);
   return filename;

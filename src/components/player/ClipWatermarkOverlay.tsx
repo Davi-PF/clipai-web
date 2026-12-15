@@ -1,5 +1,34 @@
+import type { WatermarkPosition, WatermarkVariant } from '@/types/api';
+
 export interface ClipWatermarkOverlayProps {
   controlsHidden?: boolean;
+  position?: WatermarkPosition;
+  variant?: WatermarkVariant;
+  username?: string | null;
+}
+
+function normalizeWatermarkUsername(username?: string | null): string | null {
+  if (!username) {
+    return null;
+  }
+  const trimmed = username.trim().replace(/^@+/, '');
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function getWatermarkPositionClasses(position: WatermarkPosition, controlsHidden: boolean): string {
+  const isRight = position === 'bottom-right' || position === 'top-right';
+  const isTop = position === 'top-left' || position === 'top-right';
+  const horizontal = isRight ? 'right-4 sm:right-6' : 'left-4 sm:left-6';
+
+  if (isTop) {
+    return `${horizontal} top-4 sm:top-5`;
+  }
+
+  const vertical = controlsHidden
+    ? 'bottom-4 sm:bottom-5 group-hover:bottom-14 sm:group-hover:bottom-16 group-focus-within:bottom-14 sm:group-focus-within:bottom-16'
+    : 'bottom-14 sm:bottom-16';
+
+  return `${horizontal} ${vertical}`;
 }
 
 function WatermarkBrandEmblem() {
@@ -10,7 +39,7 @@ function WatermarkBrandEmblem() {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       data-testid="clip-watermark-emblem"
-      className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
+      className="h-5 w-5 shrink-0 sm:h-6 sm:w-6"
     >
       {/* Moldura de recorte de câmera */}
       <path
@@ -47,22 +76,39 @@ function WatermarkBrandEmblem() {
 
 export function ClipWatermarkOverlay({
   controlsHidden = false,
+  position = 'bottom-left',
+  variant = 'full',
+  username = null,
 }: Readonly<ClipWatermarkOverlayProps>) {
-  const verticalPositionClasses = controlsHidden
-    ? 'bottom-7 sm:bottom-9 group-hover:bottom-16 sm:group-hover:bottom-20 group-focus-within:bottom-16 sm:group-focus-within:bottom-20'
-    : 'bottom-16 sm:bottom-20';
+  const positionClasses = getWatermarkPositionClasses(position, controlsHidden);
+  const normalizedUsername = normalizeWatermarkUsername(username);
 
   return (
     <div
       aria-hidden="true"
       data-testid="clip-watermark-overlay"
       data-controls-hidden={controlsHidden ? 'true' : 'false'}
-      className={`pointer-events-none absolute left-6 z-10 inline-flex select-none items-center gap-2 text-white/85 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] transition-all duration-200 sm:left-8 ${verticalPositionClasses}`}
+      data-position={position}
+      data-variant={variant}
+      className={`pointer-events-none absolute z-10 inline-flex select-none items-center gap-1.5 text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-all duration-200 ${positionClasses}`}
     >
       <WatermarkBrandEmblem />
-      <span className="font-display text-lg uppercase leading-none tracking-wider sm:text-xl">
-        CLIPAÍ
-      </span>
+      {variant === 'full' && (
+        <span
+          data-testid="clip-watermark-wordmark"
+          className="font-display text-base uppercase leading-none tracking-wider sm:text-lg"
+        >
+          CLIPAÍ
+        </span>
+      )}
+      {normalizedUsername && (
+        <span
+          data-testid="clip-watermark-username"
+          className="font-mono text-xs leading-none sm:text-sm"
+        >
+          @{normalizedUsername}
+        </span>
+      )}
     </div>
   );
 }

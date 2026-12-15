@@ -8,7 +8,6 @@ import {
   BookmarkPlus,
   Calendar,
   Copy,
-  Download,
   Edit3,
   Eye,
   Film,
@@ -17,7 +16,6 @@ import {
   Globe,
   Heart,
   Link2,
-  Loader2,
   Lock,
   Star,
   Trash2,
@@ -25,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AddToCollectionModal } from '@/components/collections/AddToCollectionModal';
+import { ClipDownloadPopover } from '@/components/player/ClipDownloadPopover';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
 import { DeleteClipDialog } from '@/components/player/DeleteClipDialog';
 import { EditClipModal } from '@/components/player/EditClipModal';
@@ -42,6 +41,7 @@ import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDurationBadge, formatFileSizeMb } from '@/lib/validators';
 import { clipsService } from '@/services/clips-service';
+import { DEFAULT_WATERMARK_DOWNLOAD_OPTIONS, type WatermarkDownloadOptions } from '@/types/api';
 import {
   hasClipTechnicalMetadata,
   isClipFavorited,
@@ -105,7 +105,14 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [currentSecond, setCurrentSecond] = useState(0);
+  const [watermarkOptions, setWatermarkOptions] = useState<WatermarkDownloadOptions>(() => ({
+    ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS,
+  }));
   const hasRegisteredViewRef = useRef(false);
+
+  useEffect(() => {
+    setWatermarkOptions({ ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS });
+  }, [clip?.id]);
 
   const timelineReactions = useClipTimelineReactions({
     clipId: clip?.id,
@@ -309,6 +316,11 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                 showTechnicalMetadata ? clip.technical_metadata?.resolution_label : undefined
               }
               timelineReactions={timelineReactions}
+              watermarkPreview={{
+                position: watermarkOptions.position,
+                variant: watermarkOptions.variant,
+                username: watermarkOptions.includeUsername ? clip.author.username : null,
+              }}
               onTimeChange={handlePlayerTimeChange}
               onPlayStart={handleRegisterView}
               onQualifiedView={handleRegisterView}
@@ -405,24 +417,15 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                       Salvar em Coleção
                     </Button>
 
-                    <button
-                      type="button"
-                      data-testid="clip-download-button"
-                      disabled={isClipDownloading}
-                      aria-busy={isClipDownloading}
-                      aria-label={
-                        isClipDownloading ? 'Preparando download do clipe' : 'Baixar clipe'
-                      }
-                      onClick={() => void downloadClip(clip)}
-                      className="inline-flex h-11 items-center gap-2 rounded-control border border-border-muted bg-bg-elevated px-3.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isClipDownloading ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-success" aria-hidden="true" />
-                      ) : (
-                        <Download className="h-4 w-4 text-text-secondary" aria-hidden="true" />
-                      )}
-                      <span>{isClipDownloading ? 'Preparando...' : 'Baixar'}</span>
-                    </button>
+                    <ClipDownloadPopover
+                      creatorUsername={clip.author.username}
+                      options={watermarkOptions}
+                      isDownloading={isClipDownloading}
+                      triggerVariant="detail"
+                      triggerTestId="clip-download-button"
+                      onChangeOptions={setWatermarkOptions}
+                      onDownload={(options) => downloadClip(clip, options)}
+                    />
 
                     <Button
                       type="button"

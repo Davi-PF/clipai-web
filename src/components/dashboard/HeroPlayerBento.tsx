@@ -7,16 +7,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  Download,
   ExternalLink,
   Eye,
   Film,
   Gamepad2,
   Heart,
-  Loader2,
   Plus,
   Star,
 } from 'lucide-react';
+import { ClipDownloadPopover } from '@/components/player/ClipDownloadPopover';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
 import { TimelineSocialReactions } from '@/components/player/TimelineSocialReactions';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +25,7 @@ import { useOptionalAuth } from '@/contexts/auth-context';
 import { useClipDownload } from '@/hooks/useClipDownload';
 import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { useLShapePath } from '@/hooks/useLShapePath';
+import { DEFAULT_WATERMARK_DOWNLOAD_OPTIONS, type WatermarkDownloadOptions } from '@/types/api';
 import { getClipShareSlug, isClipFavorited, isClipLiked, type ClipSummary } from '@/types/clip';
 import { getUserDisplayName } from '@/types/user';
 
@@ -123,10 +123,12 @@ interface HeroClipActionBarProps {
   isLikePending: boolean;
   isFavoritePending: boolean;
   isDownloadPending: boolean;
+  watermarkOptions: WatermarkDownloadOptions;
+  onChangeWatermarkOptions: (next: WatermarkDownloadOptions) => void;
   onToggleLike: (clip: ClipSummary) => void;
   onToggleFavorite: (clip: ClipSummary) => void;
   onOpenSaveCollection: (clip: ClipSummary) => void;
-  onDownloadClip: (clip: ClipSummary) => void;
+  onDownloadClip: (clip: ClipSummary, options: WatermarkDownloadOptions) => Promise<boolean>;
   onCopyLink: (clip: ClipSummary) => void;
 }
 
@@ -137,6 +139,8 @@ function HeroClipActionBar({
   isLikePending,
   isFavoritePending,
   isDownloadPending,
+  watermarkOptions,
+  onChangeWatermarkOptions,
   onToggleLike,
   onToggleFavorite,
   onOpenSaveCollection,
@@ -196,23 +200,15 @@ function HeroClipActionBar({
         <span className="hidden sm:inline">Salvar</span>
       </button>
 
-      <button
-        type="button"
-        data-testid="hero-clip-download-button"
-        disabled={isDownloadPending}
-        aria-busy={isDownloadPending}
-        aria-label={isDownloadPending ? 'Preparando download do clipe' : 'Baixar clipe'}
-        title={isDownloadPending ? 'Preparando download...' : 'Baixar clipe'}
-        onClick={() => onDownloadClip(clip)}
-        className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-meta text-text-primary transition-colors hover:border-success hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-9 sm:px-3.5"
-      >
-        {isDownloadPending ? (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-success" aria-hidden="true" />
-        ) : (
-          <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-        )}
-        <span className="hidden sm:inline">{isDownloadPending ? 'Preparando...' : 'Baixar'}</span>
-      </button>
+      <ClipDownloadPopover
+        creatorUsername={clip.author.username}
+        options={watermarkOptions}
+        isDownloading={isDownloadPending}
+        triggerVariant="hero"
+        triggerTestId="hero-clip-download-button"
+        onChangeOptions={onChangeWatermarkOptions}
+        onDownload={(options) => onDownloadClip(clip, options)}
+      />
 
       <button
         type="button"
@@ -266,6 +262,9 @@ function HeroActiveClipContent({
   const auth = useOptionalAuth();
   const { isDownloading, downloadClip } = useClipDownload();
   const [currentSecond, setCurrentSecond] = useState(0);
+  const [watermarkOptions, setWatermarkOptions] = useState<WatermarkDownloadOptions>(() => ({
+    ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS,
+  }));
   const timelineReactions = useClipTimelineReactions({
     clipId: clip.id,
     enabled: true,
@@ -274,6 +273,7 @@ function HeroActiveClipContent({
 
   useEffect(() => {
     setCurrentSecond(0);
+    setWatermarkOptions({ ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS });
   }, [clip.id]);
 
   const handlePlayerTimeChange = useCallback((nextTime: number) => {
@@ -298,6 +298,11 @@ function HeroActiveClipContent({
           initialDuration={clip.duration_seconds}
           borderless
           timelineReactions={timelineReactions}
+          watermarkPreview={{
+            position: watermarkOptions.position,
+            variant: watermarkOptions.variant,
+            username: watermarkOptions.includeUsername ? clip.author.username : null,
+          }}
           onTimeChange={handlePlayerTimeChange}
           onPlayStart={() => onPlayStart(clip)}
         />
@@ -395,10 +400,12 @@ function HeroActiveClipContent({
           isLikePending={isLikePending}
           isFavoritePending={isFavoritePending}
           isDownloadPending={isDownloading(clip.id)}
+          watermarkOptions={watermarkOptions}
+          onChangeWatermarkOptions={setWatermarkOptions}
           onToggleLike={onToggleLike}
           onToggleFavorite={onToggleFavorite}
           onOpenSaveCollection={onOpenSaveCollection}
-          onDownloadClip={(target) => void downloadClip(target)}
+          onDownloadClip={(target, options) => downloadClip(target, options)}
           onCopyLink={onCopyLink}
         />
       </div>

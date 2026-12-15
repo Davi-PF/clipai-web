@@ -424,6 +424,22 @@ export interface ClipViewResponse {
   views_count: number;
 }
 
+export type WatermarkPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+
+export type WatermarkVariant = 'full' | 'icon';
+
+export interface WatermarkDownloadOptions {
+  position: WatermarkPosition;
+  variant: WatermarkVariant;
+  includeUsername: boolean;
+}
+
+export const DEFAULT_WATERMARK_DOWNLOAD_OPTIONS: Readonly<WatermarkDownloadOptions> = {
+  position: 'bottom-left',
+  variant: 'full',
+  includeUsername: false,
+};
+
 export const TIMELINE_REACTION_EMOJIS = [
   '🔥',
   '💀',

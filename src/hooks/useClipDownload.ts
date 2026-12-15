@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOptionalToast } from '@/contexts/toast-context';
 import { ApiClientError } from '@/lib/api-client';
 import { clipsService } from '@/services/clips-service';
+import type { WatermarkDownloadOptions } from '@/types/api';
 
 export interface DownloadableClipTarget {
   id: string;
@@ -13,7 +14,10 @@ export interface DownloadableClipTarget {
 export interface UseClipDownloadResult {
   downloadingClipId: string | null;
   isDownloading: (clipId?: string) => boolean;
-  downloadClip: (clip: DownloadableClipTarget) => Promise<boolean>;
+  downloadClip: (
+    clip: DownloadableClipTarget,
+    options?: Partial<WatermarkDownloadOptions>,
+  ) => Promise<boolean>;
 }
 
 export function useClipDownload(): UseClipDownloadResult {
@@ -40,7 +44,10 @@ export function useClipDownload(): UseClipDownloadResult {
   );
 
   const downloadClip = useCallback(
-    async (clip: DownloadableClipTarget): Promise<boolean> => {
+    async (
+      clip: DownloadableClipTarget,
+      options?: Partial<WatermarkDownloadOptions>,
+    ): Promise<boolean> => {
       if (pendingIdsRef.current.has(clip.id)) {
         return false;
       }
@@ -51,7 +58,7 @@ export function useClipDownload(): UseClipDownloadResult {
       }
 
       try {
-        await clipsService.downloadWatermarkedClip(clip.id, clip.slug ?? clip.id);
+        await clipsService.downloadWatermarkedClip(clip.id, clip.slug ?? clip.id, options);
         return true;
       } catch (err: unknown) {
         const message =
