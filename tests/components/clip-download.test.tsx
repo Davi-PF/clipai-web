@@ -57,7 +57,7 @@ const SAMPLE_CLIP_DETAIL: Clip = {
   updated_at: '2026-12-10T20:05:00Z',
 };
 
-describe('Watermarked Clip Download Modal & Live Preview (HeroPlayerBento & ClipDetailView)', () => {
+describe('Watermarked Clip Download Modal — Two-Column Clean Preview & Cover-Backed 3x3 Mini Selector', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
@@ -71,7 +71,7 @@ describe('Watermarked Clip Download Modal & Live Preview (HeroPlayerBento & Clip
     clearAccessToken();
   });
 
-  it('opens full-screen blurred-backdrop modal with 16:9 live preview stage, closes via X / Cancelar / backdrop / Escape, customizes watermark, and downloads with query params', async () => {
+  it('opens two-column modal with clean main preview (optional cover toggle) and cover-backed label-free 3x3 mini selector, syncs both grids, and downloads with query params', async () => {
     const user = userEvent.setup();
     setAccessToken('jwt_hero_download');
 
@@ -124,67 +124,123 @@ describe('Watermarked Clip Download Modal & Live Preview (HeroPlayerBento & Clip
     expect(triggerBtn).toHaveTextContent('Baixar');
     expect(triggerBtn).toHaveAttribute('aria-expanded', 'false');
 
-    // Open full-screen modal and verify backdrop + solid surface + close buttons
+    // Open two-column modal and verify backdrop + header + close paths
     await user.click(triggerBtn);
     const modal = screen.getByTestId('clip-download-modal');
     expect(modal).toHaveAttribute('aria-modal', 'true');
     expect(modal).toHaveClass('fixed', 'inset-0', 'z-50', 'backdrop-blur-sm');
-    expect(screen.getByTestId('clip-download-modal-surface')).toHaveClass('bg-bg-surface');
+    expect(screen.getByTestId('clip-download-modal-surface')).toHaveClass(
+      'max-w-4xl',
+      'bg-bg-surface',
+    );
     expect(within(modal).getByText("CONFIGURAR MARCA D'ÁGUA")).toBeInTheDocument();
     expect(within(modal).getByText('PREVIEW AO VIVO')).toBeInTheDocument();
 
-    // Close via X button
+    // Close via X, Cancelar, backdrop click, and Escape
     await user.click(screen.getByTestId('clip-download-modal-close'));
     expect(screen.queryByTestId('clip-download-modal')).not.toBeInTheDocument();
 
-    // Close via Cancelar button
     await user.click(triggerBtn);
     await user.click(screen.getByTestId('clip-download-cancel-button'));
     expect(screen.queryByTestId('clip-download-modal')).not.toBeInTheDocument();
 
-    // Close via backdrop click
     await user.click(triggerBtn);
     await user.click(screen.getByTestId('clip-download-modal-backdrop'));
     expect(screen.queryByTestId('clip-download-modal')).not.toBeInTheDocument();
 
-    // Close via Escape key
     await user.click(triggerBtn);
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('clip-download-modal')).not.toBeInTheDocument();
 
-    // Re-open modal and customize options on 16:9 preview stage + right controls panel
+    // Re-open modal: left main preview opens CLEAN (no cover img by default)
     await user.click(triggerBtn);
-    const previewStage = screen.getByTestId('watermark-preview-stage');
-    expect(previewStage).toHaveClass('aspect-video');
-    expect(within(previewStage).getByAltText('Prévia de Clutch Mirage AWP')).toHaveAttribute(
+    const mainPreviewStage = screen.getByTestId('watermark-preview-stage');
+    expect(mainPreviewStage).toHaveClass('aspect-video');
+    expect(within(mainPreviewStage).queryByRole('img')).not.toBeInTheDocument();
+
+    // Optional toggle shows/hides clip cover in the main left preview stage
+    const coverToggleBtn = screen.getByTestId('watermark-preview-cover-toggle');
+    expect(coverToggleBtn).toHaveTextContent('Ver com capa');
+    expect(coverToggleBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(coverToggleBtn);
+    expect(coverToggleBtn).toHaveTextContent('Ocultar capa');
+    expect(coverToggleBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(within(mainPreviewStage).getByAltText('Prévia de Clutch Mirage AWP')).toHaveAttribute(
       'src',
       SAMPLE_CLIP_SUMMARY.thumbnail_url,
     );
 
-    const stageWatermark = within(previewStage).getByTestId('clip-watermark-overlay');
+    await user.click(coverToggleBtn);
+    expect(coverToggleBtn).toHaveTextContent('Ver com capa');
+    expect(within(mainPreviewStage).queryByRole('img')).not.toBeInTheDocument();
+
+    // Right column mini-selector displays clip cover + label-free 3x3 grid
+    const miniStage = screen.getByTestId('watermark-position-mini-stage');
+    expect(miniStage).toHaveClass('aspect-video');
+    expect(within(miniStage).getByAltText('Capa de Clutch Mirage AWP')).toHaveAttribute(
+      'src',
+      SAMPLE_CLIP_SUMMARY.thumbnail_url,
+    );
+    const miniGrid = screen.getByTestId('watermark-position-grid-controls');
+    expect(miniGrid).toHaveClass('grid-cols-3', 'grid-rows-3');
+    for (const removedLabel of ['Sup. Esq.', 'Meio Esq.', 'Inf. Dir.', 'Inf. Esq.', 'Centro']) {
+      expect(within(miniGrid).queryByText(removedLabel)).not.toBeInTheDocument();
+    }
+
+    const stageWatermark = within(mainPreviewStage).getByTestId('clip-watermark-overlay');
     expect(stageWatermark).toHaveAttribute('data-position', 'bottom-left');
     expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: INF. ESQ.');
 
-    // Click directly on top-right corner inside the 16:9 preview stage
-    await user.click(screen.getByTestId('watermark-stage-corner-top-right'));
+    // Selecting positions in the right cover-backed mini-grid syncs left main preview
+    const miniGridChecks = [
+      { label: 'Superior centro', pos: 'top-center', status: 'POS: SUP. CENTRO' },
+      { label: 'Meio esquerdo', pos: 'middle-left', status: 'POS: MEIO ESQ.' },
+      { label: 'Centro', pos: 'center', status: 'POS: CENTRO' },
+      { label: 'Meio direito', pos: 'middle-right', status: 'POS: MEIO DIR.' },
+      { label: 'Inferior centro', pos: 'bottom-center', status: 'POS: INF. CENTRO' },
+    ] as const;
+
+    for (const check of miniGridChecks) {
+      const miniBtn = within(miniGrid).getByRole('button', { name: check.label });
+      await user.click(miniBtn);
+      expect(miniBtn).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId(`watermark-position-${check.pos}-dot`)).toBeInTheDocument();
+      expect(screen.getByTestId(`watermark-stage-cell-${check.pos}`)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(stageWatermark).toHaveAttribute('data-position', check.pos);
+      expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent(check.status);
+    }
+
+    // Clicking a square in the left main preview syncs the right mini-grid
+    await user.click(screen.getByTestId('watermark-stage-cell-top-right'));
+    expect(screen.getByTestId('watermark-position-top-right')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(stageWatermark).toHaveAttribute('data-position', 'top-right');
-    expect(stageWatermark).toHaveClass('items-end', 'text-right', 'right-4', 'top-4');
     expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: SUP. DIR.');
 
-    // Switch style to Só ícone
+    // Switch style to Só ícone -> wordmark disappears from main preview watermark
     await user.click(screen.getByTestId('watermark-variant-icon'));
     expect(stageWatermark).toHaveAttribute('data-variant', 'icon');
-    expect(within(previewStage).queryByTestId('clip-watermark-wordmark')).not.toBeInTheDocument();
+    expect(
+      within(mainPreviewStage).queryByTestId('clip-watermark-wordmark'),
+    ).not.toBeInTheDocument();
 
-    // Toggle creator signature switch -> @lgods appears stacked below logo in preview stage
+    // Toggle @lgods switch -> @lgods stacks below logo in main preview
     const usernameSwitch = screen.getByTestId('watermark-include-username-switch');
     expect(usernameSwitch).toHaveTextContent('Incluir @lgods');
     expect(usernameSwitch).toHaveAttribute('aria-checked', 'false');
     await user.click(usernameSwitch);
     expect(usernameSwitch).toHaveAttribute('aria-checked', 'true');
-    expect(within(previewStage).getByTestId('clip-watermark-username')).toHaveTextContent('@lgods');
+    expect(within(mainPreviewStage).getByTestId('clip-watermark-username')).toHaveTextContent(
+      '@lgods',
+    );
 
-    // Confirm download inside modal -> BAIXANDO... loading state + duplicate click guard
+    // Confirm download -> BAIXANDO... loading state + duplicate click guard
     const confirmBtn = screen.getByTestId('clip-download-confirm-button');
     expect(confirmBtn).toHaveTextContent('BAIXAR MP4');
     await user.click(confirmBtn);
@@ -219,7 +275,7 @@ describe('Watermarked Clip Download Modal & Live Preview (HeroPlayerBento & Clip
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:https://clipai.com.br/clip-dl-1');
   });
 
-  it('renders dark fallback stage when thumbnail is null, shows friendly PT-BR error toast on failure in ClipDetailView, and resets loading state', async () => {
+  it('hides cover toggle and mini cover image when thumbnail is null, syncs center position, and shows PT-BR error toast on failure in ClipDetailView', async () => {
     const user = userEvent.setup();
 
     vi.spyOn(clipsService, 'getClipBySlug').mockResolvedValueOnce(SAMPLE_CLIP_DETAIL);
@@ -260,13 +316,21 @@ describe('Watermarked Clip Download Modal & Live Preview (HeroPlayerBento & Clip
     const triggerBtn = await screen.findByTestId('clip-download-button');
     await user.click(triggerBtn);
 
-    const previewStage = screen.getByTestId('watermark-preview-stage');
-    expect(within(previewStage).queryByRole('img')).not.toBeInTheDocument();
-    expect(within(previewStage).getByText('Clutch Mirage AWP')).toBeInTheDocument();
+    expect(screen.queryByTestId('watermark-preview-cover-toggle')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('watermark-position-mini-stage')).queryByRole('img'),
+    ).not.toBeInTheDocument();
 
-    // Select bottom-right via right-column control pill
-    await user.click(screen.getByTestId('watermark-position-bottom-right'));
-    expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: INF. DIR.');
+    const miniCenterBtn = within(screen.getByTestId('watermark-position-grid-controls')).getByRole(
+      'button',
+      { name: 'Centro' },
+    );
+    await user.click(miniCenterBtn);
+    expect(screen.getByTestId('watermark-stage-cell-center')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: CENTRO');
 
     const confirmBtn = screen.getByTestId('clip-download-confirm-button');
     await user.click(confirmBtn);
@@ -277,7 +341,7 @@ describe('Watermarked Clip Download Modal & Live Preview (HeroPlayerBento & Clip
     expect(
       fetchMock.mock.calls.some(([url]) =>
         String(url).includes(
-          '/clips/clip-dl-1/download?position=bottom-right&variant=full&include_username=false',
+          '/clips/clip-dl-1/download?position=center&variant=full&include_username=false',
         ),
       ),
     ).toBe(true);

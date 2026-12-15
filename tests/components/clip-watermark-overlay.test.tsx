@@ -66,7 +66,7 @@ describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
     expect(wordmark).toHaveClass('font-display', 'tracking-wider');
   });
 
-  it('supports all 4 corner positions with corner alignment, icon-only variant, and stacked @username below the logo', () => {
+  it('supports all 9 grid positions with row/column alignment, icon-only variant, and stacked @username below the logo', () => {
     const { rerender } = render(
       <ClipWatermarkOverlay position="top-left" variant="icon" username="@lgods" />,
     );
@@ -98,6 +98,18 @@ describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
       'tracking-normal',
     );
 
+    rerender(<ClipWatermarkOverlay position="top-center" variant="full" username="fallen_br" />);
+    expect(watermark).toHaveClass(
+      'left-1/2',
+      '-translate-x-1/2',
+      'items-center',
+      'text-center',
+      'top-4',
+      'sm:top-5',
+    );
+    expect(screen.getByTestId('clip-watermark-wordmark')).toHaveTextContent('CLIPAÍ');
+    expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@fallen_br');
+
     rerender(<ClipWatermarkOverlay position="top-right" variant="full" username="fallen_br" />);
     expect(watermark).toHaveClass(
       'items-end',
@@ -107,8 +119,49 @@ describe('ClipWatermarkOverlay & ClipPlayer integration', () => {
       'top-4',
       'sm:top-5',
     );
-    expect(screen.getByTestId('clip-watermark-wordmark')).toHaveTextContent('CLIPAÍ');
-    expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@fallen_br');
+
+    rerender(<ClipWatermarkOverlay position="middle-left" />);
+    expect(watermark).toHaveClass(
+      'left-4',
+      'sm:left-6',
+      'items-start',
+      'text-left',
+      'top-1/2',
+      '-translate-y-1/2',
+    );
+
+    rerender(<ClipWatermarkOverlay position="center" />);
+    expect(watermark).toHaveClass(
+      'left-1/2',
+      '-translate-x-1/2',
+      'items-center',
+      'text-center',
+      'top-1/2',
+      '-translate-y-1/2',
+    );
+
+    rerender(<ClipWatermarkOverlay position="middle-right" />);
+    expect(watermark).toHaveClass(
+      'right-4',
+      'sm:right-6',
+      'items-end',
+      'text-right',
+      'top-1/2',
+      '-translate-y-1/2',
+    );
+
+    rerender(<ClipWatermarkOverlay position="bottom-center" controlsHidden />);
+    expect(watermark).toHaveClass(
+      'left-1/2',
+      '-translate-x-1/2',
+      'items-center',
+      'text-center',
+      'bottom-4',
+      'sm:bottom-5',
+    );
+
+    rerender(<ClipWatermarkOverlay position="bottom-center" controlsHidden={false} />);
+    expect(watermark).toHaveClass('bottom-14', 'sm:bottom-16');
 
     rerender(<ClipWatermarkOverlay position="bottom-right" controlsHidden username="   " />);
     expect(watermark).toHaveClass(
