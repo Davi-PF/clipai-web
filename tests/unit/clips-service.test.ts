@@ -261,7 +261,12 @@ describe('clips-service', () => {
     expect(headers.get('Accept')).toContain('video/mp4');
 
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-    expect(createObjectUrlSpy.mock.calls[0]?.[0]).toBeInstanceOf(Blob);
+    const passedBlob = createObjectUrlSpy.mock.calls[0]?.[0] as Blob | undefined;
+    expect(passedBlob).toBeDefined();
+    expect(Object.prototype.toString.call(passedBlob)).toBe('[object Blob]');
+    expect(passedBlob?.type).toBe('video/mp4');
+    expect(passedBlob?.size).toBe(13);
+    expect(typeof passedBlob?.slice).toBe('function');
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:https://clipai.com.br/watermarked-123');
   });
