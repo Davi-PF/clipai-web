@@ -1,34 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
-import type { WatermarkDownloadOptions, WatermarkPosition, WatermarkVariant } from '@/types/api';
-
-interface PositionCell {
-  value: WatermarkPosition;
-  label: string;
-  alignClasses: string;
-}
-
-const POSITION_CELLS: readonly PositionCell[] = [
-  { value: 'top-left', label: 'Sup. Esq.', alignClasses: 'items-start justify-start text-left' },
-  { value: 'top-right', label: 'Sup. Dir.', alignClasses: 'items-start justify-end text-right' },
-  {
-    value: 'bottom-left',
-    label: 'Inf. Esq.',
-    alignClasses: 'items-end justify-start text-left',
-  },
-  {
-    value: 'bottom-right',
-    label: 'Inf. Dir.',
-    alignClasses: 'items-end justify-end text-right',
-  },
-];
-
-const VARIANT_OPTIONS: readonly { value: WatermarkVariant; label: string }[] = [
-  { value: 'full', label: 'Logo completa' },
-  { value: 'icon', label: 'Só ícone' },
-];
+import { AtSign, Download, Loader2, SlidersHorizontal, X } from 'lucide-react';
+import { WatermarkPositionHud } from '@/components/player/WatermarkPositionHud';
+import { WatermarkStyleSelector } from '@/components/player/WatermarkStyleSelector';
+import type { WatermarkDownloadOptions } from '@/types/api';
 
 export interface ClipDownloadPopoverProps {
   creatorUsername?: string | null;
@@ -41,85 +17,7 @@ export interface ClipDownloadPopoverProps {
   onOpenChange?: (isOpen: boolean) => void;
 }
 
-function PositionSelectorGrid({
-  selected,
-  onSelect,
-}: Readonly<{
-  selected: WatermarkPosition;
-  onSelect: (position: WatermarkPosition) => void;
-}>) {
-  return (
-    <div className="space-y-1.5">
-      <span className="block font-mono text-mono-badge text-text-secondary">Posição no vídeo</span>
-      <div
-        role="group"
-        aria-label="Posição da marca d'água"
-        className="grid grid-cols-2 gap-1.5 rounded-control border border-border-muted/80 bg-bg-deep p-1.5"
-      >
-        {POSITION_CELLS.map((cell) => {
-          const isSelected = selected === cell.value;
-          return (
-            <button
-              key={cell.value}
-              type="button"
-              aria-pressed={isSelected}
-              data-testid={`watermark-position-${cell.value}`}
-              onClick={() => onSelect(cell.value)}
-              className={`flex h-11 flex-col rounded-[6px] border px-2 py-1.5 font-mono text-[11px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${cell.alignClasses} ${
-                isSelected
-                  ? 'border-[#2EB886] bg-[#2EB886]/15 font-semibold text-[#2EB886]'
-                  : 'border-border-muted/50 bg-bg-surface/70 text-text-secondary hover:border-[#2EB886]/50 hover:text-text-primary'
-              }`}
-            >
-              <span>{cell.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function BrandStyleSelector({
-  selected,
-  onSelect,
-}: Readonly<{
-  selected: WatermarkVariant;
-  onSelect: (variant: WatermarkVariant) => void;
-}>) {
-  return (
-    <div className="space-y-1.5">
-      <span className="block font-mono text-mono-badge text-text-secondary">Estilo da marca</span>
-      <div
-        role="group"
-        aria-label="Estilo da marca d'água"
-        className="grid grid-cols-2 gap-1 rounded-control border border-border-muted/80 bg-bg-deep p-1"
-      >
-        {VARIANT_OPTIONS.map((item) => {
-          const isSelected = selected === item.value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={isSelected}
-              data-testid={`watermark-variant-${item.value}`}
-              onClick={() => onSelect(item.value)}
-              className={`rounded-[6px] border px-2 py-1.5 font-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${
-                isSelected
-                  ? 'border-[#2EB886] bg-[#2EB886]/15 font-semibold text-[#2EB886]'
-                  : 'border-transparent text-text-secondary hover:bg-bg-surface hover:text-text-primary'
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function UsernameIncludeSwitch({
+function CreatorSignatureSwitch({
   username,
   checked,
   onToggle,
@@ -128,20 +26,32 @@ function UsernameIncludeSwitch({
   checked: boolean;
   onToggle: () => void;
 }>) {
-  const cleanHandle = username.trim().replace(/^@+/, '');
-
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={`Assinatura do criador @${username}`}
       data-testid="watermark-include-username-switch"
       onClick={onToggle}
-      className="flex w-full items-center justify-between gap-2 rounded-control border border-border-muted/70 bg-bg-deep px-2.5 py-2 text-left transition-colors hover:border-[#2EB886]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60"
+      className={`flex w-full items-center justify-between gap-2.5 rounded-control border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${
+        checked
+          ? 'border-[#2EB886]/60 bg-[#2EB886]/10'
+          : 'border-border-muted/50 bg-bg-surface/40 hover:border-border-muted'
+      }`}
     >
-      <span className="truncate font-mono text-mono-badge text-text-primary">
-        Incluir @{cleanHandle}
-      </span>
+      <div className="flex min-w-0 items-center gap-2">
+        <AtSign className="h-4 w-4 shrink-0 text-[#2EB886]" aria-hidden="true" />
+        <div className="min-w-0">
+          <span className="block font-mono text-xs font-medium leading-tight text-text-primary">
+            Assinatura do criador
+          </span>
+          <span className="mt-0.5 inline-block max-w-full truncate rounded-[4px] border border-border-muted/50 bg-bg-deep px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+            @{username}
+          </span>
+        </div>
+      </div>
+
       <span
         aria-hidden="true"
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -156,6 +66,18 @@ function UsernameIncludeSwitch({
       </span>
     </button>
   );
+}
+
+function getTriggerClasses(triggerVariant: 'detail' | 'hero', isOpen: boolean): string {
+  const activeClasses = isOpen
+    ? 'border-[#2EB886] bg-[#2EB886]/15 text-[#2EB886]'
+    : 'border-border-muted bg-bg-elevated text-text-primary hover:border-[#2EB886] hover:text-[#2EB886]';
+
+  if (triggerVariant === 'hero') {
+    return `inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 sm:min-h-9 sm:px-3.5 ${activeClasses}`;
+  }
+
+  return `inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${activeClasses}`;
 }
 
 export function ClipDownloadPopover({
@@ -210,20 +132,8 @@ export function ClipDownloadPopover({
     }
   };
 
-  const triggerClasses =
-    triggerVariant === 'hero'
-      ? `inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 sm:min-h-9 sm:px-3.5 ${
-          isOpen
-            ? 'border-[#2EB886] bg-[#2EB886]/15 text-[#2EB886]'
-            : 'border-border-muted bg-bg-elevated text-text-primary hover:border-[#2EB886] hover:text-[#2EB886]'
-        }`
-      : `inline-flex h-11 items-center gap-2 rounded-control border px-3.5 font-mono text-mono-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60 ${
-          isOpen
-            ? 'border-[#2EB886] bg-[#2EB886]/15 text-[#2EB886]'
-            : 'border-border-muted bg-bg-elevated text-text-primary hover:border-[#2EB886] hover:text-[#2EB886]'
-        }`;
-
   const cleanCreatorUsername = creatorUsername?.trim().replace(/^@+/, '') || null;
+  const previewUsername = options.includeUsername ? cleanCreatorUsername : null;
 
   return (
     <div ref={wrapperRef} className="relative inline-flex shrink-0">
@@ -236,7 +146,7 @@ export function ClipDownloadPopover({
         aria-label={isDownloading ? 'Baixando clipe' : 'Baixar clipe'}
         title={isDownloading ? 'Baixando clipe...' : 'Baixar clipe'}
         onClick={() => updateOpen(!isOpen)}
-        className={triggerClasses}
+        className={getTriggerClasses(triggerVariant, isOpen)}
       >
         {isDownloading ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2EB886]" aria-hidden="true" />
@@ -256,29 +166,49 @@ export function ClipDownloadPopover({
           role="dialog"
           aria-label="Personalizar marca d'água para download"
           data-testid="clip-download-popover"
-          className="timeline-popover-enter absolute bottom-full left-1/2 z-30 mb-2 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 rounded-card border border-border-muted bg-bg-surface p-3 shadow-xl sm:left-auto sm:right-0 sm:translate-x-0"
+          className="timeline-popover-enter absolute bottom-full left-1/2 z-30 mb-2.5 w-[320px] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 rounded-card border border-border-muted/60 border-t-[#2EB886]/50 bg-bg-deep/95 p-3.5 shadow-2xl backdrop-blur-md sm:left-auto sm:right-0 sm:w-[340px] sm:translate-x-0"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border-muted/60 pb-2">
-            <span className="font-display text-base uppercase leading-none tracking-[0.06em] text-text-primary">
-              MARCA D&apos;ÁGUA
-            </span>
-            <span className="rounded-control bg-[#2EB886]/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#2EB886]">
-              Preview ao vivo
-            </span>
+          {/* Cabeçalho tático */}
+          <div className="flex items-center justify-between gap-2 border-b border-border-muted/40 pb-2.5">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#2EB886]" aria-hidden="true" />
+              <span className="font-display text-lg uppercase leading-none tracking-wider text-text-primary">
+                MARCA D&apos;ÁGUA
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#2EB886]/25 bg-[#2EB886]/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#2EB886]">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2EB886]" />
+                PREVIEW AO VIVO
+              </span>
+
+              <button
+                type="button"
+                data-testid="clip-download-popover-close"
+                aria-label="Fechar opções de marca d'água"
+                onClick={() => updateOpen(false)}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-bg-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886]/60"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <PositionSelectorGrid
+          <WatermarkPositionHud
             selected={options.position}
+            variant={options.variant}
+            username={previewUsername}
             onSelect={(position) => onChangeOptions({ ...options, position })}
           />
 
-          <BrandStyleSelector
+          <WatermarkStyleSelector
             selected={options.variant}
             onSelect={(variant) => onChangeOptions({ ...options, variant })}
           />
 
           {cleanCreatorUsername && (
-            <UsernameIncludeSwitch
+            <CreatorSignatureSwitch
               username={cleanCreatorUsername}
               checked={options.includeUsername}
               onToggle={() =>
@@ -293,12 +223,12 @@ export function ClipDownloadPopover({
             disabled={isDownloading}
             aria-busy={isDownloading}
             onClick={() => void handleConfirmDownload()}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-[#2EB886] px-3 font-display text-display-cta uppercase tracking-[0.06em] text-bg-deep transition-colors hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886] disabled:cursor-not-allowed disabled:opacity-65"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-[#2EB886] px-3 font-display text-display-cta font-bold uppercase tracking-[0.06em] text-bg-deep shadow-[0_0_20px_rgba(46,184,134,0.25)] transition-all hover:bg-success-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EB886] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
           >
             {isDownloading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>BAIXANDO...</span>
+                <span>PREPARANDO MP4...</span>
               </>
             ) : (
               <>

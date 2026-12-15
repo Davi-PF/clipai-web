@@ -31,15 +31,23 @@ function getWatermarkPositionClasses(position: WatermarkPosition, controlsHidden
   return `${horizontal} ${vertical}`;
 }
 
-function WatermarkBrandEmblem() {
+export interface WatermarkBrandEmblemProps {
+  className?: string;
+  testId?: string;
+}
+
+export function WatermarkBrandEmblem({
+  className = 'h-5 w-5 shrink-0 sm:h-6 sm:w-6',
+  testId,
+}: Readonly<WatermarkBrandEmblemProps>) {
   return (
     <svg
       viewBox="0 0 100 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      data-testid="clip-watermark-emblem"
-      className="h-5 w-5 shrink-0 sm:h-6 sm:w-6"
+      data-testid={testId}
+      className={className}
     >
       {/* Moldura de recorte de câmera */}
       <path
@@ -92,7 +100,7 @@ export function ClipWatermarkOverlay({
       data-variant={variant}
       className={`pointer-events-none absolute z-10 inline-flex select-none items-center gap-1.5 text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-all duration-200 ${positionClasses}`}
     >
-      <WatermarkBrandEmblem />
+      <WatermarkBrandEmblem testId="clip-watermark-emblem" />
       {variant === 'full' && (
         <span
           data-testid="clip-watermark-wordmark"
