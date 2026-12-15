@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeroPlayerBento } from '@/components/dashboard/HeroPlayerBento';
@@ -56,7 +56,7 @@ const SAMPLE_CLIP_DETAIL: Clip = {
   updated_at: '2026-12-10T20:05:00Z',
 };
 
-describe('Watermarked Clip Download Popover & Live Preview (HeroPlayerBento & ClipDetailView)', () => {
+describe('Watermarked Clip Download HUD Popover & Live Preview (HeroPlayerBento & ClipDetailView)', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
@@ -70,7 +70,7 @@ describe('Watermarked Clip Download Popover & Live Preview (HeroPlayerBento & Cl
     clearAccessToken();
   });
 
-  it('opens customization popover, updates ClipWatermarkOverlay live preview, sends query params on download, and closes on Escape/outside/completion', async () => {
+  it('opens tactical HUD popover with 16:9 minimap, visual style cards, creator signature switch, live preview sync, and closes on close button / Escape / click outside / completion', async () => {
     const user = userEvent.setup();
     setAccessToken('jwt_hero_download');
 
@@ -127,41 +127,63 @@ describe('Watermarked Clip Download Popover & Live Preview (HeroPlayerBento & Cl
     expect(triggerBtn).toHaveTextContent('Baixar');
     expect(triggerBtn).toHaveAttribute('aria-expanded', 'false');
 
-    // Open popover and verify Escape + click-outside dismissal
+    // Open popover and verify tactical header + close button + Escape + outside click
     await user.click(triggerBtn);
-    expect(screen.getByTestId('clip-download-popover')).toBeInTheDocument();
+    const popover = screen.getByTestId('clip-download-popover');
+    expect(popover).toHaveClass('w-[320px]', 'sm:w-[340px]', 'backdrop-blur-md');
+    expect(within(popover).getByText('PREVIEW AO VIVO')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: "Fechar opções de marca d'água" }));
+    expect(screen.queryByTestId('clip-download-popover')).not.toBeInTheDocument();
+
+    await user.click(triggerBtn);
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('clip-download-popover')).not.toBeInTheDocument();
 
     await user.click(triggerBtn);
-    expect(screen.getByTestId('clip-download-popover')).toBeInTheDocument();
     fireEvent.mouseDown(document.body);
     expect(screen.queryByTestId('clip-download-popover')).not.toBeInTheDocument();
 
-    // Re-open popover and customize watermark options with live preview in player
+    // Re-open popover and test 16:9 HUD minimap + visual style cards + creator signature
     await user.click(triggerBtn);
 
+    const hudMinimap = screen.getByTestId('watermark-position-hud');
+    expect(hudMinimap).toHaveClass('aspect-video');
+    expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: INF. ESQ.');
+    expect(screen.getByTestId('watermark-hud-preview')).toHaveTextContent('CLIPAÍ');
+    expect(screen.getByTestId('watermark-variant-full-active')).toBeInTheDocument();
+
+    // Switch to top-right in HUD minimap -> both HUD status and live player preview update
     await user.click(screen.getByTestId('watermark-position-top-right'));
+    expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: SUP. DIR.');
     expect(watermark).toHaveAttribute('data-position', 'top-right');
     expect(watermark).toHaveClass('right-4', 'top-4');
 
+    // Switch to icon-only visual style card -> active dot moves and mini-preview hides wordmark
     await user.click(screen.getByTestId('watermark-variant-icon'));
+    expect(screen.getByTestId('watermark-variant-icon-active')).toBeInTheDocument();
+    expect(screen.queryByTestId('watermark-variant-full-active')).not.toBeInTheDocument();
     expect(watermark).toHaveAttribute('data-variant', 'icon');
     expect(screen.queryByTestId('clip-watermark-wordmark')).not.toBeInTheDocument();
+    expect(screen.getByTestId('watermark-hud-preview')).not.toHaveTextContent('CLIPAÍ');
 
+    // Toggle creator signature card -> @lgods appears in both HUD mini-preview and player watermark
     const usernameSwitch = screen.getByTestId('watermark-include-username-switch');
-    expect(usernameSwitch).toHaveTextContent('Incluir @lgods');
+    expect(usernameSwitch).toHaveTextContent('Assinatura do criador');
+    expect(usernameSwitch).toHaveTextContent('@lgods');
     expect(usernameSwitch).toHaveAttribute('aria-checked', 'false');
     await user.click(usernameSwitch);
     expect(usernameSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('watermark-hud-preview')).toHaveTextContent('@lgods');
     expect(screen.getByTestId('clip-watermark-username')).toHaveTextContent('@lgods');
 
-    // Confirm download inside popover -> loading state + duplicate click guard
+    // Confirm download inside popover -> PREPARANDO MP4... loading state + duplicate click guard
     const confirmBtn = screen.getByTestId('clip-download-confirm-button');
+    expect(confirmBtn).toHaveTextContent('BAIXAR MP4');
     await user.click(confirmBtn);
     expect(confirmBtn).toBeDisabled();
     expect(confirmBtn).toHaveAttribute('aria-busy', 'true');
-    expect(confirmBtn).toHaveTextContent('BAIXANDO...');
+    expect(confirmBtn).toHaveTextContent('PREPARANDO MP4...');
 
     await user.click(confirmBtn);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -232,6 +254,8 @@ describe('Watermarked Clip Download Popover & Live Preview (HeroPlayerBento & Cl
     await user.click(triggerBtn);
 
     await user.click(screen.getByTestId('watermark-position-bottom-right'));
+    expect(screen.getByTestId('watermark-hud-status')).toHaveTextContent('POS: INF. DIR.');
+
     const confirmBtn = screen.getByTestId('clip-download-confirm-button');
     await user.click(confirmBtn);
 
