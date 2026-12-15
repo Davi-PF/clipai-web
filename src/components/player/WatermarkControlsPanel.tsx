@@ -15,6 +15,8 @@ const VARIANT_OPTIONS: readonly {
 
 export interface WatermarkControlsPanelProps {
   creatorUsername: string | null;
+  thumbnailUrl?: string | null;
+  clipTitle?: string | null;
   options: WatermarkDownloadOptions;
   isDownloading: boolean;
   onChangeOptions: (next: WatermarkDownloadOptions) => void;
@@ -24,6 +26,8 @@ export interface WatermarkControlsPanelProps {
 
 export function WatermarkControlsPanel({
   creatorUsername,
+  thumbnailUrl,
+  clipTitle,
   options,
   isDownloading,
   onChangeOptions,
@@ -33,37 +37,65 @@ export function WatermarkControlsPanel({
   return (
     <div className="flex flex-col justify-between gap-5 bg-bg-surface p-4 sm:p-6 lg:w-[40%] lg:border-l lg:border-border-muted">
       <div className="space-y-4 rounded-card bg-[#061C2C]/65 p-3.5">
-        {/* Posição no vídeo — mini-grade 3×3 */}
+        {/* Posição no vídeo — mini-quadro 16:9 com capa e grade 3×3 sem legendas */}
         <fieldset className="space-y-1.5" disabled={isDownloading}>
           <legend className="font-mono text-mono-badge font-medium text-text-secondary">
             Posição no vídeo
           </legend>
 
           <div
-            data-testid="watermark-position-grid-controls"
-            className="grid grid-cols-3 gap-1 rounded-control bg-[#193347]/80 p-1"
+            data-testid="watermark-position-mini-stage"
+            className="relative aspect-video w-full overflow-hidden rounded-control border border-border-muted bg-bg-deep"
           >
-            {WATERMARK_GRID_CELLS.map((cell) => {
-              const isSelected = options.position === cell.value;
-              return (
-                <button
-                  key={cell.value}
-                  type="button"
-                  disabled={isDownloading}
-                  aria-pressed={isSelected}
-                  aria-label={cell.ariaLabel}
-                  data-testid={`watermark-position-${cell.value}`}
-                  onClick={() => onChangeOptions({ ...options, position: cell.value })}
-                  className={`inline-flex min-h-8 items-center justify-center rounded-control px-1 font-mono text-[10px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-55 ${
-                    isSelected
-                      ? 'bg-bg-elevated text-[#2EB886] shadow-sm'
-                      : 'bg-transparent text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {cell.shortLabel}
-                </button>
-              );
-            })}
+            {thumbnailUrl && (
+              <>
+                <img
+                  src={thumbnailUrl}
+                  alt={clipTitle ? `Capa de ${clipTitle}` : 'Capa do clipe'}
+                  className="h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-bg-deep/45"
+                />
+              </>
+            )}
+
+            <div
+              role="group"
+              aria-label="Posição da marca d'água no vídeo"
+              data-testid="watermark-position-grid-controls"
+              className="absolute inset-0 z-10 grid grid-cols-3 grid-rows-3"
+            >
+              {WATERMARK_GRID_CELLS.map((cell) => {
+                const isSelected = options.position === cell.value;
+
+                return (
+                  <button
+                    key={cell.value}
+                    type="button"
+                    disabled={isDownloading}
+                    aria-pressed={isSelected}
+                    aria-label={cell.ariaLabel}
+                    data-testid={`watermark-position-${cell.value}`}
+                    onClick={() => onChangeOptions({ ...options, position: cell.value })}
+                    className={`flex cursor-pointer items-center justify-center border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2EB886] disabled:cursor-not-allowed disabled:opacity-55 ${
+                      isSelected
+                        ? 'bg-[#2EB886]/25 ring-1 ring-inset ring-[#2EB886]'
+                        : 'bg-transparent hover:bg-white/10'
+                    }`}
+                  >
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        data-testid={`watermark-position-${cell.value}-dot`}
+                        className="h-2.5 w-2.5 rounded-full bg-[#2EB886] shadow-[0_0_8px_rgba(46,184,134,0.85)]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </fieldset>
 
@@ -98,7 +130,7 @@ export function WatermarkControlsPanel({
           </div>
         </fieldset>
 
-        {/* Assinatura do criador (padrão Áudio do clipe) */}
+        {/* Assinatura do criador */}
         {creatorUsername && (
           <button
             type="button"
@@ -147,7 +179,7 @@ export function WatermarkControlsPanel({
           data-testid="clip-download-cancel-button"
           disabled={isDownloading}
           onClick={onCancel}
-          className="inline-flex h-10 items-center justify-center rounded-control border border-border-muted bg-bg-elevated px-4 font-mono text-mono-meta text-text-primary transition-colors hover:border-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex h-10 items-center justify-center rounded-control border border-border-muted bg-bg-elevated px-4 font-mono text-mono-meta text-text-primary transition-colors hover:border-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success disabled:cursor-not-allowed disabled:opacity-55"
         >
           Cancelar
         </button>

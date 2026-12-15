@@ -7,7 +7,6 @@ import type { WatermarkPosition, WatermarkVariant } from '@/types/api';
 
 export interface WatermarkGridCell {
   value: WatermarkPosition;
-  shortLabel: string;
   statusLabel: string;
   ariaLabel: string;
   bracketPosition?: string;
@@ -17,63 +16,54 @@ export interface WatermarkGridCell {
 export const WATERMARK_GRID_CELLS: readonly WatermarkGridCell[] = [
   {
     value: 'top-left',
-    shortLabel: 'Sup. Esq.',
     statusLabel: 'SUP. ESQ.',
-    ariaLabel: 'Superior Esquerdo',
+    ariaLabel: 'Superior esquerdo',
     bracketPosition: 'left-2 top-2',
     bracketBorders: 'border-l-2 border-t-2',
   },
   {
     value: 'top-center',
-    shortLabel: 'Sup. Centro',
     statusLabel: 'SUP. CENTRO',
-    ariaLabel: 'Superior Centro',
+    ariaLabel: 'Superior centro',
   },
   {
     value: 'top-right',
-    shortLabel: 'Sup. Dir.',
     statusLabel: 'SUP. DIR.',
-    ariaLabel: 'Superior Direito',
+    ariaLabel: 'Superior direito',
     bracketPosition: 'right-2 top-2',
     bracketBorders: 'border-r-2 border-t-2',
   },
   {
     value: 'middle-left',
-    shortLabel: 'Meio Esq.',
     statusLabel: 'MEIO ESQ.',
-    ariaLabel: 'Meio Esquerdo',
+    ariaLabel: 'Meio esquerdo',
   },
   {
     value: 'center',
-    shortLabel: 'Centro',
     statusLabel: 'CENTRO',
     ariaLabel: 'Centro',
   },
   {
     value: 'middle-right',
-    shortLabel: 'Meio Dir.',
     statusLabel: 'MEIO DIR.',
-    ariaLabel: 'Meio Direito',
+    ariaLabel: 'Meio direito',
   },
   {
     value: 'bottom-left',
-    shortLabel: 'Inf. Esq.',
     statusLabel: 'INF. ESQ.',
-    ariaLabel: 'Inferior Esquerdo',
+    ariaLabel: 'Inferior esquerdo',
     bracketPosition: 'bottom-2 left-2',
     bracketBorders: 'border-b-2 border-l-2',
   },
   {
     value: 'bottom-center',
-    shortLabel: 'Inf. Centro',
     statusLabel: 'INF. CENTRO',
-    ariaLabel: 'Inferior Centro',
+    ariaLabel: 'Inferior centro',
   },
   {
     value: 'bottom-right',
-    shortLabel: 'Inf. Dir.',
     statusLabel: 'INF. DIR.',
-    ariaLabel: 'Inferior Direito',
+    ariaLabel: 'Inferior direito',
     bracketPosition: 'bottom-2 right-2',
     bracketBorders: 'border-b-2 border-r-2',
   },
@@ -97,6 +87,7 @@ export interface WatermarkPreviewStageProps {
   position: WatermarkPosition;
   variant: WatermarkVariant;
   username?: string | null;
+  disabled?: boolean;
   onSelectPosition: (position: WatermarkPosition) => void;
 }
 
@@ -106,6 +97,7 @@ export function WatermarkPreviewStage({
   position,
   variant,
   username,
+  disabled = false,
   onSelectPosition,
 }: Readonly<WatermarkPreviewStageProps>) {
   const [showThumbnail, setShowThumbnail] = useState(false);
@@ -138,7 +130,7 @@ export function WatermarkPreviewStage({
         {/* Grade 3×3 totalmente clicável (9 posições da matriz) */}
         <div
           role="group"
-          aria-label="Selecionar posição da marca d'água na grade 3 por 3"
+          aria-label="Selecionar posição da marca d'água na prévia"
           data-testid="watermark-stage-grid"
           className="absolute inset-0 z-20 grid grid-cols-3 grid-rows-3"
         >
@@ -149,11 +141,12 @@ export function WatermarkPreviewStage({
               <button
                 key={cell.value}
                 type="button"
+                disabled={disabled}
                 aria-pressed={isSelected}
                 aria-label={cell.ariaLabel}
                 data-testid={`watermark-stage-cell-${cell.value}`}
                 onClick={() => onSelectPosition(cell.value)}
-                className={`group/cell relative cursor-pointer border border-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2EB886] ${
+                className={`group/cell relative cursor-pointer border border-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2EB886] disabled:cursor-not-allowed disabled:opacity-60 ${
                   isSelected
                     ? 'bg-[#2EB886]/12 ring-1 ring-inset ring-[#2EB886]/70'
                     : 'bg-transparent hover:bg-[#2EB886]/10'

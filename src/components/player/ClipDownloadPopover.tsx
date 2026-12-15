@@ -143,11 +143,14 @@ export function ClipDownloadPopover({
             position={options.position}
             variant={options.variant}
             username={previewUsername}
+            disabled={isDownloading}
             onSelectPosition={(position) => onChangeOptions({ ...options, position })}
           />
 
           <WatermarkControlsPanel
             creatorUsername={cleanCreatorUsername}
+            thumbnailUrl={thumbnailUrl}
+            clipTitle={clipTitle}
             options={options}
             isDownloading={isDownloading}
             onChangeOptions={onChangeOptions}
