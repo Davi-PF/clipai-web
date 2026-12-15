@@ -82,6 +82,11 @@ export function WatermarkBrandEmblem({
   );
 }
 
+function getWatermarkAlignmentClasses(position: WatermarkPosition): string {
+  const isRight = position === 'bottom-right' || position === 'top-right';
+  return isRight ? 'items-end text-right' : 'items-start text-left';
+}
+
 export function ClipWatermarkOverlay({
   controlsHidden = false,
   position = 'bottom-left',
@@ -89,6 +94,7 @@ export function ClipWatermarkOverlay({
   username = null,
 }: Readonly<ClipWatermarkOverlayProps>) {
   const positionClasses = getWatermarkPositionClasses(position, controlsHidden);
+  const alignmentClasses = getWatermarkAlignmentClasses(position);
   const normalizedUsername = normalizeWatermarkUsername(username);
 
   return (
@@ -98,21 +104,23 @@ export function ClipWatermarkOverlay({
       data-controls-hidden={controlsHidden ? 'true' : 'false'}
       data-position={position}
       data-variant={variant}
-      className={`pointer-events-none absolute z-10 inline-flex select-none items-center gap-1.5 text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-all duration-200 ${positionClasses}`}
+      className={`pointer-events-none absolute z-10 flex select-none flex-col gap-0.5 text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-all duration-200 ${alignmentClasses} ${positionClasses}`}
     >
-      <WatermarkBrandEmblem testId="clip-watermark-emblem" />
-      {variant === 'full' && (
-        <span
-          data-testid="clip-watermark-wordmark"
-          className="font-display text-base uppercase leading-none tracking-wider sm:text-lg"
-        >
-          CLIPAÍ
-        </span>
-      )}
+      <div data-testid="clip-watermark-brand-row" className="inline-flex items-center gap-1.5">
+        <WatermarkBrandEmblem testId="clip-watermark-emblem" />
+        {variant === 'full' && (
+          <span
+            data-testid="clip-watermark-wordmark"
+            className="font-display text-base uppercase leading-none tracking-wider sm:text-lg"
+          >
+            CLIPAÍ
+          </span>
+        )}
+      </div>
       {normalizedUsername && (
         <span
           data-testid="clip-watermark-username"
-          className="font-mono text-xs leading-none sm:text-sm"
+          className="font-mono text-[11px] leading-none tracking-normal sm:text-xs"
         >
           @{normalizedUsername}
         </span>

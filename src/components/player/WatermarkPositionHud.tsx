@@ -59,25 +59,32 @@ function getActiveStatusLabel(position: WatermarkPosition): string {
 }
 
 function HudMiniWatermarkPreview({
+  position,
   variant,
   username,
 }: Readonly<{
+  position: WatermarkPosition;
   variant: WatermarkVariant;
   username?: string | null;
 }>) {
+  const isRight = position === 'bottom-right' || position === 'top-right';
+  const alignClasses = isRight ? 'items-end text-right' : 'items-start text-left';
+
   return (
     <span
       data-testid="watermark-hud-preview"
-      className="pointer-events-none inline-flex max-w-full items-center gap-1 rounded-[4px] bg-bg-deep/75 px-1.5 py-0.5 text-text-primary shadow-sm"
+      className={`pointer-events-none inline-flex max-w-full flex-col gap-0.5 rounded-[4px] bg-bg-deep/75 px-1.5 py-0.5 text-text-primary shadow-sm ${alignClasses}`}
     >
-      <WatermarkBrandEmblem className="h-3 w-3 shrink-0" />
-      {variant === 'full' && (
-        <span className="font-display text-[11px] uppercase leading-none tracking-wider text-text-primary">
-          CLIPAÍ
-        </span>
-      )}
+      <span className="inline-flex items-center gap-1">
+        <WatermarkBrandEmblem className="h-3 w-3 shrink-0" />
+        {variant === 'full' && (
+          <span className="font-display text-[11px] uppercase leading-none tracking-wider text-text-primary">
+            CLIPAÍ
+          </span>
+        )}
+      </span>
       {username && (
-        <span className="truncate font-mono text-[9px] leading-none text-text-secondary">
+        <span className="max-w-full truncate font-mono text-[9px] leading-none text-text-secondary">
           @{username}
         </span>
       )}
@@ -147,7 +154,13 @@ export function WatermarkPositionHud({
                       : 'border-border-muted/50 group-hover/quad:border-text-secondary'
                   }`}
                 />
-                {isSelected && <HudMiniWatermarkPreview variant={variant} username={username} />}
+                {isSelected && (
+                  <HudMiniWatermarkPreview
+                    position={corner.value}
+                    variant={variant}
+                    username={username}
+                  />
+                )}
               </button>
             );
           })}
