@@ -23,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AddToCollectionModal } from '@/components/collections/AddToCollectionModal';
+import { ClipDownloadPopover } from '@/components/player/ClipDownloadPopover';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
 import { DeleteClipDialog } from '@/components/player/DeleteClipDialog';
 import { EditClipModal } from '@/components/player/EditClipModal';
@@ -34,11 +35,13 @@ import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/hooks/useAuth';
+import { useClipDownload } from '@/hooks/useClipDownload';
 import { useClipSocial, type SocialMutationPatch } from '@/hooks/useClipSocial';
 import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDurationBadge, formatFileSizeMb } from '@/lib/validators';
 import { clipsService } from '@/services/clips-service';
+import { DEFAULT_WATERMARK_DOWNLOAD_OPTIONS, type WatermarkDownloadOptions } from '@/types/api';
 import {
   hasClipTechnicalMetadata,
   isClipFavorited,
@@ -102,7 +105,14 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [currentSecond, setCurrentSecond] = useState(0);
+  const [watermarkOptions, setWatermarkOptions] = useState<WatermarkDownloadOptions>(() => ({
+    ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS,
+  }));
   const hasRegisteredViewRef = useRef(false);
+
+  useEffect(() => {
+    setWatermarkOptions({ ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS });
+  }, [clip?.id]);
 
   const timelineReactions = useClipTimelineReactions({
     clipId: clip?.id,
@@ -120,6 +130,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   }, []);
 
   const { toggleLike, toggleFavorite, isLikePending, isFavoritePending } = useClipSocial(patchClip);
+  const { isDownloading, downloadClip } = useClipDownload();
 
   const fetchClip = useCallback(async () => {
     setLoadState('loading');
@@ -207,6 +218,7 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
   const showTechnicalMetadata = Boolean(technicalMetadataSummary);
   const liked = clip ? isClipLiked(clip) : false;
   const favorited = clip ? isClipFavorited(clip) : false;
+  const isClipDownloading = clip ? isDownloading(clip.id) : false;
   const clipDetailPath = `/c/${slug}`;
   const loginRedirectHref = `/login?redirect=${encodeURIComponent(clipDetailPath)}`;
   const activeEmojisAtSecond = timelineReactions.getActiveAtSecond(currentSecond);
@@ -304,6 +316,11 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                 showTechnicalMetadata ? clip.technical_metadata?.resolution_label : undefined
               }
               timelineReactions={timelineReactions}
+              watermarkPreview={{
+                position: watermarkOptions.position,
+                variant: watermarkOptions.variant,
+                username: watermarkOptions.includeUsername ? clip.author.username : null,
+              }}
               onTimeChange={handlePlayerTimeChange}
               onPlayStart={handleRegisterView}
               onQualifiedView={handleRegisterView}
@@ -399,6 +416,18 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                     >
                       Salvar em Coleção
                     </Button>
+
+                    <ClipDownloadPopover
+                      creatorUsername={clip.author.username}
+                      thumbnailUrl={clip.thumbnail_url}
+                      clipTitle={clip.title}
+                      options={watermarkOptions}
+                      isDownloading={isClipDownloading}
+                      triggerVariant="detail"
+                      triggerTestId="clip-download-button"
+                      onChangeOptions={setWatermarkOptions}
+                      onDownload={(options) => downloadClip(clip, options)}
+                    />
 
                     <Button
                       type="button"

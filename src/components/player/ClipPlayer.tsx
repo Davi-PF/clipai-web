@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Loader2, Maximize2, Minimize2, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react';
+import { ClipWatermarkOverlay } from '@/components/player/ClipWatermarkOverlay';
 import { PlaybackSpeedMenu, type PlaybackRate } from '@/components/player/PlaybackSpeedMenu';
 import { TimelineFloatingReactions } from '@/components/player/TimelineFloatingReactions';
 import { TimelineReactionMarkers } from '@/components/player/TimelineReactionMarkers';
@@ -13,6 +14,13 @@ import {
 } from '@/hooks/useClipTimelineReactions';
 import { usePlayerKeyboardShortcuts } from '@/hooks/usePlayerKeyboardShortcuts';
 import { formatDurationBadge } from '@/lib/validators';
+import type { WatermarkPosition, WatermarkVariant } from '@/types/api';
+
+export interface ClipWatermarkPreviewConfig {
+  position?: WatermarkPosition;
+  variant?: WatermarkVariant;
+  username?: string | null;
+}
 
 export interface ClipPlayerProps {
   clipId?: string;
@@ -25,6 +33,7 @@ export interface ClipPlayerProps {
   enableKeyboardShortcuts?: boolean;
   showTimelineReactions?: boolean;
   timelineReactions?: UseClipTimelineReactionsResult;
+  watermarkPreview?: ClipWatermarkPreviewConfig;
   onTimeChange?: (currentTime: number) => void;
   onRequireAuth?: () => void;
   onPlayStart?: () => void;
@@ -49,6 +58,7 @@ export function ClipPlayer({
   enableKeyboardShortcuts = true,
   showTimelineReactions,
   timelineReactions: externalTimelineReactions,
+  watermarkPreview,
   onTimeChange,
   onRequireAuth,
   onPlayStart,
@@ -306,6 +316,13 @@ export function ClipPlayer({
       >
         <track kind="captions" srcLang="pt-BR" label="Português" />
       </video>
+
+      <ClipWatermarkOverlay
+        controlsHidden={shouldHideControlBar}
+        position={watermarkPreview?.position}
+        variant={watermarkPreview?.variant}
+        username={watermarkPreview?.username}
+      />
 
       {shouldShowTimelineReactions && (
         <TimelineFloatingReactions bubbles={timelineReactions.floatingBubbles} />

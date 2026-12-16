@@ -15,14 +15,17 @@ import {
   Plus,
   Star,
 } from 'lucide-react';
+import { ClipDownloadPopover } from '@/components/player/ClipDownloadPopover';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
 import { TimelineSocialReactions } from '@/components/player/TimelineSocialReactions';
 import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useOptionalAuth } from '@/contexts/auth-context';
+import { useClipDownload } from '@/hooks/useClipDownload';
 import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { useLShapePath } from '@/hooks/useLShapePath';
+import { DEFAULT_WATERMARK_DOWNLOAD_OPTIONS, type WatermarkDownloadOptions } from '@/types/api';
 import { getClipShareSlug, isClipFavorited, isClipLiked, type ClipSummary } from '@/types/clip';
 import { getUserDisplayName } from '@/types/user';
 
@@ -119,9 +122,13 @@ interface HeroClipActionBarProps {
   favorited: boolean;
   isLikePending: boolean;
   isFavoritePending: boolean;
+  isDownloadPending: boolean;
+  watermarkOptions: WatermarkDownloadOptions;
+  onChangeWatermarkOptions: (next: WatermarkDownloadOptions) => void;
   onToggleLike: (clip: ClipSummary) => void;
   onToggleFavorite: (clip: ClipSummary) => void;
   onOpenSaveCollection: (clip: ClipSummary) => void;
+  onDownloadClip: (clip: ClipSummary, options: WatermarkDownloadOptions) => Promise<boolean>;
   onCopyLink: (clip: ClipSummary) => void;
 }
 
@@ -131,9 +138,13 @@ function HeroClipActionBar({
   favorited,
   isLikePending,
   isFavoritePending,
+  isDownloadPending,
+  watermarkOptions,
+  onChangeWatermarkOptions,
   onToggleLike,
   onToggleFavorite,
   onOpenSaveCollection,
+  onDownloadClip,
   onCopyLink,
 }: Readonly<HeroClipActionBarProps>) {
   return (
@@ -189,6 +200,18 @@ function HeroClipActionBar({
         <span className="hidden sm:inline">Salvar</span>
       </button>
 
+      <ClipDownloadPopover
+        creatorUsername={clip.author.username}
+        thumbnailUrl={clip.thumbnail_url}
+        clipTitle={clip.title}
+        options={watermarkOptions}
+        isDownloading={isDownloadPending}
+        triggerVariant="hero"
+        triggerTestId="hero-clip-download-button"
+        onChangeOptions={onChangeWatermarkOptions}
+        onDownload={(options) => onDownloadClip(clip, options)}
+      />
+
       <button
         type="button"
         aria-label="Copiar link do clipe"
@@ -239,7 +262,11 @@ function HeroActiveClipContent({
   onCopyLink,
 }: Readonly<HeroActiveClipContentProps>) {
   const auth = useOptionalAuth();
+  const { isDownloading, downloadClip } = useClipDownload();
   const [currentSecond, setCurrentSecond] = useState(0);
+  const [watermarkOptions, setWatermarkOptions] = useState<WatermarkDownloadOptions>(() => ({
+    ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS,
+  }));
   const timelineReactions = useClipTimelineReactions({
     clipId: clip.id,
     enabled: true,
@@ -248,6 +275,7 @@ function HeroActiveClipContent({
 
   useEffect(() => {
     setCurrentSecond(0);
+    setWatermarkOptions({ ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS });
   }, [clip.id]);
 
   const handlePlayerTimeChange = useCallback((nextTime: number) => {
@@ -272,6 +300,11 @@ function HeroActiveClipContent({
           initialDuration={clip.duration_seconds}
           borderless
           timelineReactions={timelineReactions}
+          watermarkPreview={{
+            position: watermarkOptions.position,
+            variant: watermarkOptions.variant,
+            username: watermarkOptions.includeUsername ? clip.author.username : null,
+          }}
           onTimeChange={handlePlayerTimeChange}
           onPlayStart={() => onPlayStart(clip)}
         />
@@ -368,9 +401,13 @@ function HeroActiveClipContent({
           favorited={favorited}
           isLikePending={isLikePending}
           isFavoritePending={isFavoritePending}
+          isDownloadPending={isDownloading(clip.id)}
+          watermarkOptions={watermarkOptions}
+          onChangeWatermarkOptions={setWatermarkOptions}
           onToggleLike={onToggleLike}
           onToggleFavorite={onToggleFavorite}
           onOpenSaveCollection={onOpenSaveCollection}
+          onDownloadClip={(target, options) => downloadClip(target, options)}
           onCopyLink={onCopyLink}
         />
       </div>

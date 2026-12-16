@@ -243,7 +243,7 @@ function shouldAttemptRefresh(
   return error.status === 401 && error.code !== 'INVALID_CREDENTIALS';
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function fetchApiResponse(path: string, options: ApiRequestOptions = {}): Promise<Response> {
   const url = resolveApiUrl(path);
   const headers = buildHeaders(path, options);
   const serializedBody =
@@ -267,10 +267,6 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     });
   }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
   if (!response.ok) {
     const apiError = await parseErrorResponse(response);
 
@@ -282,7 +278,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (shouldAttemptRefresh(path, options, apiError)) {
       const newToken = await refreshAccessToken();
       if (newToken) {
-        return apiRequest<T>(path, { ...options, skipRefresh: true });
+        return fetchApiResponse(path, { ...options, skipRefresh: true });
       }
       unauthorizedHandler?.();
     }
@@ -290,12 +286,30 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     throw apiError;
   }
 
+  return response;
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const response = await fetchApiResponse(path, options);
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
+}
+
+export async function apiBlobRequest(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
+  const response = await fetchApiResponse(path, options);
+  return response.blob();
 }
 
 export const apiClient = {
   get: <T>(path: string, options?: ApiRequestOptions): Promise<T> =>
     apiRequest<T>(path, { ...options, method: 'GET' }),
+
+  getBlob: (path: string, options?: ApiRequestOptions): Promise<Blob> =>
+    apiBlobRequest(path, { ...options, method: 'GET' }),
 
   post: <T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T> =>
     apiRequest<T>(path, { ...options, method: 'POST', body }),
