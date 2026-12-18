@@ -447,13 +447,16 @@ describe('Admin Sidebar Navigation & Route Protection', () => {
     const dashboardTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_dashboard');
     const analyticsTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_analytics');
     const moderationTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_moderation');
+    const usersTab = within(adminSubtabsNav).getByTestId('admin-subtab-admin_users');
 
     expect(dashboardTab).toHaveAttribute('href', '/admin/dashboard');
     expect(analyticsTab).toHaveAttribute('href', '/admin/analytics');
     expect(moderationTab).toHaveAttribute('href', '/admin/moderation');
+    expect(usersTab).toHaveAttribute('href', '/admin/users');
     expect(moderationTab).toHaveAttribute('aria-current', 'page');
     expect(dashboardTab).not.toHaveAttribute('aria-current');
     expect(analyticsTab).not.toHaveAttribute('aria-current');
+    expect(usersTab).not.toHaveAttribute('aria-current');
 
     // 6. /admin index redirects to /admin/dashboard
     render(<AdminIndexPage />);
@@ -557,7 +560,7 @@ describe('Admin Views (Dashboard, Analytics & Moderation)', () => {
     const listUsersSpy = vi.spyOn(adminService, 'listUsers').mockResolvedValue({
       items: MOCK_ADMIN_USERS,
       page: 1,
-      page_size: 30,
+      page_size: 20,
       total: 2,
       total_pages: 1,
     });
@@ -643,7 +646,7 @@ describe('Admin Views (Dashboard, Analytics & Moderation)', () => {
         q: undefined,
         is_active: false,
         page: 1,
-        page_size: 30,
+        page_size: 20,
       });
     });
 
