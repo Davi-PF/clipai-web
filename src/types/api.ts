@@ -649,7 +649,7 @@ export interface InviteAcceptResponse {
 // ============================================================================
 
 export type ClipReportReason =
-  'spam' | 'inappropriate_content' | 'harassment' | 'copyright' | 'other';
+  'spam' | 'harassment' | 'hate_speech' | 'inappropriate_content' | 'copyright' | 'other';
 
 export type ClipReportStatus = 'pending' | 'resolved' | 'dismissed';
 
@@ -671,7 +671,7 @@ export interface ClipReportResponse {
   description: string | null;
   status: ClipReportStatus;
   created_at: string;
-  message: string;
+  message?: string;
 }
 
 export interface AdminUsersOverview {
@@ -834,6 +834,42 @@ export interface UpdateAdminClipPrivacyRequest {
 
 export interface UpdateAdminUserStatusRequest {
   is_active: boolean;
+}
+
+export type AdminUserReportDirection = 'received' | 'made';
+
+export interface AdminUserMetricsResponse {
+  user_id?: string;
+  username?: string;
+  clips_count?: number;
+  ready_clips_count?: number;
+  total_views?: number;
+  total_likes?: number;
+  total_favorites?: number;
+  collections_count?: number;
+  friends_count?: number;
+  total_storage_bytes?: number;
+  reports_made_count: number;
+  reports_received_count: number;
+  reports_received_pending_count: number;
+}
+
+export interface AdminUserReportItem {
+  id: string;
+  clip_id: string | null;
+  clip_title_snapshot: string;
+  clip_slug_snapshot: string;
+  reason: ClipReportReason;
+  description: string | null;
+  status: ClipReportStatus;
+  resolution_note?: string | null;
+  resolved_at?: string | null;
+  created_at: string;
+  updated_at?: string;
+  clip?: AdminReportClipSummary | null;
+  reporter?: AdminUserBrief | null;
+  clip_author?: AdminUserBrief | null;
+  reviewed_by?: AdminUserBrief | null;
 }
 
 export interface AdminStepUpRequest {

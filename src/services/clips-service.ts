@@ -358,7 +358,7 @@ export const clipsService = {
 
   async reportClip(clipId: string, payload: CreateClipReportRequest): Promise<ClipReportResponse> {
     return apiClient.post<ClipReportResponse>(
-      `/api/v1/clips/${encodeURIComponent(clipId)}/report`,
+      `/api/v1/clips/${encodeURIComponent(clipId)}/reports`,
       payload,
     );
   },

@@ -9,6 +9,9 @@ import type {
   AdminStepUpRequest,
   AdminStepUpResponse,
   AdminUserItem,
+  AdminUserMetricsResponse,
+  AdminUserReportDirection,
+  AdminUserReportItem,
   ClipStatus,
   PaginatedResponse,
   PrivacyLevel,
@@ -34,6 +37,12 @@ export interface ListAdminClipsParams {
 export interface ListAdminUsersParams {
   q?: string;
   is_active?: boolean;
+  page?: number;
+  page_size?: number;
+}
+
+export interface ListAdminUserReportsParams {
+  direction: AdminUserReportDirection;
   page?: number;
   page_size?: number;
 }
@@ -134,6 +143,26 @@ export const adminService = {
     return apiClient.patch<AdminUserItem>(
       `/api/v1/admin/users/${encodeURIComponent(userId)}/status`,
       payload,
+    );
+  },
+
+  async getUserMetrics(userId: string): Promise<AdminUserMetricsResponse> {
+    return apiClient.get<AdminUserMetricsResponse>(
+      `/api/v1/admin/users/${encodeURIComponent(userId)}/metrics`,
+    );
+  },
+
+  async listUserReports(
+    userId: string,
+    params: ListAdminUserReportsParams,
+  ): Promise<PaginatedResponse<AdminUserReportItem>> {
+    const query = buildAdminQuery({
+      direction: params.direction,
+      page: params.page,
+      page_size: params.page_size,
+    });
+    return apiClient.get<PaginatedResponse<AdminUserReportItem>>(
+      `/api/v1/admin/users/${encodeURIComponent(userId)}/reports${query}`,
     );
   },
 };

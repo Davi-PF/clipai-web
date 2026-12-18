@@ -23,7 +23,8 @@ import { useOptionalNotifications } from '@/contexts/notifications-context';
 import type { User } from '@/types/api';
 import { getUserDisplayName } from '@/types/user';
 
-export type AdminSection = 'admin_dashboard' | 'admin_analytics' | 'admin_moderation';
+export type AdminSection =
+  'admin_dashboard' | 'admin_analytics' | 'admin_moderation' | 'admin_users';
 
 export type DashboardSection =
   | 'home'
@@ -39,7 +40,10 @@ export type DashboardSection =
 
 export function isAdminSection(section: DashboardSection): section is AdminSection {
   return (
-    section === 'admin_dashboard' || section === 'admin_analytics' || section === 'admin_moderation'
+    section === 'admin_dashboard' ||
+    section === 'admin_analytics' ||
+    section === 'admin_moderation' ||
+    section === 'admin_users'
   );
 }
 
@@ -49,6 +53,8 @@ export function resolveAdminSectionPath(section: AdminSection): string {
       return '/admin/analytics';
     case 'admin_moderation':
       return '/admin/moderation';
+    case 'admin_users':
+      return '/admin/users';
     default:
       return '/admin/dashboard';
   }

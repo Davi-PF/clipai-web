@@ -1,4 +1,11 @@
-import type { ClipReportReason, ClipReportStatus, ClipStatus, PrivacyLevel } from '@/types/api';
+import type { ClipStatus, PrivacyLevel } from '@/types/api';
+
+export {
+  CLIP_REPORT_REASON_LABELS,
+  CLIP_REPORT_REASON_OPTIONS,
+  CLIP_REPORT_STATUS_LABELS,
+  CLIP_REPORT_STATUS_META,
+} from '@/lib/report-labels';
 
 const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = 1024 * 1024;
@@ -43,32 +50,6 @@ export function formatAdminDatePtBr(isoDate: string | null | undefined): string 
     return isoDate;
   }
 }
-
-export const CLIP_REPORT_REASON_LABELS: Record<ClipReportReason, string> = {
-  spam: 'Spam ou enganoso',
-  inappropriate_content: 'Conteúdo impróprio',
-  harassment: 'Assédio ou discurso de ódio',
-  copyright: 'Direitos autorais',
-  other: 'Outro',
-};
-
-export const CLIP_REPORT_STATUS_META: Record<
-  ClipReportStatus,
-  { label: string; className: string }
-> = {
-  pending: {
-    label: 'Pendente',
-    className: 'border-warning bg-bg-deep text-warning',
-  },
-  resolved: {
-    label: 'Resolvida',
-    className: 'border-success bg-success-surface text-text-primary',
-  },
-  dismissed: {
-    label: 'Descartada',
-    className: 'border-border-muted bg-bg-elevated text-text-secondary',
-  },
-};
 
 export const CLIP_STATUS_LABELS: Record<ClipStatus, { label: string; className: string }> = {
   ready: {
