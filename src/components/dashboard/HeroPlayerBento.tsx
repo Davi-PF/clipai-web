@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   Film,
+  Flag,
   Gamepad2,
   Heart,
   Plus,
@@ -17,11 +18,13 @@ import {
 } from 'lucide-react';
 import { ClipDownloadPopover } from '@/components/player/ClipDownloadPopover';
 import { ClipPlayer } from '@/components/player/ClipPlayer';
+import { ReportClipModal } from '@/components/player/ReportClipModal';
 import { TimelineSocialReactions } from '@/components/player/TimelineSocialReactions';
 import { Button } from '@/components/ui/Button';
 import { DiscordBadge } from '@/components/ui/DiscordBadge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useOptionalAuth } from '@/contexts/auth-context';
+import { useToast } from '@/contexts/toast-context';
 import { useClipDownload } from '@/hooks/useClipDownload';
 import { useClipTimelineReactions } from '@/hooks/useClipTimelineReactions';
 import { useLShapePath } from '@/hooks/useLShapePath';
@@ -125,11 +128,13 @@ interface HeroClipActionBarProps {
   isDownloadPending: boolean;
   watermarkOptions: WatermarkDownloadOptions;
   onChangeWatermarkOptions: (next: WatermarkDownloadOptions) => void;
+  isOwner: boolean;
   onToggleLike: (clip: ClipSummary) => void;
   onToggleFavorite: (clip: ClipSummary) => void;
   onOpenSaveCollection: (clip: ClipSummary) => void;
   onDownloadClip: (clip: ClipSummary, options: WatermarkDownloadOptions) => Promise<boolean>;
   onCopyLink: (clip: ClipSummary) => void;
+  onReportClip: () => void;
 }
 
 function HeroClipActionBar({
@@ -140,12 +145,14 @@ function HeroClipActionBar({
   isFavoritePending,
   isDownloadPending,
   watermarkOptions,
+  isOwner,
   onChangeWatermarkOptions,
   onToggleLike,
   onToggleFavorite,
   onOpenSaveCollection,
   onDownloadClip,
   onCopyLink,
+  onReportClip,
 }: Readonly<HeroClipActionBarProps>) {
   return (
     <div
@@ -222,6 +229,20 @@ function HeroClipActionBar({
         <span>Copiar</span>
       </button>
 
+      {!isOwner && (
+        <button
+          type="button"
+          data-testid="hero-clip-report-button"
+          aria-label="Denunciar clipe"
+          title="Denunciar clipe"
+          onClick={onReportClip}
+          className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-muted bg-bg-elevated px-2.5 font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger sm:min-h-9 sm:px-3.5"
+        >
+          <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">Denunciar</span>
+        </button>
+      )}
+
       <Link
         href={`/c/${getClipShareSlug(clip)}`}
         aria-label="Abrir página dedicada do clipe"
@@ -262,8 +283,10 @@ function HeroActiveClipContent({
   onCopyLink,
 }: Readonly<HeroActiveClipContentProps>) {
   const auth = useOptionalAuth();
+  const { warning } = useToast();
   const { isDownloading, downloadClip } = useClipDownload();
   const [currentSecond, setCurrentSecond] = useState(0);
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const [watermarkOptions, setWatermarkOptions] = useState<WatermarkDownloadOptions>(() => ({
     ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS,
   }));
@@ -275,6 +298,7 @@ function HeroActiveClipContent({
 
   useEffect(() => {
     setCurrentSecond(0);
+    setIsReportOpen(false);
     setWatermarkOptions({ ...DEFAULT_WATERMARK_DOWNLOAD_OPTIONS });
   }, [clip.id]);
 
@@ -285,8 +309,17 @@ function HeroActiveClipContent({
 
   const liked = isClipLiked(clip);
   const favorited = isClipFavorited(clip);
+  const isOwner = Boolean(auth?.user && auth.user.id === clip.author.id);
   const showFeaturedBadge = isFeaturedHighlight;
   const activeEmojisAtSecond = timelineReactions.getActiveAtSecond(currentSecond);
+
+  const handleReportClick = () => {
+    if (!auth?.user) {
+      warning('Faça login para denunciar clipes.');
+      return;
+    }
+    setIsReportOpen(true);
+  };
 
   return (
     <div className="flex flex-col">
@@ -403,12 +436,21 @@ function HeroActiveClipContent({
           isFavoritePending={isFavoritePending}
           isDownloadPending={isDownloading(clip.id)}
           watermarkOptions={watermarkOptions}
+          isOwner={isOwner}
           onChangeWatermarkOptions={setWatermarkOptions}
           onToggleLike={onToggleLike}
           onToggleFavorite={onToggleFavorite}
           onOpenSaveCollection={onOpenSaveCollection}
           onDownloadClip={(target, options) => downloadClip(target, options)}
           onCopyLink={onCopyLink}
+          onReportClip={handleReportClick}
+        />
+
+        <ReportClipModal
+          clipId={clip.id}
+          clipTitle={clip.title}
+          isOpen={isReportOpen}
+          onClose={() => setIsReportOpen(false)}
         />
       </div>
     </div>

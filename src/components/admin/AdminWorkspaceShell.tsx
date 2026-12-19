@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Clock, LayoutDashboard, LineChart, Lock, ShieldAlert } from 'lucide-react';
+import { Clock, LayoutDashboard, LineChart, Lock, ShieldAlert, Users } from 'lucide-react';
 import {
   isAdminSection,
   LiquidSidebar,
@@ -29,6 +29,7 @@ const ADMIN_TABS: readonly AdminTabItem[] = [
   { id: 'admin_dashboard', href: '/admin/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'admin_analytics', href: '/admin/analytics', label: 'Analytics', Icon: LineChart },
   { id: 'admin_moderation', href: '/admin/moderation', label: 'Moderação', Icon: ShieldAlert },
+  { id: 'admin_users', href: '/admin/users', label: 'Usuários', Icon: Users },
 ] as const;
 
 const SESSION_WARNING_THRESHOLD_SECONDS = 10;
@@ -39,6 +40,9 @@ export function resolveAdminSectionFromPathname(pathname: string | null): AdminS
   }
   if (pathname?.startsWith('/admin/moderation')) {
     return 'admin_moderation';
+  }
+  if (pathname?.startsWith('/admin/users')) {
+    return 'admin_users';
   }
   return 'admin_dashboard';
 }
@@ -261,7 +265,7 @@ export function AdminWorkspaceShell({ children }: Readonly<{ children: ReactNode
           className="border-b border-border-muted bg-bg-surface px-4 py-2.5 md:px-6 lg:px-8"
         >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <div className="grid flex-1 grid-cols-3 gap-1.5 sm:inline-grid sm:w-auto sm:flex-none sm:gap-2">
+            <div className="grid flex-1 grid-cols-2 gap-1.5 sm:inline-grid sm:w-auto sm:flex-none sm:grid-cols-4 sm:gap-2">
               {ADMIN_TABS.map(({ id, href, label, Icon }) => {
                 const isActive = activeAdminSection === id;
                 return (

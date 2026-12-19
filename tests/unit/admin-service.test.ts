@@ -5,6 +5,7 @@ import {
   formatStorageBytes,
 } from '@/components/admin/admin-formatters';
 import { apiClient } from '@/lib/api-client';
+import { CLIP_REPORT_REASON_LABELS, CLIP_REPORT_STATUS_LABELS } from '@/lib/report-labels';
 import { adminService } from '@/services/admin-service';
 import { clipsService } from '@/services/clips-service';
 
@@ -76,13 +77,44 @@ describe('adminService & clipsService.reportClip', () => {
       is_active: false,
     });
 
+    await adminService.getUserMetrics('user-2');
+    expect(getSpy).toHaveBeenCalledWith('/api/v1/admin/users/user-2/metrics');
+
+    await adminService.listUserReports('user-2', {
+      direction: 'received',
+      page: 2,
+      page_size: 10,
+    });
+    expect(getSpy).toHaveBeenCalledWith(
+      '/api/v1/admin/users/user-2/reports?direction=received&page=2&page_size=10',
+    );
+
+    await adminService.listUserReports('user-2', { direction: 'made' });
+    expect(getSpy).toHaveBeenCalledWith('/api/v1/admin/users/user-2/reports?direction=made');
+
     await clipsService.reportClip('clip-9', {
       reason: 'spam',
       description: 'Clipe repetido.',
     });
-    expect(postSpy).toHaveBeenCalledWith('/api/v1/clips/clip-9/report', {
+    expect(postSpy).toHaveBeenCalledWith('/api/v1/clips/clip-9/reports', {
       reason: 'spam',
       description: 'Clipe repetido.',
+    });
+  });
+
+  it('maps all clip report reasons and statuses to canonical PT-BR labels', () => {
+    expect(CLIP_REPORT_REASON_LABELS).toEqual({
+      spam: 'Spam',
+      harassment: 'Assédio',
+      hate_speech: 'Discurso de ódio',
+      inappropriate_content: 'Conteúdo impróprio',
+      copyright: 'Direitos autorais',
+      other: 'Outro',
+    });
+    expect(CLIP_REPORT_STATUS_LABELS).toEqual({
+      pending: 'Pendente',
+      resolved: 'Resolvida',
+      dismissed: 'Dispensada',
     });
   });
 

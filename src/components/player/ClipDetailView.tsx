@@ -439,13 +439,13 @@ export function ClipDetailView({ slug }: Readonly<{ slug: string }>) {
                       COPIAR LINK
                     </Button>
 
-                    {Boolean(user && !isOwner) && (
+                    {!isOwner && (
                       <button
                         type="button"
                         data-testid="report-clip-button"
                         aria-label="Denunciar clipe"
-                        onClick={() => setIsReportOpen(true)}
-                        className="inline-flex h-11 items-center gap-1.5 rounded-control border border-border-muted bg-bg-deep px-3 font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+                        onClick={() => handleSocialAction(() => setIsReportOpen(true))}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-control border border-border-muted bg-bg-elevated px-3 font-mono text-mono-meta text-text-secondary transition-colors hover:border-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                       >
                         <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Denunciar</span>
